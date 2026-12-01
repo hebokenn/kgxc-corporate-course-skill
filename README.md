@@ -460,6 +460,8 @@ flowchart TD
 ```
 
 > **版权提醒**：酷果星创的 Logo、专有工服角色与 R5/R8 片头片尾属于内部授权资产，未授权对外再分发，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+>
+> **授权范围**：个人学习与非商业评测可按此替换体验；企业内部正式投产或对外商业交付需另行取得书面授权（联系 [2803546261@qq.com](mailto:2803546261@qq.com)）。完整条款见 [LICENSE](LICENSE)。
 
 ---
 
