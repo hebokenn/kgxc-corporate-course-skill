@@ -23,6 +23,8 @@
 
 This source-available Agent Skill turns internal company policies, SOPs, and product manuals into 1080p narrated training videos (with local Qwen3-TTS voiceover, subtitles, and covers) or standalone interactive courseware, along with handouts, quizzes, and exercises. The full media rendering and local voice pipeline is verified on macOS Apple Silicon and works with Antigravity, Claude Code, Codex, Cursor, Windsurf, WorkBuddy, and Trae. Documentation is primarily in Chinese.
 
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source is publicly readable and free for personal, noncommercial use; any commercial use requires a separate written licence. Bundled Kuguo Xingchuang brand assets (logo, uniforms, R5/R8 bookends) are not licensed for third-party use — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 </details>
 
 ---
