@@ -1,0 +1,69 @@
+{
+  "id": "kgxc",
+  "scope": "user_internal_only",
+  "greeting": "欢迎来到酷果星创企业培训课堂",
+  "closing": "本节课程到此结束，感谢大家观看",
+  "voice_preference": {
+    "provider": "qwen3_tts",
+    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16",
+    "voice_id": "Aiden",
+    "description": "清亮中音，美式英语男声",
+    "language": "auto",
+    "instruct": null,
+    "speed": 1.0,
+    "temperature": 0.65,
+    "top_p": 0.9,
+    "repetition_penalty": 1.05,
+    "seed": 20261019,
+    "stream": false,
+    "cloud_generation_authorized": false
+  },
+  "characters": {
+    "engine": "CourseActorsCute (workbench/motion/actors_v3_cute.js)",
+    "default_presenter": "manager",
+    "default_presenter_clothes": "black KG polo; original kg-original.png at chest; no 店长 text",
+    "staff": "role=staff, bun_pony, blue uniform (#3B71C6), required kg-original.png chest mark",
+    "manager": "role=manager, manager_short, black KG polo (#2C313C), required kg-original.png chest mark",
+    "customers": "extensible casual roles (e.g. cust_jacket / cust_knit), no KG mark, no background-matching colors",
+    "default_presenter_role": "store_manager",
+    "role_definitions": "roles.json"
+  },
+  "brand_version": "R5-intro-R8-outro",
+  "intro_seconds": 10.5,
+  "outro_seconds": 7,
+  "bookends_kind": "immutable approved 1080p30 adaptation; baked course text, not editable title master",
+  "new_course_title_editing": "use packaged scripts/bookends.py and assets/bookends approved R5/R8 backgrounds; do not alter historical baked course frames",
+  "assets": {
+    "kg-original.png": {
+      "path": "kg-original.png",
+      "sha256": "fd088e5b6b5d8b35d4a73ed0ada69afbc6a56aecd9e483123add67a4257e73a9"
+    },
+    "kgxc-logo.png": {
+      "path": "kgxc-logo.png",
+      "sha256": "e3af5f28d205ba05c96c72379430f7eef42885229301a7474436e8827dd12179"
+    },
+    "intro-1080p30.mp4": {
+      "path": "intro-1080p30.mp4",
+      "sha256": "6d06d0bea91699c7e10c5e2194c19cf68795d0d8fd758c94c9f6ff1807d88533"
+    },
+    "outro-1080p30.mp4": {
+      "path": "outro-1080p30.mp4",
+      "sha256": "4baddd1361ff7e4f994d496955377693e5a88aec7f238e5752aada9b0b6cbe8d"
+    },
+    "片头生成提示词.txt": {
+      "path": "片头生成提示词.txt",
+      "sha256": "085fa714978cd90e8f3810b91a885f970c55efff84ae43a2f2a06e4bef916e2f"
+    },
+    "片尾生成提示词.txt": {
+      "path": "片尾生成提示词.txt",
+      "sha256": "07775ba07c2e6ebdcbb3936f936477ae64d644debcaaff0aa8749258f3594afa"
+    },
+    "roles.json": {
+      "path": "roles.json",
+      "sha256": "063d6f99cda9242e39097979d7d6db11d4ef53fe8e209a374c933551ddebd67c"
+    }
+  },
+  "version": "kgxc-r5-r8-cute-v3",
+  "status": "approved",
+  "asset_root": "."
+}

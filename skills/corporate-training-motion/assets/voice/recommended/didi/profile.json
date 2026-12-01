@@ -1,0 +1,14 @@
+{
+  "schema": "local-reference-voice/1",
+  "id": "didi",
+  "label": "didi｜推荐教学男声，清晰轻亮、自然起伏",
+  "gender": "male",
+  "mode": "clone",
+  "audio_sha256": "23425923fd24bc30cd4a7ef8eef7a6c56f5df4874c2d216e500660fec51290a4",
+  "text_sha256": "1f05117eeef939744a4719f32d740be3215e097bf03dda4ef0143646cd1c1c4e",
+  "delivery_rate": 1.0,
+  "private_local_only": false,
+  "recommended": true,
+  "distribution": "bundled reference authorized by the publisher for public GitHub source and installable package on 2026-10-26",
+  "review_status": "publisher_selected_recommendation; each course still needs an audition"
+}

@@ -1,0 +1,124 @@
+name: Release Skill bundle
+
+# Tag-driven release: push a v* tag (after `python3 scripts/bump_version.py <version>`)
+# and this builds, verifies and publishes the installable bundle. Ordinary commits to
+# main never run this workflow — see docs/RELEASING.md.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild and publish (e.g. v9.0.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node and ffmpeg
+        run: |
+          node --version
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Refuse to publish a tag that disagrees with VERSION
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "tag=$TAG file_version=$FILE_VERSION"
+          if [ "$TAG" != "v$FILE_VERSION" ]; then
+            echo "::error::Tag $TAG does not match VERSION=$FILE_VERSION; bump_version.py and the tag must agree."
+            exit 1
+          fi
+
+      - name: Every version declaration must agree with VERSION
+        run: |
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          python3 scripts/bump_version.py "$FILE_VERSION" --dry-run --allow-same > /dev/null
+          grep -q "^VERSION=\"$FILE_VERSION\"$" install.sh
+          python3 -c "import json;assert json.load(open('release.json'))['version']=='$FILE_VERSION'"
+          python3 -c "import json;assert json.load(open('skills/corporate-training-motion/package-manifest.json'))['version']=='$FILE_VERSION'"
+          python3 -B tests/test_streamlined_v700.py
+
+      - name: Homepage structure and release-plumbing tests
+        run: |
+          python3 -B scripts/check_readme.py
+          # Tests import sibling fixtures from tests/ and the skill workbench, same as local runs.
+          export PYTHONPATH="tests:skills/corporate-training-motion/workbench:skills/corporate-training-motion/scripts"
+          python3 -B -m unittest discover -s tests -p 'test_release_readme.py' -v
+          python3 -B tests/test_bump_version.py -v
+
+      - name: Skill engine tests
+        run: |
+          # test_v8_tools.py self-skips its headless-Chrome pass when no browser binary exists,
+          # so this stays reproducible on a stock ubuntu-latest runner.
+          python3 -B skills/corporate-training-motion/scripts/test_v8_tools.py -v
+
+      - name: Build the bundle and its checksums
+        run: |
+          python3 -B scripts/build_release.py
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          cd dist
+          test -f "kgxc-course-suite-v$FILE_VERSION.zip"
+          sha256sum --check SHA256SUMS
+
+      - name: Verify the archive actually contains VERSION and the installer
+        run: |
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          version = Path('VERSION').read_text().strip()
+          archive = Path('dist') / f'kgxc-course-suite-v{version}.zip'
+          with zipfile.ZipFile(archive) as bundle:
+              assert bundle.testzip() is None
+              names = bundle.namelist()
+              assert len(names) == len(set(names)), 'duplicate entries'
+              assert f'kgxc-course-suite/VERSION' in names
+              assert bundle.read('kgxc-course-suite/VERSION').decode().strip() == version
+              assert bundle.read('kgxc-course-suite/install.sh').decode().count(f'VERSION="{version}"') == 1
+              assert 'kgxc-course-suite/bundle-manifest.json' in names
+          print(f'{archive.name}: {len(names)} entries, VERSION and installer verified')
+          PY
+
+      - name: Publish the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          FILE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          ZIP="dist/kgxc-course-suite-v$FILE_VERSION.zip"
+
+          # Draft first, attach assets, verify both are present, then publish the existing tag.
+          gh release create "$TAG" --verify-tag --draft \
+            --title "$TAG" \
+            --notes "Automated release built from tag $TAG. See docs/CHANGELOG.md for the full history of this version." \
+            "$ZIP" dist/SHA256SUMS
+
+          gh release view "$TAG" --json assets --jq '.assets | length' | grep -Fx 2
+          gh release edit "$TAG" --draft=false
+
+          # Public download check: the uploaded asset must match the local build byte for byte.
+          rm -rf /tmp/published && mkdir -p /tmp/published
+          gh release download "$TAG" --pattern '*.zip' --dir /tmp/published
+          EXPECTED="$(cut -d' ' -f1 dist/SHA256SUMS)"
+          ACTUAL="$(sha256sum "/tmp/published/$(basename "$ZIP")" | cut -d' ' -f1)"
+          echo "expected=$EXPECTED actual=$ACTUAL"
+          test "$EXPECTED" = "$ACTUAL"

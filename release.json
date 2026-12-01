@@ -1,0 +1,18 @@
+{
+  "version": "9.0.1",
+  "repository": "hebokenn/kgxc-corporate-course-skill",
+  "skill": "corporate-training-motion",
+  "skill_path": "skills/corporate-training-motion",
+  "default_tool": "Standard Agent Skill (Antigravity / Claude Code / Codex / WorkBuddy / Cursor / Trae / Windsurf)",
+  "verified_platform": "macOS arm64",
+  "skills": [
+    "corporate-training-motion",
+    "elearning-course-design"
+  ],
+  "distribution": "GitHub Release installable Skill bundle and versioned source tag",
+  "skill_versions": {
+    "corporate-training-motion": "9.0.1",
+    "elearning-course-design": "2.1.2"
+  },
+  "release_status": "9.0.1 refines the incremental scene renderer so a cover-only edit invalidates 0 body scenes and editing an episode-local helper (e.g. drawDeskPhone) re-renders only the scenes whose transitive call closure actually references it, and adds the VM.drawTabletopPhone upright grounded tabletop prop primitive (0-degree device standing squarely on a counter pad) to replace hand-tilted desk phones"
+}
