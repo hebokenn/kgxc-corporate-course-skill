@@ -1583,6 +1583,14 @@
     return { x, w, right: x + w };
   }
 
+  /** 1080p 清晰可读底线与实景实底叠卡常量 */
+  const READABILITY = Object.freeze({
+    minBodyPx: 22,
+    minSubPx: 18,
+    minStoreCardBodyPx: 22,
+    opaqueOverlayRequired: true,
+  });
+
   /** Quiet single-line editorial brand bar aligned to 12-col grid (never competes with L1 headline). */
   function drawQuietTopBar(ctx, logoImg, epLabel = '', epTitle = '', pal = {}, opts = {}) {
     const fontFamily = opts.fontFamily || 'CourseHeavy, CourseHan, sans-serif';
@@ -1610,14 +1618,14 @@
     }
     const labelStr = [epLabel, epTitle].filter(Boolean).join('  ·  ');
     if (labelStr) {
-      ctx.font = `600 18px ${fontFamily}`;
+      ctx.font = `600 20px ${fontFamily}`;
       ctx.fillStyle = muted;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(labelStr, textX, 54);
     }
     if (rightMeta) {
-      ctx.font = `600 17px ${fontFamily}`;
+      ctx.font = `600 19px ${fontFamily}`;
       ctx.fillStyle = faint;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -1658,8 +1666,8 @@
     let totalW = 0;
 
     if (kicker) {
-      roundRect(ctx, x, ty + 3, 5, 22, 2.5, accent, null);
-      ctx.font = `700 20px ${fontFamily}`;
+      roundRect(ctx, x, ty + 3, 5, 24, 2.5, accent, null);
+      ctx.font = `700 22px ${fontFamily}`;
       ctx.fillStyle = accent;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
@@ -1667,7 +1675,7 @@
       totalW = Math.max(totalW, 16 + ctx.measureText(String(kicker)).width);
     }
 
-    const hy = kicker ? ty + 38 : ty;
+    const hy = kicker ? ty + 40 : ty;
     const text = String(headline || '');
     ctx.font = `900 ${fontSize}px ${fontFamily}`;
     ctx.textAlign = 'left';
@@ -1702,11 +1710,11 @@
 
     let bottomY = hy + Math.round(fontSize * 1.18);
     if (subline) {
-      ctx.font = `500 22px ${fontFamily}`;
+      ctx.font = `500 24px ${fontFamily}`;
       ctx.fillStyle = muted;
       ctx.fillText(String(subline), x, bottomY + 6);
       totalW = Math.max(totalW, ctx.measureText(String(subline)).width);
-      bottomY += 36;
+      bottomY += 38;
     }
     ctx.restore();
     return { rect: { x, y, w: Math.ceil(totalW), h: Math.ceil(bottomY - y) }, bottomY };
@@ -1822,7 +1830,7 @@
       const rp = clamp(it.progress == null ? 1 : it.progress);
       if (idx === 0 && opts.topGroupLabel) {
         ctx.save();
-        ctx.font = `700 17px ${fontFamily}`;
+        ctx.font = `700 20px ${fontFamily}`;
         ctx.fillStyle = opts.topGroupColor || pal.error || '#C02B3A';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -1841,7 +1849,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
         if (opts.bottomGroupLabel) {
-          ctx.font = `700 17px ${fontFamily}`;
+          ctx.font = `700 20px ${fontFamily}`;
           ctx.fillStyle = muted;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
@@ -1871,15 +1879,15 @@
         roundRect(ctx, x - 20, curY - 12, w + 40, 72, 14, '#FFFFFF', barColor, 2, true);
       }
 
-      ctx.font = `700 16px ${numFont}`;
+      ctx.font = `700 18px ${numFont}`;
       ctx.fillStyle = isSpotlighted ? barColor : faint;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(idx + 1).padStart(2, '0'), x, barY);
 
-      ctx.font = `${isSpotlighted ? 800 : 700} 23px ${fontFamily}`;
+      ctx.font = `${isSpotlighted ? 800 : 700} 24px ${fontFamily}`;
       ctx.fillStyle = ink;
-      ctx.fillText(String(it.label || ''), x + 36, barY);
+      ctx.fillText(String(it.label || ''), x + 38, barY);
 
       const trackX = x + labelW;
       roundRect(ctx, trackX, barTop, trackW, barH, barH / 2, '#ECE8E0', null);
@@ -2027,7 +2035,7 @@
       ctx.lineWidth = isActive ? 3.5 : 2.6;
       ctx.stroke();
 
-      ctx.font = `800 17px ${numFont}`;
+      ctx.font = `800 18px ${numFont}`;
       ctx.fillStyle = isActive ? '#FFFFFF' : (p <= 0.02 ? muted : toneColor);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -2035,20 +2043,20 @@
 
       // Metric callout above node (if present)
       if (p > 0.02 && st.metric) {
-        ctx.font = `900 24px ${numFont}`;
+        ctx.font = `900 25px ${numFont}`;
         ctx.fillStyle = toneColor;
         ctx.fillText(String(st.metric), cx, nodeY - 46);
       }
 
       // Label & subline below node
       if (p > 0.02) {
-        ctx.font = `800 22px ${fontFamily}`;
+        ctx.font = `800 24px ${fontFamily}`;
         ctx.fillStyle = ink;
         ctx.fillText(String(st.label || ''), cx, nodeY + 52);
         if (st.sub) {
-          ctx.font = `500 17px ${fontFamily}`;
+          ctx.font = `500 20px ${fontFamily}`;
           ctx.fillStyle = muted;
-          ctx.fillText(String(st.sub), cx, nodeY + 84);
+          ctx.fillText(String(st.sub), cx, nodeY + 86);
         }
       }
       ctx.restore();
@@ -2076,29 +2084,30 @@
     const faint = pal.faint || '#98A2B3';
     const line = pal.line || pal.stroke || '#E4E0D8';
     const lineStrong = pal.lineStrong || pal.stroke || '#D0C9BC';
-    const rowH = opts.rowH ?? 92;
+    const rowH = opts.rowH ?? 98;
     const settled = opts.settled ?? false;
+    const bodyInk = settled ? '#4B5565' : ink;
+    const subInk = settled ? '#768193' : muted;
 
     ctx.save();
-    ctx.globalAlpha = settled ? 0.78 : 1;
 
     let curY = y;
     if (opts.eyebrow) {
-      ctx.font = `800 17px ${numFont}`;
-      ctx.fillStyle = accent;
+      ctx.font = `800 20px ${fontFamily}`;
+      ctx.fillStyle = settled ? muted : accent;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(String(opts.eyebrow), x, curY);
-      curY += 30;
+      curY += 32;
     }
     if (opts.title) {
-      ctx.font = `900 32px ${fontFamily}`;
-      ctx.fillStyle = ink;
+      ctx.font = `900 34px ${fontFamily}`;
+      ctx.fillStyle = bodyInk;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText(String(opts.title), x, curY);
-      roundRect(ctx, x, curY + 48, 48, 4, 2, accent, null);
-      curY += 82;
+      roundRect(ctx, x, curY + 50, 48, 4, 2, settled ? lineStrong : accent, null);
+      curY += 84;
     }
 
     const itemRects = [];
@@ -2113,48 +2122,48 @@
       }
 
       const mx = x + 18;
-      const my = curY + 26;
+      const my = curY + 28;
       if (revealed) {
         ctx.globalAlpha *= clamp(rp * 2.4);
         ctx.beginPath();
-        ctx.arc(mx, my, 17, 0, Math.PI * 2);
+        ctx.arc(mx, my, 18, 0, Math.PI * 2);
         ctx.fillStyle = it.done ? okSoft : (isActive ? accent : accentSoft);
         ctx.fill();
 
-        ctx.font = `800 16px ${numFont}`;
+        ctx.font = `800 18px ${numFont}`;
         ctx.fillStyle = it.done ? ok : (isActive ? '#FFFFFF' : accent);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(it.done ? '✓' : String(idx + 1).padStart(2, '0'), mx, my + 1);
 
-        ctx.font = `800 24px ${fontFamily}`;
-        ctx.fillStyle = ink;
+        ctx.font = `800 26px ${fontFamily}`;
+        ctx.fillStyle = isActive ? ink : bodyInk;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(String(it.title || ''), x + 52, curY + 6);
+        ctx.fillText(String(it.title || ''), x + 54, curY + 6);
 
         if (it.sub) {
-          ctx.font = `500 18px ${fontFamily}`;
-          ctx.fillStyle = muted;
-          ctx.fillText(String(it.sub), x + 52, curY + 39);
+          ctx.font = `500 21px ${fontFamily}`;
+          ctx.fillStyle = isActive ? muted : subInk;
+          ctx.fillText(String(it.sub), x + 54, curY + 42);
         }
       } else {
         ctx.strokeStyle = lineStrong;
         ctx.lineWidth = 1.8;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.arc(mx, my, 16, 0, Math.PI * 2);
+        ctx.arc(mx, my, 17, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.font = `700 15px ${numFont}`;
+        ctx.font = `700 17px ${numFont}`;
         ctx.fillStyle = faint;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(idx + 1).padStart(2, '0'), mx, my + 1);
 
-        roundRect(ctx, x + 52, curY + 14, Math.round(w * (0.58 - (idx % 2) * 0.1)), 10, 5, '#EAE5DC', null);
-        roundRect(ctx, x + 52, curY + 36, Math.round(w * 0.34), 8, 4, '#F0ECE4', null);
+        roundRect(ctx, x + 54, curY + 14, Math.round(w * (0.58 - (idx % 2) * 0.1)), 10, 5, '#EAE5DC', null);
+        roundRect(ctx, x + 54, curY + 38, Math.round(w * 0.34), 8, 4, '#F0ECE4', null);
       }
 
       if (idx < items.length - 1 && !isActive) {
@@ -2185,7 +2194,7 @@
     drawKpiRail, drawCumulativeStack, drawHandoverProp, drawTabletopPhone, drawScreenInset,
     drawOpenChapterDots, drawSculptureBar, drawFloatingTag,
     // v9.0.0 Editorial Grid, Visual Hierarchy & Low-Template Infographic Primitives
-    GRID_12, gridCols, drawQuietTopBar, drawEditorialHeadline,
+    GRID_12, gridCols, READABILITY, drawQuietTopBar, drawEditorialHeadline,
     drawLeaderLine, drawGroupingBracket,
     drawSpotlightHorizontalBars, drawPictogramGrid, drawJourneyFunnel, drawEditorialChecklist,
   };

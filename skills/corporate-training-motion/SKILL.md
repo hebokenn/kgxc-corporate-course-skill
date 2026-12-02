@@ -31,9 +31,10 @@ description: 酷果星创课程设计与制作统一入口（9.0.0 杂志级信�
 ## 2. 视觉信息层级、反套路定制、人物与运镜硬契约（9.0.0 融合标准）
 
 1. **杂志去框排版 + 定制信息图融合（Plan C，详见 70 号规范）**：
-   - **唯一 L1 标题 + 12 栏网格对齐**：非实景信息页统一对齐 `VM.GRID_12`（`x = 120..1800`），每屏仅保留 **1 套 L1 观点大标题**（优先 `VM.drawQuietTopBar` + `VM.drawEditorialHeadline`），严禁双标题叠罗汉与无指向漂浮胶囊贴纸墙（单场景漂浮胶囊 ≤ 2）。
-   - **三通道分工与零同屏数据复述（Mayer 冗余原则）**：旁白讲故事与因果，主图展比例与结构，文字仅作极简锚点；**严禁左图表与右 KPI 卡片重复列出同一组数字**——辅助区要么留白让主图居中放大，要么提供更高一维的洞察、人像体感翻译或归因结论（配 `VM.drawLeaderLine` / `VM.drawGroupingBracket`）。
-   - **聚光灯降噪 + 骨架先行防剧透**：多条数据并列时，讲到哪项只高亮哪项，其余退阶至 `24%–35%` 透明；行动清单与分步总结在未讲到对应 Beat 前使用**虚线编号骨架槽**（`VM.drawEditorialChecklist`）保构图稳健且 100% 零剧透。
+   - **唯一 L1 标题 + 12 栏多样构图骨架**：非实景信息页对齐 `VM.GRID_12`（`x = 120..1800`），每屏仅保留 **1 套 L1 观点大标题**（优先 `VM.drawQuietTopBar` + `VM.drawEditorialHeadline`），严禁双标题叠罗汉与无指向漂浮胶囊贴纸墙（单场景漂浮胶囊 ≤ 2）；按内容在居中留白（`center_focus`）、全宽横向流程（`full_journey`）、上下分层（`top_hero_bottom_takeaway`）、左右分工交替（`grid_7_5` / `grid_5_7`）与实景画布间切换，**同一非实景骨架禁止连续 > 2 场或单集占比 > 50%**。
+   - **三通道分工与零同屏数据复述（Mayer 冗余原则）**：旁白讲故事与因果，主图展比例与结构，文字仅作极简锚点；**严禁双载体重复列出同一组数字**——辅助区要么留白让主图居中放大，要么提供更高一维的洞察、体感翻译或归因结论（不限左右方位，配 `VM.drawLeaderLine` / `VM.drawGroupingBracket`）。
+   - **清晰字号、实底不透背景与零装饰英文**：1080p 画布下主阅读正文/卡片条目 **≥ 22px**、副文/眉标 **≥ 18px**（来源注 `footnote`/刻度 `axis`/缩微屏内 `prop_ui`/角标 `badge` 等必要小字豁免）；实景门店叠放卡片必须 **100% 实底不透明**，退阶降噪严禁对整张带底板的卡片调低 `globalAlpha`（避免透出背后货架糊住文字），也不在实景左右同时挂复述卡片；中文课程仅拦无业务意义的全大写英文装饰短语与模板套话（如 `TRANSPARENCY KEYS`、`ROOT CAUSE`、`DRILL 01`、`PILLAR 01`），正常产品/功能名与技术业务缩写（如 `True Tone`、`Find My`、`Genius Bar`、`OLED`、`HDMI`、`AppleCare+`、`NPS`、`WOW`）均放行。
+   - **聚光灯降噪 + 骨架先行防剧透**：多条数据并列时，讲到哪项只高亮哪项，其余退阶至 `24%–35%` 透明（实景叠卡改为实底+浅灰字）；行动清单与分步总结在未讲到对应 Beat 前使用**虚线编号骨架槽**（`VM.drawEditorialChecklist`）保构图稳健且 100% 零剧透。
    - **基础能力 + 低套路可选原语 + 业务现场定制（反最小路径排列组合）**：流程与方法论高度复用，但每集必须按具体业务现场定制原生 Canvas/SVG 图形（`custom:*`），搭配可选低套路原语（`drawSpotlightHorizontalBars`、`drawPictogramGrid`、`drawJourneyFunnel`、`drawEditorialChecklist`）；**同集内置单一图表原语最多出现 1 次**，旧版 `drawSculptureBar` / `drawKpiRail` / `drawCumulativeStack` / `drawFloatingTag` 已降级为按需可选工具，不再作为强制套用模子。
 2. **三库齐载，人物与实景道具物理接地**：
    - 渲染器同时加载 `workbench/motion/actors_v3_cute.js`（`CourseActorsCute`）、`workbench/motion/visual_metaphors.js`（`VisualMetaphors`）与 `workbench/motion/director_stage.js`（`DirectorStage`）。
@@ -62,10 +63,10 @@ description: 酷果星创课程设计与制作统一入口（9.0.0 杂志级信�
    ```bash
    python3 SKILL_DIR/scripts/verify_delivery.py <video.mp4> --srt <sub.srt> --cover <cover.png> --timeline <timeline.json> --render-audit <render_audit.json> --visual-blueprint <visual-blueprint.json> --strict-ppt-guard --require-attached-pic
    ```
-   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/相邻构图模板重复超限（`visual_pattern`）**、实景无互动悬空道具、快闪 PPT、总结板书晃动、PPT 框体 > 25%、动态场景无真实运镜、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
+   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/骨架连用超限与相邻构图克隆（`visual_pattern`）、无意义装饰英文（`decorative_english`）、1080p 过小字号（`small_font`）、实景半透明叠卡透底（`translucent_overlay`）**、实景无互动悬空道具、快闪 PPT、总结板书晃动、PPT 框体 > 25%、动态场景无真实运镜、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
 2. **门禁 B（实际抽帧目视核验 + 眯眼测试）**：
    - 从最终编码 MP4 抽取并实际查看：人物迈步中段帧、对话气泡高峰帧、非门店信息图/定制隐喻帧、关键结论与总结卡“触发前 0.2s vs 触发后 0.4s”对照帧、首帧封面与第 1 帧片头；
-   - **9.0.0 眯眼测试（Squint Test）三项否决**：① 1 秒看清唯一 L1 标题与唯一视觉主角；② 无左右重复展示同一组数据、无随机漂浮胶囊墙；③ 整集图形语言贴合业务且不重复套模子。
+   - **9.0.0 眯眼测试（Squint Test）与清晰度否决**：① 1 秒看清唯一 L1 标题与唯一视觉主角；② 无左右重复展示同一组数据、无随机漂浮胶囊墙；③ 整集构图节奏多样（非满篇左图右文）且图形语言贴合业务不套模子；④ 卡片/清单字号清晰（正文 ≥ 22px）、实景卡片实底不透背后货架、无莫名其妙的英文装饰词。
 3. **分场景增量并行渲染、局部回改与过程保留**：
    - 正片与返修优先通过 `node SKILL_DIR/scripts/render_director_incremental.mjs --html <director.html> --audio-dir <audio> --out-dir <out> --tmp-dir <tmp> --meta-json <meta.json> [--intro <intro.mp4> --outro <outro.mp4>] [--workers 3]` 执行（自动按 `scene_id` 整帧切片、多标签页并行、哈希缓存复用、无损拼接并合并等价 `render_audit.json`）。
    - 过程文件默认保留在课程工程内，正式成品交付至 `~/Desktop/ai 制课/<课程名称>/`。

@@ -23,6 +23,45 @@ REDUNDANT_ROLE_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+ALLOWED_BUSINESS_ENGLISH = {
+    'iphone', 'ipad', 'mac', 'macbook', 'imac', 'apple', 'applecare', 'airpods', 'watch',
+    'mycoach', 'nps', 'wow', 'sop', 'kpi', 'vip', 'smb', 'a4', 'kg', 'kgxc', 'qr',
+    'app', 'apps', 'ai', 'crm', 'pos', 'sku', 'o2o', 'b2b', 'b2c', 'ios', 'macos', 'ipados',
+    'usb', 'usb-c', 'srt', 'mp4', 'pdf', 'ppt', 'pptx', 'docx', 'html', 'wcag', 'tts',
+    'ceo', 'hr', 'it', 'ok', 'vs', 'pro', 'max', 'mini', 'plus', 'air', 'ultra', 'studio',
+    'icloud', 'facetime', 'imessage', 'airdrop', 'siri', 'id', 'appleid', 'live', 'photo',
+    'livephoto', 'qwen', 'qwen3', 'r5', 'r8', 'oled', 'hdmi', 'wifi', 'wi-fi', 'esim',
+}
+
+DECORATIVE_ENGLISH_TEMPLATE_WORDS = {
+    'step', 'layer', 'pillar', 'drill', 'handout', 'workbook', 'checklist', 'summary',
+    'insight', 'insights', 'takeaway', 'takeaways', 'roadmap', 'playbook', 'framework',
+    'overview', 'module', 'section', 'chapter', 'agenda', 'cadence', 'fulcrum',
+    'roleplay', 'transparency', 'highlight', 'highlights', 'principle', 'principles',
+}
+
+
+def detect_decorative_english(text: str, allow_terms=None) -> list:
+    raw = str(text or '').strip()
+    if not raw:
+        return []
+    allowed = set(ALLOWED_BUSINESS_ENGLISH)
+    for term in (allow_terms or []):
+        k = str(term or '').strip().lower()
+        if k:
+            allowed.add(k)
+    found = []
+    for sp in re.findall(r"[A-Z0-9][A-Z0-9+'-]*(?:\s+[A-Z0-9][A-Z0-9+'-]*)+", raw):
+        words = [w for w in sp.split() if re.search(r'[A-Z]{2,}', w)]
+        non_allowed = [w for w in words if w.lower().rstrip('+') not in allowed]
+        if len(non_allowed) >= 2:
+            found.append(sp.strip())
+    for tok in re.findall(r'\b[A-Z]{4,}\b', raw):
+        low = tok.lower()
+        if low in DECORATIVE_ENGLISH_TEMPLATE_WORDS and low not in allowed and not any(tok in f for f in found):
+            found.append(tok)
+    return list(dict.fromkeys(found))
+
 
 def _norm(val) -> str:
     return str(val or '').strip().lower()
@@ -46,10 +85,15 @@ def validate_blueprint(data) -> dict:
         }
 
     pattern_scenes = {}
+    skeleton_scenes = {}
+    non_store_with_skeleton = 0
+    consec_skeleton = ''
+    consec_skeleton_scenes = []
     custom_visual_count = 0
     non_store_count = 0
     prev_non_store = None
     seen_ids = set()
+    allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
 
     for idx, sc in enumerate(scenes):
         if not isinstance(sc, dict):
@@ -71,7 +115,7 @@ def validate_blueprint(data) -> dict:
         callout = _norm(sc.get('callout_style'))
 
         if not skeleton:
-            errors.append(f'{sid}: 缺少 12 栏版式骨架 layout_skeleton（如 grid_7_5 / grid_5_7 / full_journey / store_wide）')
+            errors.append(f'{sid}: 缺少 12 栏版式骨架 layout_skeleton（如 center_focus / full_journey / top_hero_bottom_takeaway / grid_7_5 / grid_5_7 / split_compare / store_wide）')
         if not primary:
             errors.append(f'{sid}: 缺少唯一主视觉形态 primary_visual')
 
@@ -81,6 +125,15 @@ def validate_blueprint(data) -> dict:
                 errors.append(f'{sid}: 非实景场景必须声明唯一 L1 观点标题 l1_headline')
             if isinstance(sc.get('headline_count'), int) and sc['headline_count'] > 1:
                 errors.append(f'{sid}: 声明了 {sc["headline_count"]} 套主标题（上限 1 套），禁止双标题叠罗汉')
+
+        for copy_field in ('l1_headline', 'eyebrow', 'kicker', 'secondary_label'):
+            copy_val = str(sc.get(copy_field) or '').strip()
+            if copy_val:
+                bad_en = detect_decorative_english(copy_val, allow_en)
+                if bad_en:
+                    errors.append(
+                        f'{sid}: {copy_field} 含有无业务意义的英文装饰词（{" / ".join(bad_en)}），请改为清晰中文'
+                    )
 
         if sc.get('duplicates_primary_data') is True or (secondary and REDUNDANT_ROLE_PATTERNS.search(secondary)):
             errors.append(
@@ -110,6 +163,21 @@ def validate_blueprint(data) -> dict:
                 errors.append(
                     f'{sid}: 与前一非实景场景 {prev_non_store["scene_id"]} 复用了相同的版式骨架 ({skeleton}) 与主视觉形态 ({primary})，请切换构图或图形语言'
                 )
+            if skeleton:
+                non_store_with_skeleton += 1
+                skeleton_scenes.setdefault(skeleton, []).append(sid)
+                if skeleton == consec_skeleton:
+                    consec_skeleton_scenes.append(sid)
+                    if len(consec_skeleton_scenes) == 3:
+                        errors.append(
+                            f'非实景场景连续 3 场复用同一版式骨架 "{skeleton}"（{", ".join(consec_skeleton_scenes)}），请切换居中留白/全宽流程/上下分层/镜像分工等构图避免画面死板'
+                        )
+                else:
+                    consec_skeleton = skeleton
+                    consec_skeleton_scenes = [sid]
+            else:
+                consec_skeleton = ''
+                consec_skeleton_scenes = []
             prev_non_store = {'scene_id': sid, 'skeleton': skeleton, 'primary': primary}
 
     for pat, sids in sorted(pattern_scenes.items()):
@@ -117,6 +185,13 @@ def validate_blueprint(data) -> dict:
             errors.append(
                 f'同一集内内置图表原语 "{pat}" 重复出现 {len(sids)} 次（上限 1 次）：{", ".join(sids)}；请替换为其他图形或业务定制原生图形 (custom:*)'
             )
+
+    if non_store_with_skeleton >= 4:
+        for sk, sids in sorted(skeleton_scenes.items()):
+            if len(sids) / non_store_with_skeleton > 0.5:
+                errors.append(
+                    f'版式骨架 "{sk}" 在非实景场景中占比过高（{len(sids)}/{non_store_with_skeleton} > 50%：{", ".join(sids)}），请在居中留白、全宽流程、上下分层与左右交替间切换构图'
+                )
 
     if non_store_count >= 4 and custom_visual_count == 0:
         errors.append(

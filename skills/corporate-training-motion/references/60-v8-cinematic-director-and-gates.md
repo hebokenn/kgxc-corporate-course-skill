@@ -174,8 +174,9 @@ python3 SKILL_DIR/scripts/verify_delivery.py <final.mp4> \
 - **任意 1 处 `cinematic_store` 实景门店出现无接地、无手部绑定、无互动的悬空道具（`floating_prop_violations > 0`）**
 - **任意 1 处 `kinetic_metaphor` / `data_sculpture` 场景内用巨幅卡片每 2–4 秒连续整屏翻页冒充动效（`rapid_card_flip_violations > 0`）**
 - **任意 1 个总结板书/卡片页存在缩放平移晃动，或知识场景镜头全程漂移反复摇摆（`camera_sway_violations > 0`）**
-- **任意 1 处同屏双载体复述同一组数据（`redundant_data_violations > 0`）、同屏叠双 L1 标题（`double_headline_violations > 0`）或同集内置图表/相邻模板重复超限（`visual_pattern_violations > 0`）**
-- 可选 `--visual-blueprint <visual-blueprint.json>` 蓝图未通过视觉多样性与反冗余硬检
+- **任意 1 处同屏双载体复述同一组数据（`redundant_data_violations > 0`）、同屏叠双 L1 标题（`double_headline_violations > 0`）、同集内置图表/骨架连用超限与相邻模板克隆（`visual_pattern_violations > 0`）**
+- **任意 1 处中文界面无意义装饰性英文（`decorative_english_violations > 0`）、1080p 过小字号（`small_font_violations > 0`）或实景门店半透明叠卡透底（`translucent_overlay_violations > 0`）**
+- 可选 `--visual-blueprint <visual-blueprint.json>` 蓝图未通过视觉多样性、骨架节奏、纯中文洁净与反冗余硬检
 - 靠微抖镜头欺骗静态帧检测（16×16 宏块结构差拦截，同时对定机位逐项揭示的 `summary_board` 精确放行局部变化）
 - PPT 框体占比 > 25% 或连续 > 2 个 Beat，或 `summary_board` 占比 > 22%
 - 动态场景缺少真实运镜
@@ -190,6 +191,6 @@ python3 SKILL_DIR/scripts/verify_delivery.py <final.mp4> \
 3. **关键结论、并列指标与总结卡的“触发前 0.2s vs 触发后 0.4s”对照帧**（确认未讲到的条目/结论/结尾问候绝不提前剧透，并列得分率与案例失误链累进留存不原地覆盖，深度拆解开放画布无快闪 PPT 框感，一屏总结卡构图完全稳固不晃动）；
 4. **实景门店道具接地与互动帧**（确认平时对话无悬空漂浮的孤立 3D 手机，演示/递机/查资料时手机真正在手或经引导线弹出特写屏）；
 5. **首帧封面、第 1 帧片头、结尾总结卡与末句收尾**；
-6. **9.0.0「眯眼测试（Squint Test）」三项否决核查**：每帧仅 1 套 L1 观点标题与 1 个视觉主角、零左右重复复述同一组数据、零漂浮胶囊贴纸墙、全集非实景页具有贴合业务的多样化图形语言（而非柱状图/卡片排列组合）。
+6. **9.0.0「眯眼测试（Squint Test）」与清晰度否决核查**：每帧仅 1 套 L1 观点标题与 1 个视觉主角、零双载体重复复述同一组数据、零漂浮胶囊贴纸墙、全集非实景页具有多样的构图骨架节奏与贴合业务的图形语言（非满篇左图右文或柱图/卡片排列组合），且卡片/清单字号清晰（正文 ≥ 22px）、实景叠卡实底不透背后货架、无多余英文装饰词。
 
 发现任何上述缺陷，必须在渲染端修完并重跑门禁 A + 门禁 B 后方可交付用户。

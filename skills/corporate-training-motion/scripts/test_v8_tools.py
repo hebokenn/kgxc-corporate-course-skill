@@ -1106,8 +1106,146 @@ console.log('JS_V9_0_OK');
             self.assertFalse(out['ok'])
             self.assertTrue(any('双载体重复' in e for e in out['errors']), out['errors'])
             self.assertTrue(any('多套 L1 主标题' in e for e in out['errors']), out['errors'])
-            self.assertTrue(any('模板重复超限' in e for e in out['errors']), out['errors'])
+            self.assertTrue(any('重复超限' in e for e in out['errors']), out['errors'])
             self.assertTrue(any('visual_blueprint' in out['checks'] for _ in [1]))
+
+    def test_v9_readability_skeleton_rhythm_and_no_decorative_english(self):
+        """Enforce anti-rigidity skeleton rhythm, pure-Chinese UI copy, 1080p min font, and opaque store overlays."""
+        import check_visual_blueprint
+
+        js_check = f"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+global.window = global;
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'visual_metaphors.js'))}, 'utf8'));
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'));
+const VM = window.VisualMetaphors;
+const DS = window.DirectorStage;
+
+assert.equal(VM.READABILITY.minBodyPx, 22);
+assert.equal(VM.READABILITY.minSubPx, 18);
+assert.equal(VM.READABILITY.opaqueOverlayRequired, true);
+
+// Solid-color settled checklist must NOT fade whole canvas alpha
+const alphas = [];
+const ctx = new Proxy({{
+  globalAlpha: 1,
+  measureText: t => ({{ width: String(t).length * 20 }}),
+}}, {{
+  get(target, prop) {{ return prop in target ? target[prop] : () => {{}}; }},
+  set(target, prop, val) {{
+    if (prop === 'globalAlpha') alphas.push(val);
+    target[prop] = val;
+    return true;
+  }},
+}});
+VM.drawEditorialChecklist(ctx, 120, 200, 600, [
+  {{ id: 'a1', title: '核对主诉', sub: '先复述再检测', revealed: true, active: true }},
+], {{}}, {{ eyebrow: '课后闭环', title: '门店三步动作', settled: true }});
+assert.ok(alphas.every(a => a >= 1), 'settled checklist must not dim card via globalAlpha: ' + JSON.stringify(alphas));
+
+// Decorative English detection vs legitimate product/feature names & technical acronyms
+assert.ok(DS.detectDecorativeEnglish('TRANSPARENCY KEYS · 破解黑盒的四把钥匙').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('核心归因结论 · ROOT CAUSE').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('DRILL 01 · 等待冷场演练').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('STEP 02 · 门店闭环动作').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('HIGH-SCORE SCRIPT · 正确三步示范话术').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('20-MINUTE ROLEPLAY DECK').length >= 1);
+assert.ok(DS.detectDecorativeEnglish('A4 PRINTABLE WORKBOOK · 最后一步').length >= 1);
+assert.deepEqual(DS.detectDecorativeEnglish('使用 iPhone 与 AppleCare+ 提升门店 NPS 和 WOW 体验'), []);
+assert.deepEqual(DS.detectDecorativeEnglish('MyCoach 实战陪练与 A4 作业手册'), []);
+assert.deepEqual(DS.detectDecorativeEnglish('开启 True Tone 原彩显示与 Find My 查找，预约 Genius Bar'), []);
+assert.deepEqual(DS.detectDecorativeEnglish('Spatial Audio 空间音频、OLED 屏幕、HDMI 与 eSIM 说明'), []);
+
+// Runtime telemetry catches decorative English, small 1080p font, translucent store card, and 3 consecutive same skeletons
+const lines = [
+  {{ id: 'b1', scene_id: 'sc01', layout_kind: 'cinematic_store', start: 0, end: 1 }},
+  {{ id: 'b2', scene_id: 'sc02', layout_kind: 'kinetic_metaphor', start: 1, end: 2 }},
+  {{ id: 'b3', scene_id: 'sc03', layout_kind: 'data_sculpture', start: 2, end: 3 }},
+  {{ id: 'b4', scene_id: 'sc04', layout_kind: 'summary_board', start: 3, end: 4 }},
+];
+const audStore = DS.createFrameAuditor();
+audStore.beginFrame(0, 0.2, DS.resolveTimeline(lines, 0.2), 'cinematic_store', {{ x: 0, y: 0, zoom: 1 }});
+audStore.recordText('store_card', {{ x: 112, y: 194, w: 344, h: 180 }}, 'label', {{
+  text: 'TRANSPARENCY KEYS · 破冰三要点',
+  fontSize: 17,
+  bgAlpha: 0.92,
+  cardAlpha: 0.68,
+}});
+// Necessary miniature text kinds must be exempted from small_font_violations
+audStore.recordText('src_note', {{ x: 120, y: 900, w: 200, h: 20 }}, 'footnote', {{ text: '示意数据', fontSize: 14 }});
+audStore.recordText('chart_tick', {{ x: 120, y: 800, w: 40, h: 16 }}, 'axis', {{ text: '50%', fontSize: 14 }});
+audStore.recordText('phone_clock', {{ x: 940, y: 650, w: 30, h: 12 }}, 'prop_ui', {{ text: '9:41', fontSize: 11 }});
+
+const makeInfoAudit = (f, t, pat, sk) => {{
+  const a = DS.createFrameAuditor();
+  const st = DS.resolveTimeline(lines, t);
+  a.beginFrame(f, t, st, st.layoutKind, {{ x: 0, y: 0, zoom: 1 }});
+  a.recordVisualPattern(pat, {{ skeleton: sk }});
+  return a.finalize();
+}};
+const merged = DS.mergeFrameAudits([
+  audStore.finalize(),
+  makeInfoAudit(24, 1.2, 'horizontal_spotlight_bars', 'grid_7_5'),
+  makeInfoAudit(48, 2.2, 'pictogram_grid', 'grid_7_5'),
+  makeInfoAudit(72, 3.2, 'custom:quote_sheet', 'grid_7_5'),
+]);
+assert.equal(merged.decorative_english_violations.length, 1);
+assert.equal(merged.small_font_violations.length, 1);
+assert.equal(merged.translucent_overlay_violations.length, 1);
+assert.ok(merged.visual_pattern_violations.some(v => v.kind === 'consecutive_skeleton_limit'), JSON.stringify(merged.visual_pattern_violations));
+console.log('JS_V9_READABILITY_OK');
+"""
+        proc = subprocess.run(['node', '-e', js_check], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn('JS_V9_READABILITY_OK', proc.stdout)
+
+        # Blueprint validator blocks 3 consecutive identical skeletons, >50% dominance, and decorative English
+        self.assertEqual(check_visual_blueprint.detect_decorative_english('True Tone 与 Find My 预约 Genius Bar'), [])
+        self.assertEqual(check_visual_blueprint.detect_decorative_english('OLED 屏幕与 HDMI、eSIM、NPS 说明'), [])
+        self.assertTrue(check_visual_blueprint.detect_decorative_english('HIGH-SCORE SCRIPT · 示范话术'))
+        rigid_bp = {
+            'episode': 'ep_rigid',
+            'scenes': [
+                {'scene_id': 'sc01', 'layout_kind': 'data_sculpture', 'layout_skeleton': 'grid_7_5',
+                 'l1_headline': '透明沟通消除黑盒', 'eyebrow': 'TRANSPARENCY KEYS · 关键动作',
+                 'primary_visual': 'horizontal_spotlight_bars', 'secondary_role': 'insight_pictogram'},
+                {'scene_id': 'sc02', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                 'l1_headline': '四步拆解客户担忧', 'primary_visual': 'journey_funnel', 'secondary_role': 'none'},
+                {'scene_id': 'sc03', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                 'l1_headline': '报价单一次讲清', 'primary_visual': 'custom:repair_quote', 'secondary_role': 'none'},
+                {'scene_id': 'sc04', 'layout_kind': 'summary_board', 'layout_skeleton': 'center_focus',
+                 'l1_headline': '课后三步闭环', 'primary_visual': 'editorial_checklist', 'secondary_role': 'none'},
+            ],
+        }
+        res = check_visual_blueprint.validate_blueprint(rigid_bp)
+        self.assertFalse(res['ok'])
+        joined = '\n'.join(res['errors'])
+        self.assertIn('英文装饰词', joined)
+        self.assertIn('连续 3 场复用同一版式骨架', joined)
+        self.assertIn('占比过高', joined)
+
+        # Gate A verify_delivery blocks decorative_english, small_font, and translucent_overlay telemetry
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            audit = p / 'readability_bad.json'
+            audit.write_text(json.dumps({
+                'schema': 'kgxc-director-audit/1',
+                'total_frames': 48, 'total_beats': 4,
+                'card_box_ratio': 0.0, 'summary_board_ratio': 0.0, 'max_consecutive_card_box': 0,
+                'decorative_english_violations': [{'scene_id': 'sc02', 'text_id': 'eyebrow', 'tokens': ['TRANSPARENCY KEYS']}],
+                'small_font_violations': [{'scene_id': 'sc07', 'text_id': 'rules', 'font_size': 17, 'min_font_size': 22}],
+                'translucent_overlay_violations': [{'scene_id': 'sc09', 'text_id': 'card1', 'card_alpha': 0.68}],
+                'camera_summary': [],
+            }), encoding='utf-8')
+            ra = verify_delivery.check_render_audit(audit)
+            self.assertEqual(ra['decorative_english_count'], 1)
+            self.assertEqual(ra['small_font_count'], 1)
+            self.assertEqual(ra['translucent_overlay_count'], 1)
+            ra_err = '\n'.join(ra['errors'])
+            self.assertIn('英文装饰词', ra_err)
+            self.assertIn('过小字号', ra_err)
+            self.assertIn('半透明底板', ra_err)
 
 
 if __name__ == '__main__':

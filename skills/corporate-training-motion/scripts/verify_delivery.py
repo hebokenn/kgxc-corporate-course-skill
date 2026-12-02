@@ -238,6 +238,9 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     rapid_flips = data.get('rapid_card_flip_violations') or []
     redundant_data = data.get('redundant_data_violations') or []
     double_headlines = data.get('double_headline_violations') or []
+    decorative_english = data.get('decorative_english_violations') or []
+    small_fonts = data.get('small_font_violations') or []
+    translucent_overlays = data.get('translucent_overlay_violations') or []
     visual_patterns = data.get('visual_pattern_violations') or []
     card_ratio = float(data.get('card_box_ratio', 0.0))
     summary_ratio = float(data.get('summary_board_ratio', 0.0))
@@ -287,17 +290,32 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     if redundant_data:
         sample = redundant_data[0]
         errors.append(
-            f'检测到 {len(redundant_data)} 处同屏双载体重复展示同一组数据（如 {sample.get("scene_id")}/{sample.get("beat_id")} {sample.get("carriers")}），请删除复述卡片并改用“左证据 + 右高一维洞察”分工'
+            f'检测到 {len(redundant_data)} 处同屏双载体重复展示同一组数据（如 {sample.get("scene_id")}/{sample.get("beat_id")} {sample.get("carriers")}），请删除复述卡片并改用主图居中留白或“证据 + 高一维洞察”分工（不限左右方位）'
         )
     if double_headlines:
         sample = double_headlines[0]
         errors.append(
             f'检测到 {len(double_headlines)} 处同屏叠加多套 L1 主标题（如 {sample.get("scene_id")}/{sample.get("beat_id")} {sample.get("headline_ids")}），每屏请仅保留唯一观点大标题'
         )
+    if decorative_english:
+        sample = decorative_english[0]
+        errors.append(
+            f'检测到 {len(decorative_english)} 处中文画面出现无业务意义的英文装饰词（如 {sample.get("scene_id")}/{sample.get("text_id")}: {sample.get("tokens")}），请改为清晰中文'
+        )
+    if small_fonts:
+        sample = small_fonts[0]
+        errors.append(
+            f'检测到 {len(small_fonts)} 处 1080p 画布过小字号（如 {sample.get("scene_id")}/{sample.get("text_id")} {sample.get("font_size")}px < {sample.get("min_font_size")}px），请放大字号或精简单卡内容'
+        )
+    if translucent_overlays:
+        sample = translucent_overlays[0]
+        errors.append(
+            f'检测到 {len(translucent_overlays)} 处实景门店叠放卡片采用半透明底板或整卡降透明（如 {sample.get("scene_id")}/{sample.get("text_id")}），请改用 100% 实底并用实色灰字退阶'
+        )
     if visual_patterns:
         sample = visual_patterns[0]
         errors.append(
-            f'检测到 {len(visual_patterns)} 处同集图表/版式模板重复超限（{sample.get("reason") or sample.get("pattern")}），请切换视觉形态或按业务定制原生图形'
+            f'检测到 {len(visual_patterns)} 处同集图表/版式骨架重复超限（{sample.get("reason") or sample.get("pattern")}），请切换构图骨架或按业务定制原生图形'
         )
     if card_ratio > max_card_box_ratio:
         errors.append(
@@ -353,6 +371,9 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'rapid_card_flip_count': len(rapid_flips),
         'redundant_data_count': len(redundant_data),
         'double_headline_count': len(double_headlines),
+        'decorative_english_count': len(decorative_english),
+        'small_font_count': len(small_fonts),
+        'translucent_overlay_count': len(translucent_overlays),
         'visual_pattern_violation_count': len(visual_patterns),
         'progress_bar': pb,
         'steady_scenes': steady_scenes,

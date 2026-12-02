@@ -285,6 +285,156 @@
     return raw;
   }
 
+  const ALLOWED_BUSINESS_ENGLISH = new Set([
+    'iphone', 'ipad', 'mac', 'macbook', 'imac', 'apple', 'applecare', 'airpods', 'watch',
+    'mycoach', 'nps', 'wow', 'sop', 'kpi', 'vip', 'smb', 'a4', 'kg', 'kgxc', 'qr',
+    'app', 'apps', 'ai', 'crm', 'pos', 'sku', 'o2o', 'b2b', 'b2c', 'ios', 'macos', 'ipados',
+    'usb', 'usb-c', 'srt', 'mp4', 'pdf', 'ppt', 'pptx', 'docx', 'html', 'wcag', 'tts',
+    'ceo', 'hr', 'it', 'ok', 'vs', 'pro', 'max', 'mini', 'plus', 'air', 'ultra', 'studio',
+    'icloud', 'facetime', 'imessage', 'airdrop', 'siri', 'id', 'appleid', 'live', 'photo',
+    'livephoto', 'qwen', 'qwen3', 'r5', 'r8', 'oled', 'hdmi', 'wifi', 'wi-fi', 'esim',
+  ]);
+
+  const DECORATIVE_ENGLISH_TEMPLATE_WORDS = new Set([
+    'step', 'layer', 'pillar', 'drill', 'handout', 'workbook', 'checklist', 'summary',
+    'insight', 'insights', 'takeaway', 'takeaways', 'roadmap', 'playbook', 'framework',
+    'overview', 'module', 'section', 'chapter', 'agenda', 'cadence', 'fulcrum',
+    'roleplay', 'transparency', 'highlight', 'highlights', 'principle', 'principles',
+  ]);
+
+  const SMALL_FONT_EXEMPT_KINDS = new Set([
+    'progress_bar', 'badge', 'micro', 'footnote', 'axis', 'prop_ui',
+  ]);
+
+  /**
+   * Detect decorative ALL-CAPS English headers/labels in Chinese training visuals
+   * (e.g. "TRANSPARENCY KEYS", "ROOT CAUSE", "DRILL 01", "PILLAR 01", "STEP 02"),
+   * while allowing legitimate product/feature names ("True Tone", "Find My", "Genius Bar")
+   * and technical/business acronyms ("OLED", "HDMI", "NPS", "WOW", "AppleCare+").
+   */
+  function detectDecorativeEnglish(text, allowTerms = []) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    const allowed = new Set(ALLOWED_BUSINESS_ENGLISH);
+    for (const term of Array.isArray(allowTerms) ? allowTerms : []) {
+      const k = String(term || '').trim().toLowerCase();
+      if (k) allowed.add(k);
+    }
+    const found = [];
+    // 1. Multi-word ALL-CAPS phrases (e.g. "TRANSPARENCY KEYS", "ROOT CAUSE", "HIGH-SCORE SCRIPT", "20-MINUTE ROLEPLAY DECK")
+    const capsSpans = raw.match(/[A-Z0-9][A-Z0-9+'-]*(?:\s+[A-Z0-9][A-Z0-9+'-]*)+/g) || [];
+    for (const sp of capsSpans) {
+      const words = sp.split(/\s+/).filter(w => /[A-Z]{2,}/.test(w));
+      const nonAllowed = words.filter(w => !allowed.has(w.toLowerCase().replace(/\+$/, '')));
+      if (nonAllowed.length >= 2) found.push(sp.trim());
+    }
+    // 2. Single ALL-CAPS layout-template boilerplate labels (e.g. "STEP 02", "DRILL 01", "PILLAR 01", "HANDOUT")
+    const caps = raw.match(/\b[A-Z]{4,}\b/g) || [];
+    for (const tok of caps) {
+      const low = tok.toLowerCase();
+      if (DECORATIVE_ENGLISH_TEMPLATE_WORDS.has(low) && !allowed.has(low) && !found.some(f => f.includes(tok))) {
+        found.push(tok);
+      }
+    }
+    return Array.from(new Set(found));
+  }
+
+  /**
+   * Shared episode-wide visual diversity & anti-rigidity evaluator (used by both finalize & mergeFrameAudits).
+   */
+  function evaluateVisualPatternViolations(patternEntries = []) {
+    const BUILTIN_SINGLE_USE_CHARTS = new Set([
+      'sculpture_bar', 'vertical_bar', 'horizontal_bars', 'horizontal_spotlight_bars',
+      'pictogram_grid', 'journey_funnel', 'kpi_rail', 'pie_chart', 'donut_chart',
+    ]);
+    const violations = [];
+    const counts = new Map();
+    const skeletonCounts = new Map();
+    let nonStoreWithSkeleton = 0;
+    let prevNonStore = null;
+    let consecSkeleton = '';
+    let consecSkeletonScenes = [];
+
+    for (const entry of patternEntries) {
+      if (!entry || !entry.pattern) continue;
+      const p = String(entry.pattern).toLowerCase();
+      const sk = String(entry.skeleton || '').toLowerCase();
+      const isCustom = p.startsWith('custom:') || p.startsWith('custom_');
+      if (!isCustom && BUILTIN_SINGLE_USE_CHARTS.has(p)) {
+        const seen = counts.get(p) || [];
+        seen.push(entry.scene_id);
+        counts.set(p, seen);
+      }
+      if (entry.layout_kind !== 'cinematic_store') {
+        if (
+          prevNonStore
+          && prevNonStore.scene_id !== entry.scene_id
+          && prevNonStore.pattern === p
+          && sk
+          && prevNonStore.skeleton === sk
+        ) {
+          violations.push({
+            kind: 'adjacent_template_clone',
+            scene_id: entry.scene_id,
+            prev_scene_id: prevNonStore.scene_id,
+            pattern: p,
+            skeleton: sk,
+            reason: `相邻非实景场景 ${prevNonStore.scene_id} 与 ${entry.scene_id} 复用了完全相同的构图骨架(${sk})与主视觉形态(${p})`,
+          });
+        }
+        if (sk) {
+          nonStoreWithSkeleton++;
+          const skList = skeletonCounts.get(sk) || [];
+          skList.push(entry.scene_id);
+          skeletonCounts.set(sk, skList);
+          if (sk === consecSkeleton) {
+            consecSkeletonScenes.push(entry.scene_id);
+            if (consecSkeletonScenes.length === 3) {
+              violations.push({
+                kind: 'consecutive_skeleton_limit',
+                skeleton: sk,
+                scene_ids: consecSkeletonScenes.slice(),
+                reason: `非实景场景连续 3 场复用同一版式骨架 "${sk}"（${consecSkeletonScenes.join(', ')}），请切换居中留白/全宽流程/上下分层/镜像分工等构图避免画面死板`,
+              });
+            }
+          } else {
+            consecSkeleton = sk;
+            consecSkeletonScenes = [entry.scene_id];
+          }
+        } else {
+          consecSkeleton = '';
+          consecSkeletonScenes = [];
+        }
+        prevNonStore = entry;
+      }
+    }
+    for (const [pattern, sceneIds] of counts.entries()) {
+      if (sceneIds.length > 1) {
+        violations.push({
+          kind: 'chart_repeat_limit',
+          pattern,
+          scene_ids: sceneIds,
+          count: sceneIds.length,
+          reason: `同一集内内置图表原语 "${pattern}" 重复出现 ${sceneIds.length} 次（上限 1 次）：${sceneIds.join(', ')}，请改用其他数据图形或按业务定制原生图形`,
+        });
+      }
+    }
+    if (nonStoreWithSkeleton >= 4) {
+      for (const [sk, sceneIds] of skeletonCounts.entries()) {
+        if (sceneIds.length / nonStoreWithSkeleton > 0.5) {
+          violations.push({
+            kind: 'skeleton_dominance_limit',
+            skeleton: sk,
+            scene_ids: sceneIds,
+            ratio: Number((sceneIds.length / nonStoreWithSkeleton).toFixed(3)),
+            reason: `版式骨架 "${sk}" 在非实景场景中占比过高（${sceneIds.length}/${nonStoreWithSkeleton} > 50%），请在居中留白、全宽流程、上下分层与左右交替间切换构图`,
+          });
+        }
+      }
+    }
+    return violations;
+  }
+
   /**
    * Runtime frame auditor: collects actor motion, text-actor collisions, layout mix,
    * segmented progress bar telemetry, and camera trajectory for verify_delivery.py --render-audit.
@@ -305,11 +455,17 @@
     const rapidCardFlipViolations = [];
     const redundantDataViolations = [];
     const doubleHeadlineViolations = [];
+    const decorativeEnglishViolations = [];
+    const smallFontViolations = [];
+    const translucentOverlayViolations = [];
     const seenPrematureKeys = new Set();
     const seenOverwriteKeys = new Set();
     const seenFloatingPropKeys = new Set();
     const seenRedundantDataKeys = new Set();
     const seenDoubleHeadlineKeys = new Set();
+    const seenDecorativeEnglishKeys = new Set();
+    const seenSmallFontKeys = new Set();
+    const seenTranslucentOverlayKeys = new Set();
     const seenMetricSlotsByScene = new Map();
     const seenPersistentTextsByScene = new Map();
     const panelTimelineByScene = new Map();
@@ -411,7 +567,7 @@
               carriers: [prev.carrierId, dc.carrierId],
               kinds: [prev.kind, dc.kind],
               fingerprint: dc.fp,
-              reason: '同屏出现两套载体复述同一组数据（如左图表 + 右卡片重复），请删除重复载体并改用“左证据 + 右高一维洞察”分工',
+              reason: '同屏出现两套载体复述同一组数据（如主图与辅助卡片重复），请删除重复载体并改用主图居中留白或“证据 + 高一维洞察”分工（不限左右方位）',
             });
           }
         } else if (!prev) {
@@ -540,9 +696,71 @@
       });
     }
 
-    function recordText(id, rect, kind = 'label') {
+    function recordText(id, rect, kind = 'label', meta = null) {
       if (!cur || !rect) return;
       cur.texts.push({ id: String(id), rect, kind });
+      if (meta && typeof meta === 'object') {
+        if (meta.text) {
+          const badEn = detectDecorativeEnglish(meta.text, meta.allowEnglishTerms);
+          if (badEn.length) {
+            const key = `${cur.sceneId}|en|${id}|${badEn.join(',')}`;
+            if (!seenDecorativeEnglishKeys.has(key)) {
+              seenDecorativeEnglishKeys.add(key);
+              decorativeEnglishViolations.push({
+                frame: cur.frame,
+                t: Number(cur.t.toFixed(3)),
+                scene_id: cur.sceneId,
+                beat_id: cur.beatId,
+                text_id: String(id),
+                tokens: badEn,
+                text: String(meta.text).slice(0, 80),
+                reason: `中文课程画面出现无业务意义的英文装饰词（${badEn.join(' / ')}），请改为清晰中文`,
+              });
+            }
+          }
+        }
+        if (meta.fontSize != null && !SMALL_FONT_EXEMPT_KINDS.has(kind)) {
+          const fs = Number(meta.fontSize);
+          const minPx = (kind === 'sub' || kind === 'eyebrow' || kind === 'meta' || kind === 'caption') ? 18 : 22;
+          if (Number.isFinite(fs) && fs < minPx) {
+            const key = `${cur.sceneId}|font|${id}|${fs}`;
+            if (!seenSmallFontKeys.has(key)) {
+              seenSmallFontKeys.add(key);
+              smallFontViolations.push({
+                frame: cur.frame,
+                t: Number(cur.t.toFixed(3)),
+                scene_id: cur.sceneId,
+                beat_id: cur.beatId,
+                text_id: String(id),
+                kind,
+                font_size: fs,
+                min_font_size: minPx,
+                reason: `1080p 画布文字过小（${id}: ${fs}px < ${minPx}px 底线），请放大字号或精简单卡条目`,
+              });
+            }
+          }
+        }
+        if (cur.layoutKind === 'cinematic_store') {
+          const bgA = meta.bgAlpha != null ? Number(meta.bgAlpha) : null;
+          const cardA = meta.cardAlpha != null ? Number(meta.cardAlpha) : null;
+          if ((Number.isFinite(bgA) && bgA < 0.98) || (Number.isFinite(cardA) && cardA < 0.98)) {
+            const key = `${cur.sceneId}|alpha|${id}`;
+            if (!seenTranslucentOverlayKeys.has(key)) {
+              seenTranslucentOverlayKeys.add(key);
+              translucentOverlayViolations.push({
+                frame: cur.frame,
+                t: Number(cur.t.toFixed(3)),
+                scene_id: cur.sceneId,
+                beat_id: cur.beatId,
+                text_id: String(id),
+                bg_alpha: bgA,
+                card_alpha: cardA,
+                reason: '实景门店叠放信息卡禁止半透明底板或整卡降 globalAlpha（易透出背后货架糊住文字），请改用 100% 实底并用实色灰字退阶',
+              });
+            }
+          }
+        }
+      }
       // v8.2.0: detect distinct kpi/evidence items overwriting the exact same screen slot inside one scene
       if (kind === 'kpi' || kind === 'evidence') {
         const sMap = seenPersistentTextsByScene.get(cur.sceneId) || new Map();
@@ -715,10 +933,11 @@
     /**
      * v9.0.0: Record an L1 headline block so stacked double titles in the same frame are blocked.
      */
-    function recordHeadline(headlineId, rect = null) {
+    function recordHeadline(headlineId, rect = null, meta = null) {
       if (!cur || !headlineId) return;
       cur.headlines.add(String(headlineId));
-      if (rect) recordText(`headline:${headlineId}`, rect, 'headline');
+      if (rect) recordText(`headline:${headlineId}`, rect, 'headline', meta);
+      else if (meta && meta.text) recordText(`headline:${headlineId}`, { x: 0, y: 0, w: 0, h: 0 }, 'headline', meta);
     }
 
     /**
@@ -736,57 +955,6 @@
           skeleton: String(opts.skeleton || '').trim().toLowerCase(),
         });
       }
-    }
-
-    function computeVisualPatternViolations(patternEntries = []) {
-      const BUILTIN_SINGLE_USE_CHARTS = new Set([
-        'sculpture_bar', 'vertical_bar', 'horizontal_bars', 'horizontal_spotlight_bars',
-        'pictogram_grid', 'journey_funnel', 'kpi_rail', 'pie_chart', 'donut_chart',
-      ]);
-      const violations = [];
-      const counts = new Map();
-      let prevNonStore = null;
-      for (const entry of patternEntries) {
-        if (!entry || !entry.pattern) continue;
-        const p = String(entry.pattern).toLowerCase();
-        const isCustom = p.startsWith('custom:') || p.startsWith('custom_');
-        if (!isCustom && BUILTIN_SINGLE_USE_CHARTS.has(p)) {
-          const seen = counts.get(p) || [];
-          seen.push(entry.scene_id);
-          counts.set(p, seen);
-        }
-        if (entry.layout_kind !== 'cinematic_store') {
-          if (
-            prevNonStore
-            && prevNonStore.scene_id !== entry.scene_id
-            && prevNonStore.pattern === p
-            && entry.skeleton
-            && prevNonStore.skeleton === entry.skeleton
-          ) {
-            violations.push({
-              kind: 'adjacent_template_clone',
-              scene_id: entry.scene_id,
-              prev_scene_id: prevNonStore.scene_id,
-              pattern: p,
-              skeleton: entry.skeleton,
-              reason: `相邻非实景场景 ${prevNonStore.scene_id} 与 ${entry.scene_id} 复用了完全相同的构图骨架(${entry.skeleton})与主视觉形态(${p})`,
-            });
-          }
-          prevNonStore = entry;
-        }
-      }
-      for (const [pattern, sceneIds] of counts.entries()) {
-        if (sceneIds.length > 1) {
-          violations.push({
-            kind: 'chart_repeat_limit',
-            pattern,
-            scene_ids: sceneIds,
-            count: sceneIds.length,
-            reason: `同一集内内置图表原语 "${pattern}" 重复出现 ${sceneIds.length} 次（上限 1 次）：${sceneIds.join(', ')}，请改用其他数据图形或按业务定制原生图形`,
-          });
-        }
-      }
-      return violations;
     }
 
     function finalize() {
@@ -881,7 +1049,7 @@
       }
 
       const visualPatternSummary = Array.from(visualPatternsByScene.values());
-      const visualPatternViolations = computeVisualPatternViolations(visualPatternSummary);
+      const visualPatternViolations = evaluateVisualPatternViolations(visualPatternSummary);
 
       return {
         schema: 'kgxc-director-audit/1',
@@ -902,6 +1070,9 @@
         rapid_card_flip_violations: rapidCardFlipViolations,
         redundant_data_violations: redundantDataViolations,
         double_headline_violations: doubleHeadlineViolations,
+        decorative_english_violations: decorativeEnglishViolations,
+        small_font_violations: smallFontViolations,
+        translucent_overlay_violations: translucentOverlayViolations,
         visual_pattern_violations: visualPatternViolations,
         visual_pattern_summary: visualPatternSummary,
         progress_bar_summary: progressBarInfo ? {
@@ -991,6 +1162,9 @@
     const rapidCardFlipViolations = [];
     const redundantDataViolations = [];
     const doubleHeadlineViolations = [];
+    const decorativeEnglishViolations = [];
+    const smallFontViolations = [];
+    const translucentOverlayViolations = [];
     const seenPatternScenes = new Set();
     const mergedPatternSummary = [];
     const cameraSummary = [];
@@ -1022,6 +1196,9 @@
       if (Array.isArray(a.rapid_card_flip_violations)) rapidCardFlipViolations.push(...a.rapid_card_flip_violations);
       if (Array.isArray(a.redundant_data_violations)) redundantDataViolations.push(...a.redundant_data_violations);
       if (Array.isArray(a.double_headline_violations)) doubleHeadlineViolations.push(...a.double_headline_violations);
+      if (Array.isArray(a.decorative_english_violations)) decorativeEnglishViolations.push(...a.decorative_english_violations);
+      if (Array.isArray(a.small_font_violations)) smallFontViolations.push(...a.small_font_violations);
+      if (Array.isArray(a.translucent_overlay_violations)) translucentOverlayViolations.push(...a.translucent_overlay_violations);
       if (Array.isArray(a.visual_pattern_summary)) {
         for (const vp of a.visual_pattern_summary) {
           if (vp && vp.scene_id && !seenPatternScenes.has(vp.scene_id)) {
@@ -1067,53 +1244,7 @@
     const visitedSorted = Array.from(visitedIndices).sort((a, b) => a - b);
 
     // Recompute episode-wide visual pattern limits across all merged scenes (100% single-pass parity)
-    const BUILTIN_SINGLE_USE_CHARTS = new Set([
-      'sculpture_bar', 'vertical_bar', 'horizontal_bars', 'horizontal_spotlight_bars',
-      'pictogram_grid', 'journey_funnel', 'kpi_rail', 'pie_chart', 'donut_chart',
-    ]);
-    const visualPatternViolations = [];
-    const patternCounts = new Map();
-    let prevNonStore = null;
-    for (const entry of mergedPatternSummary) {
-      if (!entry || !entry.pattern) continue;
-      const p = String(entry.pattern).toLowerCase();
-      const isCustom = p.startsWith('custom:') || p.startsWith('custom_');
-      if (!isCustom && BUILTIN_SINGLE_USE_CHARTS.has(p)) {
-        const seen = patternCounts.get(p) || [];
-        seen.push(entry.scene_id);
-        patternCounts.set(p, seen);
-      }
-      if (entry.layout_kind !== 'cinematic_store') {
-        if (
-          prevNonStore
-          && prevNonStore.scene_id !== entry.scene_id
-          && prevNonStore.pattern === p
-          && entry.skeleton
-          && prevNonStore.skeleton === entry.skeleton
-        ) {
-          visualPatternViolations.push({
-            kind: 'adjacent_template_clone',
-            scene_id: entry.scene_id,
-            prev_scene_id: prevNonStore.scene_id,
-            pattern: p,
-            skeleton: entry.skeleton,
-            reason: `相邻非实景场景 ${prevNonStore.scene_id} 与 ${entry.scene_id} 复用了完全相同的构图骨架(${entry.skeleton})与主视觉形态(${p})`,
-          });
-        }
-        prevNonStore = entry;
-      }
-    }
-    for (const [pattern, sceneIds] of patternCounts.entries()) {
-      if (sceneIds.length > 1) {
-        visualPatternViolations.push({
-          kind: 'chart_repeat_limit',
-          pattern,
-          scene_ids: sceneIds,
-          count: sceneIds.length,
-          reason: `同一集内内置图表原语 "${pattern}" 重复出现 ${sceneIds.length} 次（上限 1 次）：${sceneIds.join(', ')}，请改用其他数据图形或按业务定制原生图形`,
-        });
-      }
-    }
+    const visualPatternViolations = evaluateVisualPatternViolations(mergedPatternSummary);
 
     return {
       schema: 'kgxc-director-audit/1',
@@ -1134,6 +1265,9 @@
       rapid_card_flip_violations: rapidCardFlipViolations,
       redundant_data_violations: redundantDataViolations,
       double_headline_violations: doubleHeadlineViolations,
+      decorative_english_violations: decorativeEnglishViolations,
+      small_font_violations: smallFontViolations,
+      translucent_overlay_violations: translucentOverlayViolations,
       visual_pattern_violations: visualPatternViolations,
       visual_pattern_summary: mergedPatternSummary,
       progress_bar_summary: progressBarMeta ? {
@@ -1153,6 +1287,7 @@
     phraseTime,
     steadyCamera,
     evalCamera,
+    detectDecorativeEnglish,
     createFrameAuditor,
     partitionSceneFrames,
     mergeFrameAudits,
