@@ -35,6 +35,14 @@
 
 默认库只有两款独立音源。15个动作角色是对这两款声音的别名映射，不宣称15种音色，也不要求15类动作全发声。旧 `natural-ui-v1` 的45个CC0素材与 `soft-tactile-v1` 保留供明确选用或恢复旧计划，不能因默认更新自动重混已有课程。用户明确另选音源时，按其选择登记新的本地库版本，不覆盖冻结文件。
 
+### 扩展编辑部转场与要点提示包（`course-editorial-v1`，可选搭配 `ding / dudong`）
+
+在不改动 `teaching-native-v1`（保留 `ding` / `dudong` 为核心教学提示音）的前提下，`assets/sfx/course-editorial-v1/` 收录了 9 枚经用户试听选定的免版权/MIT 实录与极简现代质感音效（统一裁去首尾空白、`-3 dB` 峰值归一化并转为 48kHz 立体声 PCM16 WAV，原 MP3 与哈希保留于 `source.json`）：
+
+- **场景转场（5 枚）**：`page_turn`（单页轻翻 → `card_flip`）、`paper_slide`（纸卡滑推 → `paper_slide`）、`wind_swoosh`（短促柔风 → `wipe`）、`studio_forward`（演播室快推 → `slide` 可选）、`zen_wake`（柔光浮现 → `iris / zoom_through`）。日常 `slide` 默认静音以免听觉疲劳，仅在蓝图显式指定时发声。
+- **要点弹出与金句提示（4 枚）**：`glass_snap`（卡片磁吸落位）、`organic_focus`（清单逐条现身）、`studio_step`（1→4 步骤推进点亮）、`minimal_notif`（极简金句提示，可与 `ding` 交替）。
+- **切点防撞词与互斥铁律**：增量渲染器混音时，转场音效自动前移至切点前句间静音缝（`F_cut - sfxDur`）收尾，避免压住下一句旁白起音；若下一场景首句已配置 `ding / dudong` 等教学提示音，该切点自动跳过转场音效，杜绝双音叠撞。
+
 ## 同一时间线落地
 
 ```sh

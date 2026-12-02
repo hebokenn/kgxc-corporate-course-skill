@@ -4,6 +4,23 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 空间动态编舞、克制语义转场、1080p 清晰度硬门槛与默认标徽修复：核心 9.3.0 · 2026-12-02
+
+- **按内容生长的空间动态编舞与反套模板硬门禁（`director_stage.js` / `visual_metaphors.js` / `check_visual_blueprint.py` / `verify_delivery.py`）**：
+  - 淘汰默认虚线灰条占位槽与原地静态淡入：新增纯运动学编排函数 `evalPhaseSwap`（严格先出后进、零同屏叠字）、`evalHeroToHeader`（开场主标居中入坞顶部）、`evalStageSplit`（全幅隐喻演绎后平滑缩移分屏）、`evalReflowCards`（`center_grow_row` / `hero_to_dock` / `accordion_stack` 连续 FLIP 动态重排）与 `buildFocusCamera`；在 `visual_metaphors.js` 补齐 `drawMaskedTextReveal`、`drawChoreoCard`、`drawConnectorFlow`、`drawEditorialStrip`、`drawRadialCycleStage`、`drawTimelineSpotlightStage`。
+  - 防 AI 套模子与可读性硬规则：`check_visual_blueprint.py` 升级校验 `motion_beat_plan`、要求 v9.1+ 蓝图非实景信息页 `custom:*` 业务原创图形占比 ≥ 50% 且单集内置现成舞台复用 ≤ 1 次、拒绝 `use_skeleton_placeholders`；明确**并列有效要点不灰化**（仅明确否定的错误做法允许退灰）及 **≥ 3.0s 最小阅读停留**（快节奏列举采用累进不删卡 FLIP 重排）；门禁 A 新增 `static_ppt_grid_violations` 与 `skeleton_placeholder_violations` 硬拦截。
+- **6 种顶栏静置的课程语义转场、桥接独立缓存与扩充实录音效库（`director_stage.js` / `render_director_incremental.mjs` / `assets/sfx/course-editorial-v1/`）**：
+  - 新增 `planSceneTransitions` 与 Chrome-Split 分层渲染（`preserveChrome: true`），支持 `slide`、`paper_slide`、`card_flip`、`wipe`、`iris`、`zoom_through` 6 种语义转场，切换中间舞台时顶部品牌栏、单行字幕与底部分段进度胶囊保持完全静止；交界转场桥接切片独立哈希缓存，仅调转场样式时正片场景 100% 命中不重渲。
+  - 新增实录编辑音效库 `assets/sfx/course-editorial-v1/`（保留原库 `teaching-native-v1` 的“叮 / 嘟咚”提示音不变，补充 Mixkit 与 `romainsimon/uisfx` 的翻页、纸滑、轻风与要点弹出轻音效，完整保留原 MP3、48kHz 立体声 WAV 与 `source.json` 许可溯源），转场音效自动落在句间静默间隙并与教学提示音互斥避让。
+- **构图节奏多样化、1080p 清晰度、实底叠卡与零英文装饰（合入 `fd183f9`）**：
+  - 在 `director_stage.js`、`visual_metaphors.js`、`check_visual_blueprint.py` 与 `verify_delivery.py` 中落地构图节奏校验（禁止满篇单调左图右文）、1080p 正文最小字号 ≥ 22px（`small_font_violations`）、门店实景叠卡实底不透背景（`translucent_overlay_violations`）及中文课零无意义英文装饰（`decorative_english_violations`）。
+- **默认酷果星创紧裁高清 Logo 自动注入与缺图硬报错（`render_director_incremental.mjs` / `assets/brand/kgxc-logo-cropped.png`）**：
+  - 根因：此前增量渲染器默认指向不存在的 `assets/brand/kgxc/kgxc-logo.png`，找不到时静默跳过 `__LOGO_DATA_URI__` 替换，导致封面、页眉与门店灯箱漏显示酷果 Logo。
+  - 修复：按原图 `visible_bounds` 无损紧裁生成 `assets/brand/kgxc-logo-cropped.png`（`1442×414` RGBA，原图 `kgxc-logo.png` 字节不动）；渲染器默认优先解析该裁切标徽、使用 `replaceAll` 注入、初始化标签页时显式等待 `LOGO_IMG` / `KG_ORIG` 解码完毕，且 HTML 声明了 `__LOGO_DATA_URI__` 但找不到资源时直接抛错阻断；同步修复 `scripts/bump_version.py` 与 `tests/test_bump_version.py` 以兼容多处 `DS.VERSION` 断言及跨 minor 版本测试。
+- **验证范围**：
+  - 真实课程《门店服务体验提升》第 03 节全篇（17 场景 / 16 语义转场 / 120 句 / 9,238 帧 / 395.25s）完成全量 9.3.0 实渲：门禁 A（`verify_delivery.py --strict-ppt-guard --require-attached-pic`）全项通过（0 错误 0 警告，0 静态滞留、0 重放、0 骨架占位、0 静态网格违规、首帧封面 MAE 1.7 / 第二帧 81.55、`attached_pic: true`、尾音 150ms 峰值 `-23.17 dB`）；门禁 B 目视核验封面、首帧/第二帧、开场居中主标、门店灯箱、信息页顶栏、非灰化并列项、累进重排 `sc13` 及 macOS `qlmanage` 外部缩略图全部清晰正确（未执行完整人工听审）。
+  - 通过 `scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`tests/test_streamlined_v700.py`、`skills/corporate-training-motion/scripts/test_v8_tools.py`、`skills/corporate-training-motion/scripts/test_native_sfx.py`、`scripts/build_release.py` 构建与 `SHA256SUMS` 校验，以及 GitHub Release 线上下载完整字节哈希核对。
+
 ## 局部重渲颗粒度细化与柜台展机端正：核心 9.0.1 · 2026-12-01
 
 - **缓存失效颗粒度细化到单个场景的传递调用闭包（`scripts/render_director_incremental.mjs`）**：

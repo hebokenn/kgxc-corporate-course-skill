@@ -129,9 +129,9 @@ def plan_core(old, new):
 
     v8_tools = SKILL / 'scripts' / 'test_v8_tools.py'
     text = v8_tools.read_text(encoding='utf-8')
-    # Two engine-version assertions live in this file (v8.3 parity block and v9.0 primitives block).
+    # Update every DS.VERSION assertion across v8.3 / v9.0 / v9.1+ test blocks.
     text = replace_in(rf"assert\.equal\(DS\.VERSION, '{re.escape(old)}'\)",
-                      f"assert.equal(DS.VERSION, '{new}')", text, 2, 'test_v8_tools.py')
+                      f"assert.equal(DS.VERSION, '{new}')", text, None, 'test_v8_tools.py')
     changes[str(v8_tools.relative_to(ROOT))] = (text, 'engine version assertion')
 
     return changes

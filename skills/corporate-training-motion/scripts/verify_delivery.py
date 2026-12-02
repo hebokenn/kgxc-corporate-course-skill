@@ -241,6 +241,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     decorative_english = data.get('decorative_english_violations') or []
     small_fonts = data.get('small_font_violations') or []
     translucent_overlays = data.get('translucent_overlay_violations') or []
+    skeleton_placeholders = data.get('skeleton_placeholder_violations') or []
+    static_ppt_grids = data.get('static_ppt_grid_violations') or []
     visual_patterns = data.get('visual_pattern_violations') or []
     card_ratio = float(data.get('card_box_ratio', 0.0))
     summary_ratio = float(data.get('summary_board_ratio', 0.0))
@@ -312,6 +314,16 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(translucent_overlays)} 处实景门店叠放卡片采用半透明底板或整卡降透明（如 {sample.get("scene_id")}/{sample.get("text_id")}），请改用 100% 实底并用实色灰字退阶'
         )
+    if skeleton_placeholders:
+        sample = skeleton_placeholders[0]
+        errors.append(
+            f'检测到 {len(skeleton_placeholders)} 处信息页使用虚线灰条骨架占位槽（如 {sample.get("scene_id")}/{sample.get("placeholder_id")}），请改用 DS.evalReflowCards 动态重排或主角入坞'
+        )
+    if static_ppt_grids:
+        sample = static_ppt_grids[0]
+        errors.append(
+            f'检测到 {len(static_ppt_grids)} 个信息场景存在静态 PPT 网格原地淡入（如 {sample.get("scene_id")} {sample.get("tracked_elements")} 张卡全程零位移/零缩放），请改用 DS.evalReflowCards / DS.evalStageSplit / DS.buildFocusCamera'
+        )
     if visual_patterns:
         sample = visual_patterns[0]
         errors.append(
@@ -374,6 +386,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'decorative_english_count': len(decorative_english),
         'small_font_count': len(small_fonts),
         'translucent_overlay_count': len(translucent_overlays),
+        'skeleton_placeholder_count': len(skeleton_placeholders),
+        'static_ppt_grid_count': len(static_ppt_grids),
         'visual_pattern_violation_count': len(visual_patterns),
         'progress_bar': pb,
         'steady_scenes': steady_scenes,

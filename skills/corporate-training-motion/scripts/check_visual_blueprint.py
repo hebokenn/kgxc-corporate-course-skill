@@ -18,6 +18,28 @@ BUILTIN_SINGLE_USE_CHARTS = {
     'pictogram_grid', 'journey_funnel', 'kpi_rail', 'pie_chart', 'donut_chart',
 }
 
+ALLOWED_TRANSITION_TYPES = {
+    'cut', 'none', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
+}
+HIGH_EMPHASIS_TRANSITIONS = {'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through'}
+ALLOWED_TRANSITION_SFX = {
+    'none', 'page_turn', 'paper_slide', 'wind_swoosh', 'studio_forward', 'zen_wake',
+}
+ALLOWED_CHOREOGRAPHY_MODES = {
+    'hero_to_dock', 'center_grow_row', 'full_to_split', 'accordion_stack',
+    'radial_cycle', 'timeline_spotlight', 'editorial_strip',
+    'bespoke_metaphor', 'custom_choreo',
+    'camera_tour', 'actor_staging', 'steady_board',
+}
+BUILTIN_SINGLE_USE_STAGES = {
+    'radial_cycle', 'timeline_spotlight', 'editorial_strip',
+    'hero_to_dock', 'center_grow_row',
+}
+LAZY_MOTION_PLAN_RE = re.compile(
+    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder)',
+    re.IGNORECASE,
+)
+
 REDUNDANT_ROLE_PATTERNS = re.compile(
     r'(duplicate|repeat_chart|mirror_kpi|same_data|copy_left|重复|复述|镜像指标)',
     re.IGNORECASE,
@@ -85,15 +107,22 @@ def validate_blueprint(data) -> dict:
         }
 
     pattern_scenes = {}
+    stage_scenes = {}
     skeleton_scenes = {}
     non_store_with_skeleton = 0
     consec_skeleton = ''
     consec_skeleton_scenes = []
+    consec_choreo = ''
+    consec_choreo_scenes = []
     custom_visual_count = 0
     non_store_count = 0
     prev_non_store = None
+    prev_transition_type = None
+    prev_transition_scene = None
     seen_ids = set()
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
+    bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
+    strict_v91 = bp_version.startswith('9.1') or (isinstance(data, dict) and data.get('require_motion_plan') is True)
 
     for idx, sc in enumerate(scenes):
         if not isinstance(sc, dict):
@@ -145,6 +174,83 @@ def validate_blueprint(data) -> dict:
                 f'{sid}: 漂浮圆角胶囊过多（callout_style={callout or "default"}, capsule_count={sc.get("capsule_count")}），请改用无框排版 + 细引导线 Callout'
             )
 
+        if sc.get('use_skeleton_placeholders') is True and sc.get('allow_placeholder_form') is not True:
+            errors.append(
+                f'{sid}: 禁止默认使用虚线灰条骨架占位槽（易显 PPT 填空感），请改用 hero_to_dock / center_grow_row / accordion_stack 动态重排'
+            )
+
+        choreo = _norm(sc.get('motion_choreography'))
+        if choreo:
+            if choreo not in ALLOWED_CHOREOGRAPHY_MODES:
+                errors.append(
+                    f'{sid}: motion_choreography "{choreo}" 无效（允许：{", ".join(sorted(ALLOWED_CHOREOGRAPHY_MODES))}）'
+                )
+            elif lk != 'cinematic_store':
+                if choreo in BUILTIN_SINGLE_USE_STAGES:
+                    stage_scenes.setdefault(choreo, []).append(sid)
+                if choreo in ('bespoke_metaphor', 'custom_choreo'):
+                    consec_choreo = ''
+                    consec_choreo_scenes = []
+                elif choreo == consec_choreo:
+                    consec_choreo_scenes.append(sid)
+                    if len(consec_choreo_scenes) == 3:
+                        errors.append(
+                            f'非实景场景连续 3 场复用同一种空间编舞 "{choreo}"（{", ".join(consec_choreo_scenes)}），请按本场内容语义切换专属动态编舞'
+                        )
+                else:
+                    consec_choreo = choreo
+                    consec_choreo_scenes = [sid]
+        elif lk != 'cinematic_store':
+            consec_choreo = ''
+            consec_choreo_scenes = []
+
+        raw_plan = sc.get('motion_beat_plan')
+        if raw_plan is not None:
+            if isinstance(raw_plan, list):
+                plan_steps = [str(x or '').strip() for x in raw_plan if str(x or '').strip()]
+                plan_text = ' → '.join(plan_steps)
+                if len(plan_steps) < 2 or len(plan_text) < 16:
+                    errors.append(f'{sid}: motion_beat_plan 至少写清 2 个随口播推进的真实物理演变阶段（开始怎么呈现 → 讲到哪句怎么缩放/移动/变形）')
+            else:
+                plan_text = str(raw_plan).strip()
+                if len(plan_text) < 16:
+                    errors.append(f'{sid}: motion_beat_plan 过于简略（< 16 字），请具体写出元素如何随口播缩放、移动或变形')
+            if LAZY_MOTION_PLAN_RE.search(plan_text):
+                errors.append(f'{sid}: motion_beat_plan 包含惰性静态/套模板描述（"{plan_text[:48]}"），请改写为基于内容的真实动态编排')
+        elif strict_v91 and lk not in ('cinematic_store', 'summary_board'):
+            errors.append(f'{sid}: v9.1 蓝图要求非实景动态场景必填 motion_beat_plan，写明本场专属意象如何随口播缩放、移动或变形')
+
+        tr_raw = sc.get('transition_in')
+        tr_type = None
+        if tr_raw is not None:
+            if isinstance(tr_raw, str):
+                tr_type = _norm(tr_raw)
+                tr_sfx = None
+            elif isinstance(tr_raw, dict):
+                tr_type = _norm(tr_raw.get('type'))
+                tr_sfx = _norm(tr_raw.get('sfx')) if tr_raw.get('sfx') is not None else None
+            else:
+                errors.append(f'{sid}: transition_in 格式无效（需为字符串或对象）')
+                tr_sfx = None
+            if tr_type and tr_type not in ALLOWED_TRANSITION_TYPES:
+                errors.append(
+                    f'{sid}: transition_in 类型 "{tr_type}" 不在低认知负荷白名单内（允许：{", ".join(sorted(ALLOWED_TRANSITION_TYPES))}）'
+                )
+            if tr_sfx and tr_sfx not in ALLOWED_TRANSITION_SFX:
+                errors.append(
+                    f'{sid}: transition_in 音效 "{tr_sfx}" 无效（允许：{", ".join(sorted(ALLOWED_TRANSITION_SFX))}）'
+                )
+            if (
+                tr_type in HIGH_EMPHASIS_TRANSITIONS
+                and prev_transition_type == tr_type
+                and prev_transition_scene
+            ):
+                errors.append(
+                    f'{sid}: 与前一场景 {prev_transition_scene} 连续使用同一种高强调转场 "{tr_type}"，易产生视觉疲劳；日常推进请改用 slide 或错开转场语义'
+                )
+        prev_transition_type = tr_type
+        prev_transition_scene = sid
+
         is_custom = primary.startswith('custom:') or primary.startswith('custom_') or _norm(secondary).startswith('custom:')
         if is_custom:
             custom_visual_count += 1
@@ -186,6 +292,12 @@ def validate_blueprint(data) -> dict:
                 f'同一集内内置图表原语 "{pat}" 重复出现 {len(sids)} 次（上限 1 次）：{", ".join(sids)}；请替换为其他图形或业务定制原生图形 (custom:*)'
             )
 
+    for stg, sids in sorted(stage_scenes.items()):
+        if len(sids) > 1 and strict_v91:
+            errors.append(
+                f'同一集内现成舞台原语 "{stg}" 重复出现 {len(sids)} 次（上限 1 次）：{", ".join(sids)}；严禁把现成舞台当模板反复套用，请按每场内容语义改用 bespoke_metaphor / custom_choreo 原创编排'
+            )
+
     if non_store_with_skeleton >= 4:
         for sk, sids in sorted(skeleton_scenes.items()):
             if len(sids) / non_store_with_skeleton > 0.5:
@@ -196,6 +308,10 @@ def validate_blueprint(data) -> dict:
     if non_store_count >= 4 and custom_visual_count == 0:
         errors.append(
             f'本集有 {non_store_count} 个非实景信息场景，但未规划任何业务现场定制图形 (custom:*)；严禁整集纯套内置组件排列组合'
+        )
+    elif strict_v91 and non_store_count >= 4 and custom_visual_count * 2 < non_store_count:
+        errors.append(
+            f'v9.1 反套模板要求单集业务定制图形 (custom:*) 占比 ≥ 50%（当前 {custom_visual_count}/{non_store_count}），请按每场内容语义原创视觉意象'
         )
 
     return {

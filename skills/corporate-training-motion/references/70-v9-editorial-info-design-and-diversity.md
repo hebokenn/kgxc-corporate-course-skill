@@ -10,16 +10,20 @@
 
 1. **Richard Mayer 多媒体学习理论（Cognitive Theory of Multimedia Learning）**：
    - **冗余原则（Redundancy Principle）**：通过 **三通道分工（Triangulation）** 降低认知负荷——旁白讲故事与因果，主图形展比例与结构，画面文字仅作极简锚点；**严禁同屏用两套视觉载体复述同一组数据**（如左侧柱状图与右侧 KPI 卡片重复列出同一批数值）。
-   - **信号原则（Signaling Principle）**：通过 **聚光灯降噪（Spotlight Dimming）** 引导视线——多条目并列时，讲到哪一项只高亮哪一项，其余条目自动退阶至 `24%–35%` 柔和透明态，消除“满屏高亮、目不暇接”。
+   - **信号原则（Signaling Principle，不把有效要点洗成灰态 + 单项 < 3s 禁替换删除）**：多条目并列时，当前正在讲的条目通过**浅彩底提亮、加粗色柱、轻微放大与柔和阴影**接管视觉焦点；**严禁把“三问 / 三实据 / 三原则 / 四步骤”等并列累积的有效前序条目整体变成灰色失活态**（变灰/退色仅用于被明确否决的错误做法或背景装饰）。若一句口播快速枚举多个要点导致单项时长 **< 3.0 秒**，严禁使用整屏替换把前一项删掉，必须采用累进保留 + 动态重排让所有已讲要点持续可见。
    - **空间临近原则（Spatial Contiguity Principle）**：标注文字紧贴对象或以极细引导线（`drawLeaderLine`）、分组大括号（`drawGroupingBracket`）精确锚定，禁止用无指向的漂浮彩色胶囊到处乱贴。
    - **一致性原则（Coherence Principle）**：剔除无叙事作用的装饰边框、多重标题堆叠与杂乱视觉噪音，留白服务于主焦点。
 2. **唯一视觉重心与三级信息层级（Rule of One + Visual Hierarchy）**：
    - **L1 观点大标题（每屏仅 1 套）**：采用无框杂志排版（左侧细竖标 + 轻眉标 + 单行强主张大标题 + 关键词柔光底衬），严禁“页眉标题 + 红胶囊副标 + 居中标题 + 漂浮蓝胶囊”叠加。
    - **L2 唯一视觉主角（占屏 60%–70%）**：每个信息场景只服务一个视觉主角，辅助区若留有空间，必须提供**更高一维的洞察、体感翻译或归因结论**，形成**「主从信息分工（不限定左右方位）」或居中放大留白**，绝不能机械把每页都塞进“左图右文”分栏。
    - **L3 语义标注（Callout）**：仅人物台词使用对话气泡；重点提示优先用细引导线、大括号、下划线或局部高光，不再把普通标题和行动清单塞进宽窄不一的圆角胶囊。
-3. **12 栏网格、骨架节奏多样化与骨架先行防剧透（Editorial 12-Column Grid + Skeleton Rhythm）**：
+3. **12 栏网格、骨架节奏多样化与动态重心编舞（Editorial 12-Column Grid + FLIP Spatial Choreography，v9.1.0）**：
    - 所有非实景信息页统一对齐 **12 栏网格（`x = 120..1800`，栏距 `24px`）**，按内容在多种构图骨架间自然切换，例如 **居中单主角大留白（`center_focus`）**、**全宽横向流/时间轴（`full_journey`）**、**上主视觉 + 下结论锚点（`top_hero_bottom_takeaway`）**、**左右分工并交替镜像（`grid_7_5` / `grid_5_7`）**、**双面对比（`split_compare`）**、**沉浸式大隐喻/实景画布（`full_bleed` / `store_wide`）**，严禁把整集信息页锁死成千篇一律的“左图右文”模板。
-   - 对需要逐项揭示的行动清单或步骤页，在未讲到对应 Beat 前使用**虚线编号骨架槽（Skeleton-First）**保持版面重心稳健，既 100% 严守零剧透铁律，又避免半屏空荡荡、孤立飘标签。
+   - **正式淘汰默认“虚线灰条骨架槽”，全面升级为动态空间编舞（Apple Keynote Magic Move / Vox FLIP 思路）**：不再把终局网格坐标从第 0 秒焊死并靠虚线空框占位等填空（仅真实待填表格/打卡表单隐喻时允许显式豁免）。任何时刻画布重心都应完整饱满：
+     - **开场主角入坞（`DS.evalHeroToHeader`）**：主标题与核心标志第 1 秒即以 `1.2–1.3×` 居中撑满舞台，讲到步骤拆解时再平滑缩小并上移停靠，杜绝开场 5–6 秒空等填空；
+     - **FLIP 动态重排（`DS.evalReflowCards`）**：`center_grow_row`（1 卡居中大特写 → 2 卡并列 → 3/4 卡自动收缩平铺）、`hero_to_dock`（当前讲到的步骤卡占大号主角舞台，已讲步骤平滑缩小停靠到左侧/顶部步骤轨，最后整排舒展对齐）、`accordion_stack`（竖向洞察卡片：当前项自动撑高放大居中，已讲项紧凑折叠上移，零虚线空框）；
+     - **全幅主视觉转分屏（`DS.evalStageSplit`）**：天平、漏斗、机理图等核心隐喻先去外框居中满幅演完核心动作，讲到文字洞察时再平滑缩移停靠到侧栏让位；
+     - **焦点跟随运镜（`DS.buildFocusCamera`）**：打破千篇一律的 `0.985→1.022` 打卡微推，按节拍真实完成“总览 → 推近特写（`zoom 1.12–1.24`）→ 拉回全景”。
 4. **1080p 清晰可读底线、实景实底隔离与零装饰英文（Readability & Pure-Chinese Hygiene）**：
    - **最小清晰字号底线（1920×1080 画布）**：需要学员主动阅读的卡片/清单核心条目正文 **≥ 22px**（推荐 `24–26px`），副文/眉标/分组标签 **≥ 18px**（推荐 `20px`），禁止 `15–17px` 蚂蚁字；单侧空间宁可精简条数、不靠缩字硬塞。**必要小字豁免**：数据来源/口径表注（`footnote`）、图表坐标刻度（`axis`）、缩微道具屏内 UI（`prop_ui`）、圆点序号角标（`badge`）、底部分段进度条（`progress_bar`）与微缩注记（`micro`）按实际比例缩放，不触发字号拦截。
    - **实景叠卡必须 100% 实底，退阶绝不靠整卡降透明**：盖在门店实景、货架或纹理背景上的信息卡，底板强制实色不透明（禁 `rgba(..., <1)`）；做聚光灯退阶或非焦点弱化时，**严禁对带底板的卡片整体降低 `ctx.globalAlpha`**（会导致后面货架与色块直接透出糊住文字），而应保持实底、仅将内部文字与描边切换为实色中灰；门店实景里避免左右同时挂复述卡片挤压空间，并优先避开杂乱货架区。
@@ -44,6 +48,8 @@
 | **静谧顶栏与 L1 标题** | `VM.drawQuietTopBar(ctx, logoImg, epLabel, epTitle, pal, opts)`<br>`VM.drawEditorialHeadline(ctx, x, y, kicker, headline, pal, opts)` | 静谧品牌眉栏 + 每屏唯一无框 L1 观点大标题（纯中文眉标，支持关键词柔光底衬） |
 | **指向与归因 Callout** | `VM.drawLeaderLine(ctx, x1, y1, x2, y2, opts)`<br>`VM.drawGroupingBracket(ctx, x, yTop, yBot, targetX, opts)` | 将主图特定条目或分组直接连接到体感翻译/核心归因区（不限左右方位） |
 | **低套路信息图（可选）** | `VM.drawSpotlightHorizontalBars(ctx, x, y, w, items, pal, opts)`<br>`VM.drawPictogramGrid(ctx, x, y, w, h, pal, opts)`<br>`VM.drawJourneyFunnel(ctx, x, y, w, steps, pal, opts)`<br>`VM.drawEditorialChecklist(ctx, x, y, w, items, pal, opts)` | 分别对应「分组水平排序 + 聚光灯」「人像/设备点阵」「横向旅程断点」「无框清单 + 防剧透骨架槽」（内置清晰字号与实底非透色退阶）；与业务定制 `custom:*` 图形搭配使用 |
+| **编辑部语义转场（可选）** | `VM.drawSceneTransition(ctx, bufA, bufB, p, spec, pal)`<br>`DS.planSceneTransitions(segments, opts)` | 提供 6 种低认知负荷去卡通化转场（`slide` / `paper_slide` / `card_flip` / `wipe` / `iris` / `zoom_through`），默认前重后轻 9 帧窗口 `[F_cut - 7, F_cut + 2)`（`0.375s`），配合 `stageOnly`/`chromeOnly` 分层令顶栏、字幕与进度条全程静置锚定；桥接微片段独立缓存，不破坏主体场景增量命中 |
+| **空间编舞与差异化舞台（v9.1.1）** | `DS.evalPhaseSwap` / `DS.evalHeroToHeader` / `DS.evalStageSplit`<br>`DS.evalReflowCards` / `DS.buildFocusCamera`<br>`VM.drawMaskedTextReveal` / `VM.drawRadialCycleStage` / `VM.drawEditorialStrip` / `VM.drawTimelineSpotlightStage` / `VM.drawChoreoCard` / `VM.drawConnectorFlow` | 消灭“静态 PPT 网格 + 虚线占位槽 + 千篇一律白圆角框”：提供严格先出后进防文字叠压（`evalPhaseSwap`）、环形闭环轨道（无白卡）、无框杂志标尺条、顶部时间轴+巨幅数字非对称舞台、3 种连续 FLIP 重排与焦点运镜 |
 
 ---
 
@@ -70,7 +76,12 @@ python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json> --ma
    - 同一种非实景版式骨架（尤其是 `grid_7_5` 这类左右分栏）**连续出现 ≤ 2 场**；
    - 单集非实景场景 ≥ 4 个时，任何单一版式骨架占比 **≤ 50%**，防止整集陷入机械分栏；
 4. **必须包含业务现场定制图形**：当单集非实景信息场景 ≥ 4 个时，至少包含 **1 个 `custom:*` 业务定制视觉**，禁止整集纯靠内置原语排列组合；
-5. **漂浮胶囊克制与纯中文洁净**：禁止 `floating_pill_wall`，单场景漂浮胶囊 `capsule_count <= 2`；标题与眉标禁止出现无业务意义的装饰性英文。
+5. **漂浮胶囊克制与纯中文洁净**：禁止 `floating_pill_wall`，单场景漂浮胶囊 `capsule_count <= 2`；标题与眉标禁止出现无业务意义的装饰性英文；
+6. **低认知负荷转场白名单（填写 `transition_in` 时校验）**：仅允许 `cut / slide / paper_slide / card_flip / wipe / iris / zoom_through`（禁用故障风、像素化、百叶窗等高干扰特效），且相邻两场禁止连续复用同一种高强调转场（`paper_slide / card_flip / wipe / iris / zoom_through`）；
+7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` 蓝图必检）**：
+   - **只复用运动物理，绝不套画面模板**：`radial_cycle / timeline_spotlight / editorial_strip / hero_to_dock / center_grow_row` 等任何现成舞台原语**单集最多出现 1 次**，鼓励绝大多数信息场按本课真实业务意象使用 `bespoke_metaphor` / `custom_choreo` + `custom:*` 原创绘制（单集 `custom:*` 占比 **≥ 50%**）；
+   - **每场必填动作演变剧本（`motion_beat_plan`）**：在写代码前强制用 2–4 个具体演变阶段写清本场画面如何随口播物理变形（例如 `["全幅天平居中登场", "左倾失衡并缩移左侧，右侧展红条", "右倾回正，红条压扁上移绿条展开"]`），严禁填写“原地淡入 / 静态展示 / 套模板 / 虚线占位”；
+   - **禁止虚线空槽**：默认禁止 `use_skeleton_placeholders: true`（仅真实待填表单/打卡练习豁免）。
 
 ---
 

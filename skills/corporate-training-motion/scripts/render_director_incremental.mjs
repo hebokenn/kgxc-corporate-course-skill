@@ -330,23 +330,118 @@ function fmtSrt(sec) {
   return `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor(ms % 3600000 / 60000)).padStart(2, '0')}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`;
 }
 
-function mixBodyAudio(manifest, outWav, skillDir) {
-  const dingWav = path.join(skillDir, 'assets/sfx/teaching-native-v1/ding.wav');
-  const dudongWav = path.join(skillDir, 'assets/sfx/teaching-native-v1/dudong.wav');
+function loadSfxCatalog(skillDir) {
+  const catalog = {};
+  const nativeDir = path.join(skillDir, 'assets/sfx/teaching-native-v1');
+  if (fs.existsSync(path.join(nativeDir, 'ding.wav'))) {
+    catalog.ding = { path: path.join(nativeDir, 'ding.wav'), gain: 0.24, durationSec: 0.65 };
+  }
+  if (fs.existsSync(path.join(nativeDir, 'dudong.wav'))) {
+    catalog.dudong = { path: path.join(nativeDir, 'dudong.wav'), gain: 0.28, durationSec: 0.45 };
+  }
+  const editorialDir = path.join(skillDir, 'assets/sfx/course-editorial-v1');
+  const palPath = path.join(editorialDir, 'palette.json');
+  if (fs.existsSync(palPath)) {
+    const pal = JSON.parse(fs.readFileSync(palPath, 'utf8'));
+    for (const a of pal.assets || []) {
+      const f = path.join(editorialDir, a.path || '');
+      if (a.id && fs.existsSync(f)) {
+        catalog[String(a.id).toLowerCase()] = {
+          path: f,
+          gain: Number(a.defaultGain ?? 0.20),
+          durationSec: Number(a.durationSec ?? 0.25),
+        };
+      }
+    }
+  }
+  return catalog;
+}
+
+function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
+  const catalog = loadSfxCatalog(skillDir);
+  const fps = Math.max(1, Number(opts.fps || 24));
+  const bridges = Array.isArray(opts.bridges) ? opts.bridges : [];
+  const segments = Array.isArray(opts.segments) ? opts.segments : [];
+  const enableTransitionSfx = opts.enableTransitionSfx !== false;
+
   const args = ['-v', 'error', '-y', '-i', manifest.mix_wav];
   const filters = ['[0:a]aresample=48000,aformat=channel_layouts=stereo[base]'];
   const mixInputs = ['[base]'];
+  const applied = [];
+  const skippedTransitions = [];
   let idx = 1;
+
+  // 1. Line-level SFX (`ding`, `dudong`, plus editorial micro-SFX like `glass_snap`, `organic_focus`, `studio_step`, `minimal_notif`)
   for (const ln of manifest.lines || []) {
-    const sfx = ln.sfx || 'none';
-    if ((sfx === 'ding' && fs.existsSync(dingWav)) || (sfx === 'dudong' && fs.existsSync(dudongWav))) {
-      args.push('-i', sfx === 'ding' ? dingWav : dudongWav);
+    const sfx = String(ln.sfx || 'none').trim().toLowerCase();
+    if (sfx && sfx !== 'none' && catalog[sfx]) {
+      const entry = catalog[sfx];
+      args.push('-i', entry.path);
+      const gain = ln.sfx_gain != null ? Number(ln.sfx_gain) : entry.gain;
       const ms = Math.max(0, Math.round((ln.speech_start ?? ln.start ?? 0) * 1000));
-      filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${sfx === 'ding' ? 0.24 : 0.28},adelay=${ms}|${ms}[s${idx}]`);
+      filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain.toFixed(3)},adelay=${ms}|${ms}[s${idx}]`);
       mixInputs.push(`[s${idx}]`);
+      applied.push({ kind: 'line', id: ln.id, sfx, at_sec: Number((ms / 1000).toFixed(3)), gain });
       idx++;
     }
   }
+
+  // 2. Explicit extra SFX cue events (optional `manifest.sfx_events`: [{ at, sfx, gain, label }])
+  for (const ev of manifest.sfx_events || []) {
+    const sfx = String(ev?.sfx || 'none').trim().toLowerCase();
+    if (sfx && sfx !== 'none' && catalog[sfx]) {
+      const entry = catalog[sfx];
+      args.push('-i', entry.path);
+      const gain = ev.gain != null ? Number(ev.gain) : entry.gain;
+      const ms = Math.max(0, Math.round(Number(ev.at || 0) * 1000));
+      filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain.toFixed(3)},adelay=${ms}|${ms}[s${idx}]`);
+      mixInputs.push(`[s${idx}]`);
+      applied.push({ kind: 'event', id: ev.label || ev.id || `ev_${idx}`, sfx, at_sec: Number((ms / 1000).toFixed(3)), gain });
+      idx++;
+    }
+  }
+
+  // 3. Inter-scene transition SFX: tucked into pre-cut silence (`F_cut - sfxDur`), auto-muted if next scene starts with a teaching SFX
+  if (enableTransitionSfx && bridges.length > 0) {
+    const segById = new Map(segments.map(s => [s.scene_id, s]));
+    for (const br of bridges) {
+      const sfx = String(br?.spec?.sfx || 'none').trim().toLowerCase();
+      if (!sfx || sfx === 'none' || !catalog[sfx]) continue;
+      const nextSeg = segById.get(br.to_scene_id);
+      const firstLine = nextSeg && manifest.lines ? manifest.lines[nextSeg.firstBeatIdx] : null;
+      const nextLineSfx = String(firstLine?.sfx || 'none').trim().toLowerCase();
+      if (nextLineSfx && nextLineSfx !== 'none') {
+        skippedTransitions.push({
+          from: br.from_scene_id,
+          to: br.to_scene_id,
+          sfx,
+          reason: `mutex_with_line_sfx:${nextLineSfx}`,
+        });
+        continue;
+      }
+      const entry = catalog[sfx];
+      const cutSec = br.cutFrame / fps;
+      const bridgeStartSec = br.startFrame / fps;
+      // Tuck audio inside pre-cut silence so it finishes before next narration onset
+      const startSec = Math.max(0, Math.max(bridgeStartSec - 0.05, cutSec - entry.durationSec));
+      const ms = Math.max(0, Math.round(startSec * 1000));
+      const gain = br.spec.sfxGain != null ? Number(br.spec.sfxGain) : entry.gain;
+      args.push('-i', entry.path);
+      filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain.toFixed(3)},adelay=${ms}|${ms}[s${idx}]`);
+      mixInputs.push(`[s${idx}]`);
+      applied.push({
+        kind: 'transition',
+        from: br.from_scene_id,
+        to: br.to_scene_id,
+        type: br.spec.type,
+        sfx,
+        at_sec: Number((ms / 1000).toFixed(3)),
+        gain,
+      });
+      idx++;
+    }
+  }
+
   filters.push(`${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:normalize=0,alimiter=limit=0.95[out]`);
   args.push(
     '-filter_complex', filters.join(';'),
@@ -355,6 +450,7 @@ function mixBodyAudio(manifest, outWav, skillDir) {
     '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', outWav,
   );
   execFileSync('ffmpeg', args, { stdio: 'inherit' });
+  return { applied, skippedTransitions };
 }
 
 class CDPClient {
@@ -432,7 +528,21 @@ async function initWorkerTab(wsUrl, inlinedHtmlPath, renderData) {
     await new Promise(r => setTimeout(r, 100));
   }
   await cdp.send('Runtime.evaluate', {
-    expression: 'document.fonts ? document.fonts.ready.then(() => true) : true',
+    expression: `(async () => {
+      if (document.fonts) await document.fonts.ready;
+      const imgs = [];
+      if (typeof LOGO_IMG !== 'undefined' && LOGO_IMG) imgs.push(LOGO_IMG);
+      if (typeof KG_ORIG !== 'undefined' && KG_ORIG) imgs.push(KG_ORIG);
+      for (const img of imgs) {
+        if (!img.complete) {
+          await new Promise(res => { img.onload = res; img.onerror = res; setTimeout(res, 2000); });
+        }
+        if (img.decode) {
+          try { await img.decode(); } catch {}
+        }
+      }
+      return true;
+    })()`,
     awaitPromise: true,
     returnByValue: true,
   });
@@ -449,6 +559,9 @@ async function initWorkerTab(wsUrl, inlinedHtmlPath, renderData) {
 
 async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuality, logPrefix) {
   const t0 = Date.now();
+  const rStart = seg.renderStartFrame ?? seg.startFrame;
+  const rEnd = seg.renderEndFrame ?? seg.endFrame;
+  const rCount = rEnd - rStart;
   const tmpMp4 = `${outMp4}.tmp.${process.pid}.${seg.index}.mp4`;
   const tmpAudit = `${outAuditJson}.tmp.${process.pid}.${seg.index}.json`;
 
@@ -464,7 +577,7 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
     '-v', 'error', '-y',
     '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(fps), '-i', '-',
     '-vf', 'scale=1920:1080:in_range=full:out_range=tv,format=yuv420p',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-bf', '0',
     '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-video_track_timescale', String(fps * 1000),
     '-an', tmpMp4,
@@ -475,7 +588,7 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
   });
 
   try {
-    for (let f = seg.startFrame; f < seg.endFrame; f++) {
+    for (let f = rStart; f < rEnd; f++) {
       const t = f / fps;
       const ev = await cdp.send('Runtime.evaluate', {
         expression: `window.renderFrame(${f}, ${t.toFixed(6)}, window.__DATA__); true;`,
@@ -504,7 +617,7 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
     fs.renameSync(tmpAudit, outAuditJson);
 
     const elapsedSec = Number(((Date.now() - t0) / 1000).toFixed(2));
-    console.log(`[${logPrefix}] Rendered scene #${seg.index} ${seg.scene_id} (${seg.frameCount}f, [${seg.startFrame}..${seg.endFrame})) in ${elapsedSec}s`);
+    console.log(`[${logPrefix}] Rendered scene #${seg.index} ${seg.scene_id} (${rCount}f, [${rStart}..${rEnd})) in ${elapsedSec}s`);
     return { audit: auditObj, elapsedSec };
   } catch (err) {
     try { ff.stdin.end(); } catch {}
@@ -512,6 +625,163 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
     try { if (fs.existsSync(tmpAudit)) fs.unlinkSync(tmpAudit); } catch {}
     throw err;
   }
+}
+
+const BRIDGE_HELPER_JS = `(() => {
+  if (typeof window.__renderBridgeFrame === 'function') return true;
+  const ensureBuf = (key, w, h) => {
+    let c = window[key];
+    if (!c || c.width !== w || c.height !== h) {
+      c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      window[key] = c;
+    }
+    return c;
+  };
+  window.__renderBridgeFrame = (frameIdx, t, bridge, fps, data) => {
+    const main = document.getElementById('stage') || document.querySelector('canvas');
+    if (!main) throw new Error('Bridge renderer could not find #stage canvas');
+    const ctx = main.getContext('2d');
+    const W = main.width || 1920;
+    const H = main.height || 1080;
+    const bufA = ensureBuf('__bridgeBufA', W, H);
+    const bufB = ensureBuf('__bridgeBufB', W, H);
+    const ctxA = bufA.getContext('2d');
+    const ctxB = bufB.getContext('2d');
+    const splitChrome = Boolean(window.__STAGE_CHROME_SPLIT__) && bridge.spec && bridge.spec.preserveChrome !== false;
+    const auditSide = frameIdx < bridge.cutFrame ? 'A' : 'B';
+
+    // 1. Render outgoing stage A (live up to cutFrame - 1, then frozen on cutFrame - 1)
+    const fA = Math.min(frameIdx, bridge.cutFrame - 1);
+    const tA = fA / fps;
+    window.renderFrame(fA, tA, data, { stageOnly: splitChrome, skipAudit: auditSide !== 'A' });
+    ctxA.clearRect(0, 0, W, H);
+    ctxA.drawImage(main, 0, 0, W, H);
+
+    // 2. If post-cut, record canonical single-canvas audit at real frameIdx before painting frozen settle frame B
+    if (auditSide === 'B' && frameIdx !== bridge.freezeBFrame) {
+      window.renderFrame(frameIdx, t, data, { stageOnly: splitChrome, skipAudit: false });
+    }
+
+    // 3. Render incoming settle frame B (exact first live frame of next body segment for zero stutter)
+    const fB = bridge.freezeBFrame;
+    const tB = fB / fps;
+    window.renderFrame(fB, tB, data, {
+      stageOnly: splitChrome,
+      skipAudit: !(auditSide === 'B' && frameIdx === fB),
+    });
+    ctxB.clearRect(0, 0, W, H);
+    ctxB.drawImage(main, 0, 0, W, H);
+
+    // 4. Composite transition on full stage
+    const DS = window.DirectorStage;
+    const VM = window.VisualMetaphors;
+    const p = DS && typeof DS.bridgeProgress === 'function'
+      ? DS.bridgeProgress(frameIdx, bridge)
+      : (frameIdx - bridge.startFrame + 1) / (bridge.frameCount + 1);
+    const pal = window.__COURSE_PAL__ || (data && data.epMeta && data.epMeta.pal) || {};
+    ctx.clearRect(0, 0, W, H);
+    if (VM && typeof VM.drawSceneTransition === 'function') {
+      VM.drawSceneTransition(ctx, bufA, bufB, p, bridge.spec || {}, pal);
+    } else {
+      ctx.drawImage(p < 0.5 ? bufA : bufB, 0, 0, W, H);
+    }
+
+    // 5. Overlay fixed chrome (top bar, current subtitle, segmented progress bar) on top
+    if (splitChrome) {
+      window.renderFrame(frameIdx, t, data, { chromeOnly: true, skipAudit: true });
+    }
+    return true;
+  };
+  return true;
+})();`;
+
+async function renderBridgeSegment(cdp, bridge, outMp4, outAuditJson, fps, jpegQuality, logPrefix) {
+  const t0 = Date.now();
+  const tag = `${bridge.from_scene_id}->${bridge.to_scene_id}`;
+  const tmpMp4 = `${outMp4}.tmp.${process.pid}.br${bridge.index}.mp4`;
+  const tmpAudit = `${outAuditJson}.tmp.${process.pid}.br${bridge.index}.json`;
+
+  const helperEv = await cdp.send('Runtime.evaluate', { expression: BRIDGE_HELPER_JS, returnByValue: true });
+  if (helperEv.exceptionDetails) {
+    throw new Error(`bridge ${tag} helper install failed: ${helperEv.exceptionDetails.exception?.description || helperEv.exceptionDetails.text}`);
+  }
+  const initEv = await cdp.send('Runtime.evaluate', {
+    expression: 'if (typeof window.initAudit === "function") window.initAudit(); true;',
+    returnByValue: true,
+  });
+  if (initEv.exceptionDetails) {
+    throw new Error(`bridge ${tag} initAudit failed: ${initEv.exceptionDetails.exception?.description || initEv.exceptionDetails.text}`);
+  }
+
+  const ff = spawn('ffmpeg', [
+    '-v', 'error', '-y',
+    '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', String(fps), '-i', '-',
+    '-vf', 'scale=1920:1080:in_range=full:out_range=tv,format=yuv420p',
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-bf', '0',
+    '-pix_fmt', 'yuv420p', '-color_range', 'tv',
+    '-r', String(fps), '-video_track_timescale', String(fps * 1000),
+    '-an', tmpMp4,
+  ], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const ffDone = new Promise((res, rej) => {
+    ff.on('error', rej);
+    ff.on('close', code => (code === 0 ? res() : rej(new Error(`ffmpeg bridge ${tag} exit ${code}`))));
+  });
+
+  const bridgeJson = JSON.stringify(bridge);
+  try {
+    for (let f = bridge.startFrame; f < bridge.endFrame; f++) {
+      const t = f / fps;
+      const ev = await cdp.send('Runtime.evaluate', {
+        expression: `window.__renderBridgeFrame(${f}, ${t.toFixed(6)}, ${bridgeJson}, ${fps}, window.__DATA__); true;`,
+      });
+      if (ev.exceptionDetails) {
+        throw new Error(`bridge ${tag} f=${f}: ${ev.exceptionDetails.exception?.description || ev.exceptionDetails.text}`);
+      }
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: jpegQuality });
+      if (!ff.stdin.write(Buffer.from(shot.data, 'base64'))) {
+        await new Promise(r => ff.stdin.once('drain', r));
+      }
+    }
+    ff.stdin.end();
+    await ffDone;
+
+    const auditEv = await cdp.send('Runtime.evaluate', {
+      expression: 'typeof window.finalizeAudit === "function" ? JSON.stringify(window.finalizeAudit()) : "null"',
+      returnByValue: true,
+    });
+    if (auditEv.exceptionDetails) {
+      throw new Error(`bridge ${tag} finalizeAudit failed: ${auditEv.exceptionDetails.exception?.description || auditEv.exceptionDetails.text}`);
+    }
+    const auditObj = JSON.parse(auditEv.result.value);
+    fs.writeFileSync(tmpAudit, JSON.stringify(auditObj, null, 2), 'utf8');
+    fs.renameSync(tmpMp4, outMp4);
+    fs.renameSync(tmpAudit, outAuditJson);
+
+    const elapsedSec = Number(((Date.now() - t0) / 1000).toFixed(2));
+    console.log(`[${logPrefix}] Rendered bridge #${bridge.index} ${tag} (${bridge.spec.type}, ${bridge.frameCount}f, [${bridge.startFrame}..${bridge.endFrame})) in ${elapsedSec}s`);
+    return { audit: auditObj, elapsedSec };
+  } catch (err) {
+    try { ff.stdin.end(); } catch {}
+    try { if (fs.existsSync(tmpMp4)) fs.unlinkSync(tmpMp4); } catch {}
+    try { if (fs.existsSync(tmpAudit)) fs.unlinkSync(tmpAudit); } catch {}
+    throw err;
+  }
+}
+
+function probeVideoFrameCount(file) {
+  const out = execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=nb_frames', '-of', 'default=nw=1:nk=1', file,
+  ], { encoding: 'utf8' }).trim();
+  const n = parseInt(out, 10);
+  if (Number.isFinite(n) && n > 0) return n;
+  const counted = execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-count_packets',
+    '-show_entries', 'stream=nb_read_packets', '-of', 'default=nw=1:nk=1', file,
+  ], { encoding: 'utf8' }).trim();
+  return parseInt(counted, 10) || 0;
 }
 
 export async function renderDirectorIncremental(options) {
@@ -522,10 +792,15 @@ export async function renderDirectorIncremental(options) {
     tmpDir,
     epMeta,
     skillDir = SKILL_DIR,
-    logoPath = path.join(SKILL_DIR, 'assets/brand/kgxc/kgxc-logo.png'),
-    kgOrigPath = path.join(SKILL_DIR, 'assets/profiles/kgxc/kg-original.png'),
+    logoPath = null,
+    kgOrigPath = null,
     introMp4 = null,
     outroMp4 = null,
+    blueprintPath = null,
+    transitions = null,
+    autoTransitions = false,
+    enableTransitionSfx = true,
+    preserveChrome = true,
     fps = 24,
     jpegQuality = 94,
     workers = 3,
@@ -560,18 +835,36 @@ export async function renderDirectorIncremental(options) {
     .replace('__ACTORS_CUTE_JS__', () => actorsJs)
     .replace('__VISUAL_METAPHORS_JS__', () => metaphorsJs)
     .replace('__DIRECTOR_STAGE_JS__', () => directorJs);
-  if (inlinedHtml.includes('__LOGO_DATA_URI__') && logoPath && fs.existsSync(logoPath)) {
-    const b64 = fs.readFileSync(logoPath).toString('base64');
-    inlinedHtml = inlinedHtml.replace('__LOGO_DATA_URI__', `data:image/png;base64,${b64}`);
+  const resolvedLogoPath = [
+    logoPath,
+    path.join(skillDir, 'assets/brand/kgxc-logo-cropped.png'),
+    path.join(skillDir, 'assets/brand/kgxc/kgxc-logo.png'),
+    path.join(skillDir, 'assets/brand/kgxc-logo.png'),
+    path.join(skillDir, 'assets/profiles/kgxc/kgxc-logo.png'),
+  ].find(p => p && fs.existsSync(p)) || null;
+  const resolvedKgOrigPath = [
+    kgOrigPath,
+    path.join(skillDir, 'assets/profiles/kgxc/kg-original.png'),
+  ].find(p => p && fs.existsSync(p)) || null;
+
+  if (inlinedHtml.includes('__LOGO_DATA_URI__')) {
+    if (!resolvedLogoPath) {
+      throw new Error(`renderDirectorIncremental: HTML requires __LOGO_DATA_URI__ but no logo file was found under ${skillDir}`);
+    }
+    const b64 = fs.readFileSync(resolvedLogoPath).toString('base64');
+    inlinedHtml = inlinedHtml.replaceAll('__LOGO_DATA_URI__', `data:image/png;base64,${b64}`);
   }
-  if (inlinedHtml.includes('__KG_ORIG_DATA_URI__') && kgOrigPath && fs.existsSync(kgOrigPath)) {
-    const b64 = fs.readFileSync(kgOrigPath).toString('base64');
-    inlinedHtml = inlinedHtml.replace('__KG_ORIG_DATA_URI__', `data:image/png;base64,${b64}`);
+  if (inlinedHtml.includes('__KG_ORIG_DATA_URI__')) {
+    if (!resolvedKgOrigPath) {
+      throw new Error(`renderDirectorIncremental: HTML requires __KG_ORIG_DATA_URI__ but no kg-original.png was found under ${skillDir}`);
+    }
+    const b64 = fs.readFileSync(resolvedKgOrigPath).toString('base64');
+    inlinedHtml = inlinedHtml.replaceAll('__KG_ORIG_DATA_URI__', `data:image/png;base64,${b64}`);
   }
   const inlinedHtmlPath = path.resolve(absTmpDir, `${epId}_director_inlined.html`);
   fs.writeFileSync(inlinedHtmlPath, inlinedHtml, 'utf8');
 
-  // 2. Load audio manifest & subtitles, partition into exact integer-frame scenes
+  // 2. Load audio manifest, subtitles, and optional blueprint transition plan
   const manifest = JSON.parse(fs.readFileSync(path.join(absAudioDir, 'audio_manifest.json'), 'utf8'));
   const subs = parseSrt(path.join(absAudioDir, 'body.srt'));
   const renderData = {
@@ -583,9 +876,35 @@ export async function renderDirectorIncremental(options) {
   const partition = DS.partitionSceneFrames(manifest.lines, manifest.total_duration, fps);
   const { segments, totalFrames } = partition;
 
-  // 3. Mix narration + native SFX audio
+  let resolvedTransitions = transitions || epMeta?.transitions || null;
+  if (!resolvedTransitions && blueprintPath && fs.existsSync(blueprintPath)) {
+    const bp = JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
+    if (Array.isArray(bp?.scenes)) {
+      resolvedTransitions = bp.scenes;
+    }
+  }
+  const transitionPlan = typeof DS.planSceneTransitions === 'function'
+    ? DS.planSceneTransitions(segments, {
+      transitions: resolvedTransitions,
+      auto: autoTransitions,
+      preserveChrome,
+    })
+    : {
+      enabled: false,
+      preserveChrome,
+      bodySegments: segments.map(s => ({ ...s, renderStartFrame: s.startFrame, renderEndFrame: s.endFrame, renderFrameCount: s.frameCount, inPostFrames: 0, outPreFrames: 0 })),
+      bridges: [],
+      timelinePieces: segments.map((s, i) => ({ kind: 'body', sceneIndex: i, scene_id: s.scene_id, startFrame: s.startFrame, endFrame: s.endFrame, frameCount: s.frameCount, segment: s })),
+    };
+
+  // 3. Mix narration + teaching SFX + tucked inter-scene transition SFX
   const mixedWav = path.join(absTmpDir, `${epId}_mixed.wav`);
-  mixBodyAudio(manifest, mixedWav, skillDir);
+  const sfxMixSummary = mixBodyAudio(manifest, mixedWav, skillDir, {
+    fps,
+    segments,
+    bridges: transitionPlan.bridges,
+    enableTransitionSfx,
+  });
 
   // 4. Launch headless Chrome & probe SCENE_RENDERERS mapping on tab 0
   const userDir = path.join(absTmpDir, `chrome_pool_${port}`);
@@ -596,32 +915,35 @@ export async function renderDirectorIncremental(options) {
     const tab0 = await initWorkerTab(firstPage.webSocketDebuggerUrl, inlinedHtmlPath, renderData);
     workerTabs.push(tab0);
 
-    // Probe scene_id -> renderer function name mapping (supports both `const SCENE_RENDERERS` and `window.SCENE_RENDERERS`)
+    // Probe scene_id -> renderer function name mapping & chrome-split capability
     const probeEv = await tab0.send('Runtime.evaluate', {
       expression: `(() => {
         try {
           const reg = (typeof SCENE_RENDERERS !== 'undefined' && SCENE_RENDERERS) || window.SCENE_RENDERERS || null;
-          if (!reg || typeof reg !== 'object') return {};
           const out = {};
-          for (const [k, fn] of Object.entries(reg)) {
-            out[k] = typeof fn === 'function' ? (fn.name || '') : '';
+          if (reg && typeof reg === 'object') {
+            for (const [k, fn] of Object.entries(reg)) {
+              out[k] = typeof fn === 'function' ? (fn.name || '') : '';
+            }
           }
-          return out;
-        } catch { return {}; }
+          return { sceneFnMap: out, stageChromeSplit: Boolean(window.__STAGE_CHROME_SPLIT__) };
+        } catch { return { sceneFnMap: {}, stageChromeSplit: false }; }
       })()`,
       returnByValue: true,
     });
-    const sceneFnMap = (probeEv?.result?.value && typeof probeEv.result.value === 'object')
-      ? probeEv.result.value
-      : {};
+    const probeVal = probeEv?.result?.value || {};
+    const sceneFnMap = (probeVal.sceneFnMap && typeof probeVal.sceneFnMap === 'object') ? probeVal.sceneFnMap : {};
+    const stageChromeSplit = Boolean(probeVal.stageChromeSplit);
 
-    // 5. Compute deterministic per-scene cache hashes (with cover + per-helper dependency isolation)
+    // 5. Compute deterministic per-scene & per-bridge cache hashes (transition specs isolated from body hashes)
     const extracted = extractSceneSourceBlocks(inlinedHtml);
     const { sharedBase, sceneBlocks, staticSceneFnMap } = extracted;
     const mergedSceneFnMap = { ...staticSceneFnMap, ...sceneFnMap };
     const sharedBaseHash = sha256(sharedBase);
     const fullHtmlHash = sha256(inlinedHtml);
-    const bodyEpMeta = epMeta && typeof epMeta === 'object' ? { ...epMeta, cover: undefined } : epMeta;
+    const bodyEpMeta = epMeta && typeof epMeta === 'object'
+      ? { ...epMeta, cover: undefined, transitions: undefined }
+      : epMeta;
     const globalMetaHash = sha256(JSON.stringify({
       version: DS.VERSION,
       fps,
@@ -633,7 +955,7 @@ export async function renderDirectorIncremental(options) {
       sceneBoundaries: segments.map(s => [s.scene_id, s.startFrame, s.endFrame]),
     }));
 
-    const plan = segments.map(seg => {
+    const bodyPlan = transitionPlan.bodySegments.map(seg => {
       const fnName = mergedSceneFnMap[seg.scene_id] || '';
       const hasIsolatedBlock = Boolean(
         (fnName && Object.prototype.hasOwnProperty.call(sceneBlocks, fnName))
@@ -655,6 +977,8 @@ export async function renderDirectorIncremental(options) {
         scene_id: seg.scene_id,
         startFrame: seg.startFrame,
         endFrame: seg.endFrame,
+        renderStartFrame: seg.renderStartFrame,
+        renderEndFrame: seg.renderEndFrame,
         sceneLines,
         sceneSubs,
       }));
@@ -662,18 +986,76 @@ export async function renderDirectorIncremental(options) {
       const baseName = `${String(seg.index).padStart(2, '0')}_${safeSlug(seg.scene_id)}_${hash16}`;
       const mp4Path = path.join(cacheDir, `${baseName}.mp4`);
       const auditPath = path.join(cacheDir, `${baseName}.audit.json`);
-      const isHit = !force && fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 0 && fs.existsSync(auditPath);
+      const isHit = seg.renderFrameCount === 0 || (!force && fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 0 && fs.existsSync(auditPath));
       return {
-        seg, hash: sceneHash, hash16, mp4Path, auditPath, isHit,
-        isolated: hasIsolatedBlock, helperDeps: depInfo.helperDeps,
+        kind: 'body',
+        key: `body:${seg.index}`,
+        seg,
+        codeHash,
+        sceneLines,
+        hash: sceneHash,
+        hash16,
+        mp4Path,
+        auditPath,
+        isHit,
+        isolated: hasIsolatedBlock,
+        helperDeps: depInfo.helperDeps,
       };
     });
 
-    const dirtyItems = plan.filter(item => !item.isHit);
-    const hitItems = plan.filter(item => item.isHit);
+    const bridgePlan = transitionPlan.bridges.map((bridge, bi) => {
+      const fromItem = bodyPlan[bridge.from_index];
+      const toItem = bodyPlan[bridge.to_index];
+      const brStartSec = bridge.startFrame / fps;
+      const brEndSec = bridge.endFrame / fps;
+      const bridgeSubs = subs.filter(s => s.end >= brStartSec - 0.1 && s.start <= brEndSec + 0.1);
+      const bridgeHash = sha256(JSON.stringify({
+        fromCodeHash: fromItem.codeHash,
+        toCodeHash: toItem.codeHash,
+        globalMetaHash,
+        stageChromeSplit,
+        bridge: {
+          from_scene_id: bridge.from_scene_id,
+          to_scene_id: bridge.to_scene_id,
+          cutFrame: bridge.cutFrame,
+          startFrame: bridge.startFrame,
+          endFrame: bridge.endFrame,
+          freezeBFrame: bridge.freezeBFrame,
+          spec: { ...bridge.spec, sfx: undefined, sfxGain: undefined },
+        },
+        fromLines: fromItem.sceneLines,
+        toLines: toItem.sceneLines,
+        bridgeSubs,
+      }));
+      const hash16 = bridgeHash.slice(0, 16);
+      const baseName = `TR_${String(bridge.index).padStart(2, '0')}_${safeSlug(bridge.from_scene_id)}__${safeSlug(bridge.to_scene_id)}_${hash16}`;
+      const mp4Path = path.join(cacheDir, `${baseName}.mp4`);
+      const auditPath = path.join(cacheDir, `${baseName}.audit.json`);
+      const isHit = !force && fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 0 && fs.existsSync(auditPath);
+      return {
+        kind: 'bridge',
+        key: `bridge:${bi}`,
+        bridgeIndex: bi,
+        bridge,
+        hash: bridgeHash,
+        hash16,
+        mp4Path,
+        auditPath,
+        isHit,
+      };
+    });
+
+    const allTasks = [...bodyPlan, ...bridgePlan];
+    const dirtyTasks = allTasks.filter(item => !item.isHit);
+    const hitTasks = allTasks.filter(item => item.isHit);
+    const dirtyFrames = dirtyTasks.reduce(
+      (s, x) => s + (x.kind === 'bridge' ? x.bridge.frameCount : x.seg.renderFrameCount),
+      0,
+    );
     console.log(
-      `[${epId}] Scene cache plan: ${hitItems.length} hit(s), ${dirtyItems.length} miss(es) ` +
-      `(${dirtyItems.reduce((s, x) => s + x.seg.frameCount, 0)}/${totalFrames} frames to render, workers=${workers})`,
+      `[${epId}] Cache plan: ${bodyPlan.filter(x => x.isHit).length}/${bodyPlan.length} scene hit(s), ` +
+      `${bridgePlan.filter(x => x.isHit).length}/${bridgePlan.length} bridge hit(s) ` +
+      `(${dirtyFrames}/${totalFrames} frames to render, workers=${workers}, chromeSplit=${stageChromeSplit})`,
     );
 
     // 6. Render cover PNG on tab 0 (if enabled)
@@ -696,8 +1078,8 @@ export async function renderDirectorIncremental(options) {
       }
     }
 
-    // 7. Spawn extra worker tabs (up to min(workers, dirtyItems.length)) and render dirty scenes in parallel
-    const targetWorkers = Math.max(1, Math.min(Number(workers) || 1, Math.max(1, dirtyItems.length)));
+    // 7. Spawn extra worker tabs (up to min(workers, dirtyTasks.length)) and render dirty scenes & bridges in parallel
+    const targetWorkers = Math.max(1, Math.min(Number(workers) || 1, Math.max(1, dirtyTasks.length)));
     if (targetWorkers > 1) {
       const createdIds = [];
       for (let w = 1; w < targetWorkers; w++) {
@@ -713,26 +1095,25 @@ export async function renderDirectorIncremental(options) {
       workerTabs.push(...extraTabs);
     }
 
-    const sceneResults = new Map();
-    for (const hit of hitItems) {
-      sceneResults.set(hit.seg.index, {
-        status: 'hit',
-        elapsed_sec: 0,
-        audit: JSON.parse(fs.readFileSync(hit.auditPath, 'utf8')),
-      });
+    const taskResults = new Map();
+    for (const hit of hitTasks) {
+      const audit = hit.kind === 'body' && hit.seg.renderFrameCount === 0
+        ? null
+        : JSON.parse(fs.readFileSync(hit.auditPath, 'utf8'));
+      taskResults.set(hit.key, { status: 'hit', elapsed_sec: 0, audit });
     }
 
-    if (dirtyItems.length > 0) {
+    if (dirtyTasks.length > 0) {
       let nextIdx = 0;
       const runWorker = async tab => {
         while (true) {
           const i = nextIdx++;
-          if (i >= dirtyItems.length) break;
-          const item = dirtyItems[i];
-          const res = await renderSceneSegment(
-            tab, item.seg, item.mp4Path, item.auditPath, fps, jpegQuality, epId,
-          );
-          sceneResults.set(item.seg.index, {
+          if (i >= dirtyTasks.length) break;
+          const item = dirtyTasks[i];
+          const res = item.kind === 'bridge'
+            ? await renderBridgeSegment(tab, item.bridge, item.mp4Path, item.auditPath, fps, jpegQuality, epId)
+            : await renderSceneSegment(tab, item.seg, item.mp4Path, item.auditPath, fps, jpegQuality, epId);
+          taskResults.set(item.key, {
             status: 'miss',
             elapsed_sec: res.elapsedSec,
             audit: res.audit,
@@ -742,19 +1123,22 @@ export async function renderDirectorIncremental(options) {
       await Promise.all(workerTabs.slice(0, targetWorkers).map(runWorker));
     }
 
-    // 8. Merge per-scene render audits into canonical single-pass-equivalent render_audit.json
-    const orderedAudits = plan.map(item => sceneResults.get(item.seg.index)?.audit).filter(Boolean);
+    // 8. Build chronological piece list (`body -> bridge -> body -> ...`) & merge canonical render_audit.json
+    const orderedPieces = transitionPlan.timelinePieces.map(piece => (
+      piece.kind === 'bridge' ? bridgePlan[piece.bridgeIndex] : bodyPlan[piece.sceneIndex]
+    ));
+    const orderedAudits = orderedPieces.map(item => taskResults.get(item.key)?.audit).filter(Boolean);
     const mergedAudit = orderedAudits.length ? DS.mergeFrameAudits(orderedAudits) : null;
     const auditPath = path.join(tmpDir, `${epId}_render_audit.json`);
     if (mergedAudit) {
       fs.writeFileSync(auditPath, JSON.stringify(mergedAudit, null, 2), 'utf8');
     }
 
-    // 9. Losslessly concat scene MP4 segments + mux mixed audio into bodyMp4
+    // 9. Losslessly concat scene + bridge MP4 segments + mux mixed audio into bodyMp4
     const concatListPath = path.join(tmpDir, `${epId}_scenes_concat.txt`);
     fs.writeFileSync(
       concatListPath,
-      plan.map(item => `file '${item.mp4Path.replace(/'/g, "'\\''")}'`).join('\n') + '\n',
+      orderedPieces.map(item => `file '${item.mp4Path.replace(/'/g, "'\\''")}'`).join('\n') + '\n',
       'utf8',
     );
     const bodyMp4 = path.join(tmpDir, `${epId}_body.mp4`);
@@ -767,6 +1151,11 @@ export async function renderDirectorIncremental(options) {
       '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '192k',
       '-shortest', '-movflags', '+faststart', bodyMp4,
     ], { stdio: 'inherit' });
+
+    const bodyFramesActual = probeVideoFrameCount(bodyMp4);
+    if (bodyFramesActual && Math.abs(bodyFramesActual - totalFrames) > 1) {
+      throw new Error(`Concatenated bodyMp4 frame mismatch: got ${bodyFramesActual}, expected ${totalFrames}`);
+    }
 
     // 10. Package final video (optional frame0 cover + intro/outro bookends + attached_pic)
     const hasBookends = Boolean(introMp4 && outroMp4 && fs.existsSync(introMp4) && fs.existsSync(outroMp4));
@@ -848,32 +1237,60 @@ export async function renderDirectorIncremental(options) {
     }, null, 2), 'utf8');
 
     const totalElapsedSec = Number(((Date.now() - tStart) / 1000).toFixed(2));
+    const sceneHits = bodyPlan.filter(x => x.isHit).length;
+    const bridgeHits = bridgePlan.filter(x => x.isHit).length;
     const cacheReport = {
       schema: 'kgxc-render-cache-report/1',
       version: DS.VERSION,
       ep_id: epId,
       workers: targetWorkers,
-      total_scenes: plan.length,
-      cache_hits: hitItems.length,
-      cache_misses: dirtyItems.length,
-      cached_frames: hitItems.reduce((s, x) => s + x.seg.frameCount, 0),
-      rendered_frames: dirtyItems.reduce((s, x) => s + x.seg.frameCount, 0),
+      stage_chrome_split: stageChromeSplit,
+      transitions_enabled: transitionPlan.enabled,
+      total_scenes: bodyPlan.length,
+      total_bridges: bridgePlan.length,
+      cache_hits: sceneHits,
+      cache_misses: bodyPlan.length - sceneHits,
+      bridge_hits: bridgeHits,
+      bridge_misses: bridgePlan.length - bridgeHits,
+      cached_frames: totalFrames - dirtyFrames,
+      rendered_frames: dirtyFrames,
       total_frames: totalFrames,
+      body_frames_verified: bodyFramesActual,
       elapsed_sec: totalElapsedSec,
       output_mp4: finalMp4,
       render_audit: auditPath,
       timeline: timelinePath,
-      scenes: plan.map(item => {
-        const res = sceneResults.get(item.seg.index);
+      sfx_mix: sfxMixSummary,
+      scenes: bodyPlan.map(item => {
+        const res = taskResults.get(item.key);
         return {
           index: item.seg.index,
           scene_id: item.seg.scene_id,
           start_frame: item.seg.startFrame,
           end_frame: item.seg.endFrame,
-          frames: item.seg.frameCount,
+          render_start_frame: item.seg.renderStartFrame,
+          render_end_frame: item.seg.renderEndFrame,
+          frames: item.seg.renderFrameCount,
           hash: item.hash16,
           isolated_source: item.isolated,
           helper_deps: item.helperDeps || [],
+          status: res?.status || 'miss',
+          elapsed_sec: res?.elapsed_sec ?? 0,
+        };
+      }),
+      bridges: bridgePlan.map(item => {
+        const res = taskResults.get(item.key);
+        return {
+          index: item.bridge.index,
+          from_scene_id: item.bridge.from_scene_id,
+          to_scene_id: item.bridge.to_scene_id,
+          type: item.bridge.spec.type,
+          sfx: item.bridge.spec.sfx || 'none',
+          cut_frame: item.bridge.cutFrame,
+          start_frame: item.bridge.startFrame,
+          end_frame: item.bridge.endFrame,
+          frames: item.bridge.frameCount,
+          hash: item.hash16,
           status: res?.status || 'miss',
           elapsed_sec: res?.elapsed_sec ?? 0,
         };
@@ -882,7 +1299,7 @@ export async function renderDirectorIncremental(options) {
     const cacheReportPath = path.join(tmpDir, `${epId}_render_cache_report.json`);
     fs.writeFileSync(cacheReportPath, JSON.stringify(cacheReport, null, 2), 'utf8');
     console.log(
-      `[${epId}] COMPLETE in ${totalElapsedSec}s (${hitItems.length} cached / ${dirtyItems.length} rendered) -> ${finalMp4}`,
+      `[${epId}] COMPLETE in ${totalElapsedSec}s (scenes ${sceneHits}/${bodyPlan.length} cached, bridges ${bridgeHits}/${bridgePlan.length} cached, ${bodyFramesActual}f) -> ${finalMp4}`,
     );
     return cacheReport;
   } finally {
@@ -900,6 +1317,7 @@ function parseCliArgs(argv) {
     else if (a === '--out-dir') opts.outDir = argv[++i];
     else if (a === '--tmp-dir') opts.tmpDir = argv[++i];
     else if (a === '--meta-json') opts.metaJson = argv[++i];
+    else if (a === '--blueprint') opts.blueprintPath = argv[++i];
     else if (a === '--intro') opts.introMp4 = argv[++i];
     else if (a === '--outro') opts.outroMp4 = argv[++i];
     else if (a === '--logo') opts.logoPath = argv[++i];
@@ -909,6 +1327,9 @@ function parseCliArgs(argv) {
     else if (a === '--port') opts.port = parseInt(argv[++i], 10);
     else if (a === '--fps') opts.fps = parseInt(argv[++i], 10);
     else if (a === '--quality') opts.jpegQuality = parseInt(argv[++i], 10);
+    else if (a === '--auto-transitions') opts.autoTransitions = true;
+    else if (a === '--no-transition-sfx') opts.enableTransitionSfx = false;
+    else if (a === '--no-preserve-chrome') opts.preserveChrome = false;
     else if (a === '--force') opts.force = true;
     else if (a === '--skip-cover') opts.skipCover = true;
   }
@@ -918,7 +1339,7 @@ function parseCliArgs(argv) {
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const cli = parseCliArgs(process.argv.slice(2));
   if (!cli.htmlPath || !cli.audioDir || !cli.outDir || !cli.tmpDir) {
-    console.error('Usage: node render_director_incremental.mjs --html <file> --audio-dir <dir> --out-dir <dir> --tmp-dir <dir> [--meta-json <file>] [--intro <mp4> --outro <mp4>] [--workers 3] [--port 9388] [--force] [--skip-cover]');
+    console.error('Usage: node render_director_incremental.mjs --html <file> --audio-dir <dir> --out-dir <dir> --tmp-dir <dir> [--meta-json <file>] [--blueprint <json>] [--auto-transitions] [--no-transition-sfx] [--intro <mp4> --outro <mp4>] [--workers 3] [--port 9388] [--force] [--skip-cover]');
     process.exit(2);
   }
   const epMeta = cli.metaJson ? JSON.parse(fs.readFileSync(cli.metaJson, 'utf8')) : { ep_id: 'ep', stem: 'episode' };

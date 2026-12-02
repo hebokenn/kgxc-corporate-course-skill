@@ -36,6 +36,9 @@ class BumpVersionTests(unittest.TestCase):
         shutil.copytree(ROOT / 'tests', self.root / 'tests',
                         ignore=shutil.ignore_patterns('fixtures', '__pycache__'))
         self.old = (self.root / 'VERSION').read_text(encoding='utf-8').strip()
+        self.old_tuple = tuple(int(p) for p in self.old.split('.'))
+        self.patch_target = f'{self.old_tuple[0]}.{self.old_tuple[1]}.{self.old_tuple[2] + 9}'
+        self.minor_target = f'{self.old_tuple[0]}.{self.old_tuple[1] + 1}.0'
         self.bump = load_module(self.root)
 
     def test_semver_validation_rejects_loose_versions(self):
@@ -51,24 +54,24 @@ class BumpVersionTests(unittest.TestCase):
 
     def test_patch_keeps_skill_metadata_on_the_engine_generation(self):
         skill_md = (self.root / 'skills/corporate-training-motion/SKILL.md').read_text(encoding='utf-8')
-        changes = self.bump.plan_core(self.old, '9.0.9')
+        changes = self.bump.plan_core(self.old, self.patch_target)
         self.assertNotIn('skills/corporate-training-motion/SKILL.md', changes)
         self.assertNotIn('skills/corporate-training-motion/agents/openai.yaml', changes)
         self.assertEqual(self.bump.plan_generation_label(self.bump.parse_version(self.old),
-                                                         self.bump.parse_version('9.0.9')), {})
+                                                         self.bump.parse_version(self.patch_target)), {})
         generation = '.'.join(self.old.split('.')[:2])
         self.assertIn(generation, skill_md)
-        self.assertNotIn('9.0.9', skill_md)
+        self.assertNotIn(self.patch_target, skill_md)
 
     def test_minor_bump_moves_generation_label_in_skill_metadata(self):
         changes = self.bump.plan_generation_label(self.bump.parse_version(self.old),
-                                                  self.bump.parse_version('9.1.0'))
+                                                  self.bump.parse_version(self.minor_target))
         self.assertIn('skills/corporate-training-motion/SKILL.md', changes)
         self.assertIn('skills/corporate-training-motion/agents/openai.yaml', changes)
-        self.assertIn('9.1.0', changes['skills/corporate-training-motion/agents/openai.yaml'][0])
+        self.assertIn(self.minor_target, changes['skills/corporate-training-motion/agents/openai.yaml'][0])
 
     def test_core_plan_updates_every_declared_version_source(self):
-        target = '9.0.9'
+        target = self.patch_target
         changes = self.bump.plan_core(self.old, target)
         expected = {
             'VERSION', 'release.json', 'install.sh', 'README.md', 'docs/index.html',
@@ -88,19 +91,20 @@ class BumpVersionTests(unittest.TestCase):
         self.assertTrue(release['release_status'].startswith(target))
 
     def test_readme_history_headings_are_never_rewritten(self):
-        changes = self.bump.plan_core(self.old, '9.0.9')
+        changes = self.bump.plan_core(self.old, self.patch_target)
         readme = changes['README.md'][0]
         self.assertIn(f'### {self.old} ·', readme)
-        self.assertNotIn('### 9.0.9 ·', readme)
+        self.assertNotIn(f'### {self.patch_target} ·', readme)
 
     def test_refreshed_manifest_hashes_match_a_real_build(self):
-        self.bump.plan_core(self.old, '9.0.9')
-        for rel, (content, _note) in self.bump.plan_core(self.old, '9.0.9').items():
+        target = self.patch_target
+        self.bump.plan_core(self.old, target)
+        for rel, (content, _note) in self.bump.plan_core(self.old, target).items():
             (self.root / rel).write_text(content, encoding='utf-8')
-        manifest_path, manifest_text = self.bump.refreshed_manifest('9.0.9')
+        manifest_path, manifest_text = self.bump.refreshed_manifest(target)
         manifest_path.write_text(manifest_text, encoding='utf-8')
         data = json.loads(manifest_path.read_text(encoding='utf-8'))
-        self.assertEqual(data['version'], '9.0.9')
+        self.assertEqual(data['version'], target)
         on_disk = {str(p.relative_to(manifest_path.parent)): self.bump.hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in sorted(manifest_path.parent.rglob('*'))
                    if p.is_file() and p != manifest_path and not self.bump.excluded(p)}
@@ -109,7 +113,7 @@ class BumpVersionTests(unittest.TestCase):
     def test_missing_anchor_stops_instead_of_writing_partial_state(self):
         (self.root / 'install.sh').write_text('#!/bin/bash\n', encoding='utf-8')
         with self.assertRaisesRegex(self.bump.BumpError, 'install.sh'):
-            self.bump.plan_core(self.old, '9.0.9')
+            self.bump.plan_core(self.old, self.patch_target)
 
 
 if __name__ == '__main__':

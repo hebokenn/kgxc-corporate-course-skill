@@ -521,7 +521,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.0.1');
+assert.equal(DS.VERSION, '9.3.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -925,7 +925,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.0.1');
+assert.equal(DS.VERSION, '9.3.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1246,6 +1246,357 @@ console.log('JS_V9_READABILITY_OK');
             self.assertIn('英文装饰词', ra_err)
             self.assertIn('过小字号', ra_err)
             self.assertIn('半透明底板', ra_err)
+
+    def test_v9_editorial_transitions_bridge_partition_and_editorial_sfx(self):
+        """v9.0.1+: Editorial transitions, front-loaded bridge partitioning, audit dedup, blueprint checks & editorial SFX pack."""
+        import check_visual_blueprint
+        metaphors_js = MOTION_DIR / 'visual_metaphors.js'
+        director_js = MOTION_DIR / 'director_stage.js'
+        # 1. JS unit checks for drawSceneTransition + planSceneTransitions + mergeFrameAudits camera dedup
+        js_check = f"""
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const sandbox = {{ console, Math, Object, Array, Number, String, Boolean, Error, Map, Set, RegExp, Infinity, JSON }};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.runInNewContext(fs.readFileSync({json.dumps(str(metaphors_js))}, 'utf8'), sandbox);
+vm.runInNewContext(fs.readFileSync({json.dumps(str(director_js))}, 'utf8'), sandbox);
+const VM = sandbox.VisualMetaphors;
+const DS = sandbox.DirectorStage;
+
+// Mock minimal Canvas 2D context & offscreen canvases
+const makeCtx = () => {{
+  const calls = [];
+  const grad = {{ addColorStop() {{}} }};
+  return {{
+    calls,
+    canvas: {{ width: 1920, height: 1080 }},
+    save() {{}}, restore() {{}}, clip() {{}}, beginPath() {{}}, closePath() {{}},
+    moveTo() {{}}, lineTo() {{}}, arc() {{}}, rect() {{}}, fill() {{}}, stroke() {{}},
+    fillRect() {{ calls.push('fillRect'); }},
+    translate() {{}}, scale() {{}}, rotate() {{}},
+    createLinearGradient() {{ return grad; }},
+    drawImage(img) {{ calls.push('drawImage:' + (img && img.id)); }},
+  }};
+}};
+const bufA = {{ id: 'A', width: 1920, height: 1080 }};
+const bufB = {{ id: 'B', width: 1920, height: 1080 }};
+for (const type of ['cut', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through']) {{
+  const c0 = makeCtx();
+  VM.drawSceneTransition(c0, bufA, bufB, 0, {{ type }});
+  assert.deepEqual(c0.calls, ['drawImage:A'], type + ' p=0');
+  const c1 = makeCtx();
+  VM.drawSceneTransition(c1, bufA, bufB, 1, {{ type }});
+  assert.deepEqual(c1.calls, ['drawImage:B'], type + ' p=1');
+  const cm = makeCtx();
+  VM.drawSceneTransition(cm, bufA, bufB, 0.5, {{ type }}, {{ accent: '#254C99', gold: '#D98A2B' }});
+  assert.ok(cm.calls.some(x => x.startsWith('drawImage:')), type + ' p=0.5');
+}}
+
+// Partition & bridge planning
+const lines = [
+  {{ id: 'b1', scene_id: 'sc01', layout_kind: 'kinetic_metaphor', start: 0.0, end: 4.0 }},
+  {{ id: 'b2', scene_id: 'sc02', layout_kind: 'cinematic_store',  start: 4.2, end: 8.5 }},
+  {{ id: 'b3', scene_id: 'sc03', layout_kind: 'summary_board',    start: 8.7, end: 12.0 }},
+];
+const part = DS.partitionSceneFrames(lines, 12.0, 24);
+// Default disabled => 0 bridges
+const offPlan = DS.planSceneTransitions(part.segments, {{}});
+assert.equal(offPlan.enabled, false);
+assert.equal(offPlan.bridges.length, 0);
+assert.equal(offPlan.timelinePieces.length, 3);
+
+// Auto transitions => 2 front-loaded bridges (7 pre + 2 post = 9f)
+const onPlan = DS.planSceneTransitions(part.segments, {{ auto: true }});
+assert.equal(onPlan.enabled, true);
+assert.equal(onPlan.bridges.length, 2);
+assert.equal(onPlan.bridges[0].spec.type, 'wipe');
+assert.equal(onPlan.bridges[0].preFrames, 7);
+assert.equal(onPlan.bridges[0].postFrames, 2);
+assert.equal(onPlan.bridges[0].freezeBFrame, onPlan.bridges[0].endFrame);
+// Exact contiguous [0, totalFrames) coverage with zero gaps/overlaps
+let cursor = 0;
+for (const piece of onPlan.timelinePieces) {{
+  assert.equal(piece.startFrame, cursor, 'gap/overlap at ' + JSON.stringify(piece));
+  assert.ok(piece.endFrame > piece.startFrame);
+  cursor = piece.endFrame;
+}}
+assert.equal(cursor, part.totalFrames);
+// Progress strictly inside (0, 1)
+const pFirst = DS.bridgeProgress(onPlan.bridges[0].startFrame, onPlan.bridges[0]);
+const pLast = DS.bridgeProgress(onPlan.bridges[0].endFrame - 1, onPlan.bridges[0]);
+assert.ok(pFirst > 0 && pFirst < 0.2, 'pFirst=' + pFirst);
+assert.ok(pLast > 0.8 && pLast < 1, 'pLast=' + pLast);
+
+// mergeFrameAudits aggregates split camera_summary entries for the same scene_id and preserves exact cross-segment min/max camera span
+const merged = DS.mergeFrameAudits([
+  {{ total_frames: 90, beat_order: [{{ beat_id: 'b1', scene_id: 'sc01', layout_kind: 'kinetic_metaphor' }}], camera_summary: [{{ scene_id: 'sc01', layout_kind: 'kinetic_metaphor', frames: 90, pan_span_px: 24, zoom_span: 0.033, min_x: -24, max_x: 0, min_y: 0, max_y: 0, min_zoom: 0.987, max_zoom: 1.02, moving_ratio: 0.4, direction_reversals: 0 }}] }},
+  {{ total_frames: 9,  beat_order: [{{ beat_id: 'b1', scene_id: 'sc01', layout_kind: 'kinetic_metaphor' }}, {{ beat_id: 'b2', scene_id: 'sc02', layout_kind: 'cinematic_store' }}], camera_summary: [{{ scene_id: 'sc01', layout_kind: 'kinetic_metaphor', frames: 7, pan_span_px: 2, zoom_span: 0.002, min_x: -26, max_x: -24, min_y: 0, max_y: 0, min_zoom: 0.985, max_zoom: 0.987, moving_ratio: 0.0, direction_reversals: 0 }}, {{ scene_id: 'sc02', layout_kind: 'cinematic_store', frames: 2, pan_span_px: 2, zoom_span: 0.003, min_x: -26, max_x: -24, min_y: 0, max_y: 0, min_zoom: 0.984, max_zoom: 0.987, moving_ratio: 0.0, direction_reversals: 0 }}] }},
+  {{ total_frames: 98, beat_order: [{{ beat_id: 'b2', scene_id: 'sc02', layout_kind: 'cinematic_store' }}], camera_summary: [{{ scene_id: 'sc02', layout_kind: 'cinematic_store', frames: 98, pan_span_px: 24, zoom_span: 0.033, min_x: -24, max_x: 0, min_y: 0, max_y: 0, min_zoom: 0.987, max_zoom: 1.02, moving_ratio: 0.5, direction_reversals: 0 }}] }},
+]);
+assert.equal(merged.total_frames, 197);
+assert.equal(merged.camera_summary.length, 2);
+assert.equal(merged.camera_summary[0].frames, 97);
+assert.equal(merged.camera_summary[0].pan_span_px, 26);
+assert.equal(merged.camera_summary[0].zoom_span, 0.035);
+assert.equal(merged.camera_summary[1].frames, 100);
+assert.equal(merged.camera_summary[1].zoom_span, 0.036);
+console.log('JS_V9_TRANSITIONS_OK');
+"""
+        proc = subprocess.run(['node', '-e', js_check], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn('JS_V9_TRANSITIONS_OK', proc.stdout)
+
+        # 2. Blueprint validator catches banned/repeated transitions and accepts curated editorial ones
+        bad_tr_bp = {
+            'episode': 'ep_tr_bad',
+            'scenes': [
+                {'scene_id': 'sc01', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                 'l1_headline': '开篇总览', 'primary_visual': 'custom:orbit', 'secondary_role': 'none'},
+                {'scene_id': 'sc02', 'layout_kind': 'data_sculpture', 'layout_skeleton': 'grid_6_6',
+                 'l1_headline': '误区翻转', 'primary_visual': 'horizontal_spotlight_bars', 'secondary_role': 'none',
+                 'transition_in': {'type': 'card_flip', 'sfx': 'page_turn'}},
+                {'scene_id': 'sc03', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_5_7',
+                 'l1_headline': '连续翻卡超限', 'primary_visual': 'custom:scale', 'secondary_role': 'none',
+                 'transition_in': {'type': 'card_flip', 'sfx': 'page_turn'}},
+                {'scene_id': 'sc04', 'layout_kind': 'summary_board', 'layout_skeleton': 'center_focus',
+                 'l1_headline': '禁用故障风', 'primary_visual': 'editorial_checklist', 'secondary_role': 'none',
+                 'transition_in': {'type': 'glitch'}},
+            ],
+        }
+        bad_res = check_visual_blueprint.validate_blueprint(bad_tr_bp)
+        self.assertFalse(bad_res['ok'])
+        joined = '\n'.join(bad_res['errors'])
+        self.assertIn('连续使用同一种高强调转场', joined)
+        self.assertIn('不在低认知负荷白名单内', joined)
+
+        # 3. Verify course-editorial-v1 curated SFX pack integrity
+        editorial_dir = SKILL_ROOT / 'assets' / 'sfx' / 'course-editorial-v1'
+        pal = json.loads((editorial_dir / 'palette.json').read_text(encoding='utf-8'))
+        self.assertEqual(pal['id'], 'course-editorial-v1')
+        self.assertEqual(len(pal['assets']), 9)
+        import hashlib, wave
+        for a in pal['assets']:
+            wav_p = editorial_dir / a['path']
+            self.assertTrue(wav_p.is_file(), f'missing {wav_p}')
+            self.assertEqual(hashlib.sha256(wav_p.read_bytes()).hexdigest(), a['sha256'])
+            with wave.open(str(wav_p), 'rb') as w:
+                self.assertEqual((w.getframerate(), w.getnchannels(), w.getsampwidth()), (48000, 2, 2))
+
+    def test_v9_1_spatial_choreography_and_anti_static_ppt_guard(self):
+        """v9.1.0: FLIP reflow, hero-to-header, full-to-split, focus camera, masked text, choreo cards & Gate A static-PPT guard."""
+        js_check = f"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+global.window = global;
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'visual_metaphors.js'))}, 'utf8'));
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'));
+const VM = window.VisualMetaphors;
+const DS = window.DirectorStage;
+
+assert.equal(DS.VERSION, '9.3.0');
+assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
+assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
+assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
+assert.ok(DS.CHOREOGRAPHY_MODES.includes('accordion_stack'));
+
+// 1. evalHeroToHeader moves & scales from center hero to docked top header
+const h0 = DS.evalHeroToHeader(0.6, 3.0, {{ x: 960, y: 470, scale: 1.28 }}, {{ x: 960, y: 210, scale: 0.78 }});
+const h1 = DS.evalHeroToHeader(4.0, 3.0, {{ x: 960, y: 470, scale: 1.28 }}, {{ x: 960, y: 210, scale: 0.78 }});
+assert.ok(h0.y > 450 && h0.scale > 1.2 && !h0.docked);
+assert.ok(Math.abs(h1.y - 210) < 1 && Math.abs(h1.scale - 0.78) < 0.01 && h1.docked);
+
+// 2. evalStageSplit glides metaphor from centered full stage to left docked split
+const sp0 = DS.evalStageSplit(1.0, 3.0, {{ x: 360, y: 230, w: 1200, h: 600 }}, {{ x: 120, y: 260, w: 680, h: 570 }});
+const sp1 = DS.evalStageSplit(4.0, 3.0, {{ x: 360, y: 230, w: 1200, h: 600 }}, {{ x: 120, y: 260, w: 680, h: 570 }});
+assert.ok(sp0.w > 1150 && !sp0.isSplit);
+assert.ok(Math.abs(sp1.x - 120) < 1 && Math.abs(sp1.w - 680) < 1 && sp1.isSplit);
+
+// 3. evalReflowCards works across all 3 modes with zero hidden placeholders & real spatial reflow
+const items = [
+  {{ id: 's1', at: 1.0 }},
+  {{ id: 's2', at: 3.0 }},
+  {{ id: 's3', at: 5.0 }},
+  {{ id: 's4', at: 7.0 }},
+];
+const stage = {{ x: 120, y: 250, w: 1680, h: 580 }};
+const htd1 = DS.evalReflowCards(items, 1.5, stage, {{ mode: 'hero_to_dock', settleAt: 9.0 }});
+assert.equal(htd1[0].visible, true);
+assert.equal(htd1[1].visible, false);
+assert.equal(htd1[0].role, 'hero');
+const htd2 = DS.evalReflowCards(items, 3.8, stage, {{ mode: 'hero_to_dock', settleAt: 9.0 }});
+assert.equal(htd2[0].role, 'dock');
+assert.equal(htd2[1].role, 'hero');
+assert.ok(htd2[0].w < htd1[0].w - 100, 'card 0 must shrink when docking');
+assert.ok(htd2[0].x < htd1[0].x - 100, 'card 0 must glide left into dock');
+const htdSet = DS.evalReflowCards(items, 10.0, stage, {{ mode: 'hero_to_dock', settleAt: 9.0 }});
+assert.equal(htdSet[0].role, 'settled');
+assert.equal(htdSet[3].role, 'settled');
+assert.ok(Math.abs(htdSet[0].w - htdSet[3].w) < 2);
+
+const cgr1 = DS.evalReflowCards(items, 1.6, stage, {{ mode: 'center_grow_row' }});
+const cgr4 = DS.evalReflowCards(items, 8.0, stage, {{ mode: 'center_grow_row' }});
+assert.ok(cgr1[0].cx === 960 && cgr4[0].x < cgr1[0].x - 150, 'center_grow_row shifts card 0 left as siblings arrive');
+
+const acc1 = DS.evalReflowCards(items.slice(0, 3), 1.6, {{ x: 840, y: 250, w: 960, h: 580 }}, {{ mode: 'accordion_stack' }});
+const acc3 = DS.evalReflowCards(items.slice(0, 3), 6.0, {{ x: 840, y: 250, w: 960, h: 580 }}, {{ mode: 'accordion_stack' }});
+assert.ok(acc1[0].y > acc3[0].y + 40 && acc1[0].h > acc3[0].h + 30, 'accordion_stack centers first card then compacts upward');
+
+// 4. buildFocusCamera produces real non-trivial zoom/pan keyframes
+const kfs = DS.buildFocusCamera([
+  {{ at: 0.0, focusX: 960, focusY: 540, zoom: 1.0 }},
+  {{ at: 2.0, focusX: 1400, focusY: 420, zoom: 1.18, hold: 1.5 }},
+  {{ at: 4.5, focusX: 960, focusY: 540, zoom: 1.0 }},
+]);
+const cMid = DS.evalCamera(kfs, 2.2, 2.2);
+assert.ok(cMid.zoom > 1.15 && cMid.x > 60, JSON.stringify(cMid));
+
+// 5. VisualMetaphors v9.1 drawing helpers execute cleanly
+const noop = () => {{}};
+const mockCtx = new Proxy({{
+  measureText: t => ({{ width: String(t).length * 22 }}),
+  createLinearGradient: () => ({{ addColorStop: noop }}),
+  createRadialGradient: () => ({{ addColorStop: noop }}),
+}}, {{
+  get(target, prop) {{ return prop in target ? target[prop] : noop; }},
+  set() {{ return true; }},
+}});
+const pal = {{ accent: '#254C99', ink: '#1E2430', muted: '#5A6270', lineStrong: '#CFC8BA', soft: '#EAEFF7' }};
+const mTxt = VM.drawMaskedTextReveal(mockCtx, '店长服务督导四步法', 960, 440, 0.8, {{ fontSize: 72, underlineColor: '#D98A2B' }});
+assert.ok(mTxt && mTxt.w > 100);
+const cRes = VM.drawChoreoCard(mockCtx, htd2[1], {{ badge: '第 02 步', title: '点出一漏', sub: '聚焦漏掉的一个关键动作', detail: '一次只纠一点' }}, pal);
+assert.ok(cRes && cRes.rect.w > 400 && cRes.fontSize >= 22);
+VM.drawConnectorFlow(mockCtx, 200, 400, 500, 400, 1.0, {{ t: 1.2, color: '#254C99' }});
+
+// 5b. v9.1.1 evalPhaseSwap (strict zero-overlap Exit-then-Enter) & 3 distinct stage archetypes
+const swBefore = DS.evalPhaseSwap(2.5, 3.0);
+const swGap = DS.evalPhaseSwap(2.98, 3.0);
+const swAfter = DS.evalPhaseSwap(3.15, 3.0);
+assert.equal(swBefore.inA, true);
+assert.equal(swBefore.inB, false);
+assert.equal(swGap.inA, false);
+assert.equal(swGap.inB, false); // strict gap -> zero text collision!
+assert.equal(swAfter.inA, false);
+assert.equal(swAfter.inB, true);
+const rCycle = VM.drawRadialCycleStage(mockCtx, 960, 560, 165, [
+  {{ id: 'r1', at: 0, num: '01', title: '现场诊断', sub: '三处找实据', col: '#254C99' }},
+  {{ id: 'r2', at: 1, num: '02', title: '聚焦计划', sub: '月盯一重点', col: '#944A18' }},
+], 1.5, pal);
+assert.equal(rCycle.length, 2);
+const eStrip = VM.drawEditorialStrip(mockCtx, acc1[0], {{ badge: '洞察', title: '抓准过程行为', sub: '动作稳了结果才稳', col: '#1C7858' }}, pal);
+assert.ok(eStrip && eStrip.fontSize >= 22);
+const tSpot = VM.drawTimelineSpotlightStage(mockCtx, [
+  {{ id: 's1', at: 0, num: '01', title: '具体肯定', sub: '先赞具体亮点', col: '#254C99' }},
+  {{ id: 's2', at: 1, num: '02', title: '点出一漏', sub: '只聚焦一个动作', col: '#944A18' }},
+], 1.6, stage, pal, {{ settleAt: 4.0 }});
+assert.ok(tSpot.length >= 1);
+
+// 6. Gate A auditor catches static PPT grid & skeleton placeholders, and passes dynamic FLIP choreography (including merged parity)
+const lines = [
+  {{ id: 'b1', scene_id: 'sc_static', layout_kind: 'kinetic_metaphor', start: 0, end: 4.0 }},
+  {{ id: 'b2', scene_id: 'sc_choreo', layout_kind: 'kinetic_metaphor', start: 4.0, end: 8.0 }},
+];
+const audA = DS.createFrameAuditor();
+const audB = DS.createFrameAuditor();
+for (let f = 0; f < 96; f++) {{
+  const t = f / 24;
+  const st = DS.resolveTimeline(lines, t);
+  audA.beginFrame(f, t, st, st.layoutKind, {{ x: -20 + f * 0.2, y: 0, zoom: 0.99 + f * 0.0003 }});
+  audA.recordMotionElement('c1', {{ x: 120, y: 300, w: 400, h: 240 }}, {{ scale: 1 }});
+  audA.recordMotionElement('c2', {{ x: 540, y: 300, w: 400, h: 240 }}, {{ scale: 1 }});
+  audA.recordMotionElement('c3', {{ x: 960, y: 300, w: 400, h: 240 }}, {{ scale: 1 }});
+  audA.recordSkeletonPlaceholder('c4_skel', {{ x: 1380, y: 300, w: 400, h: 240 }});
+}}
+for (let f = 96; f < 192; f++) {{
+  const t = f / 24;
+  const st = DS.resolveTimeline(lines, t);
+  const sT = st.sceneT;
+  audB.beginFrame(f, t, st, st.layoutKind, {{ x: 0, y: 0, zoom: 1.0 + sT * 0.01 }});
+  audB.recordChoreography('hero_to_dock');
+  const lay = DS.evalReflowCards([{{ id: 'd1', at: 0 }}, {{ id: 'd2', at: 1.0 }}, {{ id: 'd3', at: 2.0 }}], sT, stage, {{ mode: 'hero_to_dock', settleAt: 3.2 }});
+  for (const cd of lay) {{
+    if (cd.visible) audB.recordMotionElement(cd.id, cd, {{ scale: cd.scale }});
+  }}
+}}
+const merged = DS.mergeFrameAudits([audA.finalize(), audB.finalize()]);
+assert.equal(merged.static_ppt_grid_violations.length, 1, JSON.stringify(merged.static_ppt_grid_violations));
+assert.equal(merged.static_ppt_grid_violations[0].scene_id, 'sc_static');
+assert.equal(merged.skeleton_placeholder_violations.length, 1);
+assert.equal(merged.motion_summary.find(m => m.scene_id === 'sc_choreo').has_spatial_motion, true);
+console.log('JS_V9_1_CHOREO_OK');
+"""
+        proc = subprocess.run(['node', '-e', js_check], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn('JS_V9_1_CHOREO_OK', proc.stdout)
+
+        # Blueprint validator checks motion_choreography & rejects skeleton placeholder walls
+        import check_visual_blueprint
+        bad_ch_bp = {
+            'episode': 'ep_choreo_bad',
+            'scenes': [
+                {'scene_id': 'sc01', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                 'l1_headline': '开篇总览', 'primary_visual': 'custom:hero', 'secondary_role': 'none',
+                 'motion_choreography': 'hero_to_dock', 'use_skeleton_placeholders': True},
+                {'scene_id': 'sc02', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'full_journey',
+                 'l1_headline': '第二步拆解', 'primary_visual': 'custom:steps', 'secondary_role': 'none',
+                 'motion_choreography': 'hero_to_dock'},
+                {'scene_id': 'sc03', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_5_7',
+                 'l1_headline': '第三步拆解', 'primary_visual': 'custom:scale', 'secondary_role': 'none',
+                 'motion_choreography': 'hero_to_dock'},
+            ],
+        }
+        res_bad = check_visual_blueprint.validate_blueprint(bad_ch_bp)
+        self.assertFalse(res_bad['ok'])
+        joined = '\n'.join(res_bad['errors'])
+        self.assertIn('虚线灰条骨架占位槽', joined)
+        self.assertIn('连续 3 场复用同一种空间编舞', joined)
+
+        # v9.1.2 anti-template guard: caps any built-in stage <= 1, requires concrete motion_beat_plan & >= 50% custom:*
+        bad_v91_bp = {
+            'version': '9.1.0',
+            'episode': 'ep_v91_lazy',
+            'scenes': [
+                {'scene_id': 'sc01', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                 'l1_headline': '环形四步闭环', 'primary_visual': 'custom:orbit', 'secondary_role': 'none',
+                 'motion_choreography': 'radial_cycle', 'motion_beat_plan': ['先居中开场', '原地淡入四个框']},
+                {'scene_id': 'sc02', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'full_journey',
+                 'l1_headline': '又套一遍环形', 'primary_visual': 'journey_funnel', 'secondary_role': 'none',
+                 'motion_choreography': 'radial_cycle'},
+                {'scene_id': 'sc03', 'layout_kind': 'data_sculpture', 'layout_skeleton': 'grid_5_7',
+                 'l1_headline': '指标对比', 'primary_visual': 'horizontal_spotlight_bars', 'secondary_role': 'none',
+                 'motion_choreography': 'full_to_split', 'motion_beat_plan': ['全幅柱图登场', '缩移左侧展开洞察']},
+                {'scene_id': 'sc04', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                 'l1_headline': '人像占比', 'primary_visual': 'pictogram_grid', 'secondary_role': 'none',
+                 'motion_choreography': 'bespoke_metaphor', 'motion_beat_plan': ['点阵放大聚焦', '收拢左侧出结论']},
+            ],
+        }
+        res_v91_bad = check_visual_blueprint.validate_blueprint(bad_v91_bp)
+        self.assertFalse(res_v91_bad['ok'])
+        j91 = '\n'.join(res_v91_bad['errors'])
+        self.assertIn('现成舞台原语 "radial_cycle" 重复出现', j91)
+        self.assertIn('必填 motion_beat_plan', j91)
+        self.assertIn('惰性静态/套模板描述', j91)
+        self.assertIn('占比 ≥ 50%', j91)
+
+        # verify_delivery.check_render_audit fails on static_ppt_grid & skeleton_placeholder
+        with tempfile.TemporaryDirectory() as tmp:
+            audit_p = Path(tmp) / 'audit.json'
+            audit_p.write_text(json.dumps({
+                'total_frames': 120,
+                'total_beats': 4,
+                'card_box_ratio': 0.0,
+                'summary_board_ratio': 0.0,
+                'max_consecutive_card_box': 0,
+                'static_ppt_grid_violations': [{'scene_id': 'sc_static', 'tracked_elements': 3}],
+                'skeleton_placeholder_violations': [{'scene_id': 'sc_static', 'placeholder_id': 'slot_2'}],
+                'camera_summary': [],
+            }, ensure_ascii=False), encoding='utf-8')
+            chk = verify_delivery.check_render_audit(audit_p)
+            self.assertEqual(chk['static_ppt_grid_count'], 1)
+            self.assertEqual(chk['skeleton_placeholder_count'], 1)
+            self.assertTrue(any('静态 PPT 网格原地淡入' in e for e in chk['errors']))
+            self.assertTrue(any('虚线灰条骨架占位槽' in e for e in chk['errors']))
 
 
 if __name__ == '__main__':

@@ -22,6 +22,8 @@
     linear: t => clamp(t),
     easeOut: t => 1 - Math.pow(1 - clamp(t), 3),
     easeInOut: t => { const u = clamp(t); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; },
+    easeInOutQuart: t => { const u = clamp(t); return u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2; },
+    easeOutQuint: t => 1 - Math.pow(1 - clamp(t), 5),
     easeOutExpo: t => { const u = clamp(t); return u >= 1 ? 1 : 1 - Math.pow(2, -10 * u); },
   };
 
@@ -436,6 +438,66 @@
   }
 
   /**
+   * v9.1.0: Summarize per-scene spatial motion spans of tracked choreographed elements.
+   */
+  function summarizeSceneMotion(sceneId, layoutKind, choreography, elements = []) {
+    let maxShift = 0;
+    let maxSizeChange = 0;
+    let maxScaleSpan = 0;
+    for (const el of elements) {
+      const shift = Math.hypot((el.max_x || 0) - (el.min_x || 0), (el.max_y || 0) - (el.min_y || 0));
+      const sizeChg = Math.max(Math.abs((el.max_w || 0) - (el.min_w || 0)), Math.abs((el.max_h || 0) - (el.min_h || 0)));
+      const scaleSpan = Math.abs((el.max_scale ?? 1) - (el.min_scale ?? 1));
+      if (shift > maxShift) maxShift = shift;
+      if (sizeChg > maxSizeChange) maxSizeChange = sizeChg;
+      if (scaleSpan > maxScaleSpan) maxScaleSpan = scaleSpan;
+    }
+    const hasSpatialMotion = maxShift >= 24 || maxSizeChange >= 24 || maxScaleSpan >= 0.04;
+    return {
+      scene_id: sceneId,
+      layout_kind: layoutKind || 'kinetic_metaphor',
+      choreography: choreography || '',
+      tracked_elements: elements.length,
+      max_shift_px: Number(maxShift.toFixed(1)),
+      max_size_change_px: Number(maxSizeChange.toFixed(1)),
+      max_scale_span: Number(maxScaleSpan.toFixed(4)),
+      has_spatial_motion: hasSpatialMotion,
+      elements,
+    };
+  }
+
+  /**
+   * v9.1.0: Block static PPT grid builds where >= 3 tracked content cards never move, resize, or
+   * scale across a multi-second info scene and camera only does token micro-drift.
+   */
+  function evaluateStaticPptGridViolations(motionSummary = [], cameraSummary = []) {
+    const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const violations = [];
+    for (const ms of (motionSummary || [])) {
+      if (!ms || !ms.scene_id) continue;
+      if (ms.layout_kind === 'cinematic_store' || ms.layout_kind === 'summary_board') continue;
+      if (ms.choreography === 'steady_board' || ms.choreography === 'actor_staging') continue;
+      if (Number(ms.tracked_elements || 0) < 3) continue;
+      const cam = camByScene.get(ms.scene_id);
+      if (cam && Number(cam.frames || 0) < 72) continue;
+      const camActive = cam && (Number(cam.zoom_span || 0) >= 0.08 || Number(cam.pan_span_px || 0) >= 48);
+      if (!ms.has_spatial_motion && !camActive) {
+        violations.push({
+          scene_id: ms.scene_id,
+          layout_kind: ms.layout_kind,
+          choreography: ms.choreography || 'none',
+          tracked_elements: ms.tracked_elements,
+          max_shift_px: ms.max_shift_px,
+          max_size_change_px: ms.max_size_change_px,
+          max_scale_span: ms.max_scale_span,
+          reason: `信息场景 ${ms.scene_id} 的 ${ms.tracked_elements} 个内容卡片全程原地静态淡入（最大位移 ${ms.max_shift_px}px / 形变 ${ms.max_size_change_px}px / 缩放 ${ms.max_scale_span}），请改用 DS.evalReflowCards / DS.evalStageSplit / DS.buildFocusCamera 做空间编舞`,
+        });
+      }
+    }
+    return violations;
+  }
+
+  /**
    * Runtime frame auditor: collects actor motion, text-actor collisions, layout mix,
    * segmented progress bar telemetry, and camera trajectory for verify_delivery.py --render-audit.
    */
@@ -458,6 +520,7 @@
     const decorativeEnglishViolations = [];
     const smallFontViolations = [];
     const translucentOverlayViolations = [];
+    const skeletonPlaceholderViolations = [];
     const seenPrematureKeys = new Set();
     const seenOverwriteKeys = new Set();
     const seenFloatingPropKeys = new Set();
@@ -466,10 +529,13 @@
     const seenDecorativeEnglishKeys = new Set();
     const seenSmallFontKeys = new Set();
     const seenTranslucentOverlayKeys = new Set();
+    const seenSkeletonPlaceholderKeys = new Set();
     const seenMetricSlotsByScene = new Map();
     const seenPersistentTextsByScene = new Map();
     const panelTimelineByScene = new Map();
     const visualPatternsByScene = new Map();
+    const motionElementsByScene = new Map();
+    const choreographyByScene = new Map();
     const beatLayouts = new Map();
     const beatOrder = [];
     const sceneCameras = new Map();
@@ -761,6 +827,9 @@
           }
         }
       }
+      if (meta && typeof meta === 'object' && (kind === 'choreo_card' || meta.trackMotion)) {
+        recordMotionElement(id, rect, { scale: meta.scale ?? 1 });
+      }
       // v8.2.0: detect distinct kpi/evidence items overwriting the exact same screen slot inside one scene
       if (kind === 'kpi' || kind === 'evidence') {
         const sMap = seenPersistentTextsByScene.get(cur.sceneId) || new Map();
@@ -957,6 +1026,81 @@
       }
     }
 
+    /**
+     * v9.1.0: Record a content card / diagram element's live bounds & scale so Gate A verifies
+     * true spatial choreography (reflow, hero-to-dock, scale emphasis) rather than static PPT slots.
+     */
+    function recordMotionElement(id, rect, opts = {}) {
+      if (!cur || !id || !rect) return;
+      const sid = cur.sceneId;
+      const eid = String(id);
+      const x = Number(rect.x || 0);
+      const y = Number(rect.y || 0);
+      const w = Number(rect.w || 0);
+      const h = Number(rect.h || 0);
+      const scale = Number(opts.scale ?? 1);
+      let sMap = motionElementsByScene.get(sid);
+      if (!sMap) {
+        sMap = { layout_kind: cur.layoutKind, elements: new Map() };
+        motionElementsByScene.set(sid, sMap);
+      }
+      const prev = sMap.elements.get(eid);
+      if (!prev) {
+        sMap.elements.set(eid, {
+          id: eid,
+          min_x: x, max_x: x,
+          min_y: y, max_y: y,
+          min_w: w, max_w: w,
+          min_h: h, max_h: h,
+          min_scale: scale, max_scale: scale,
+          frames: 1,
+        });
+      } else {
+        prev.min_x = Math.min(prev.min_x, x);
+        prev.max_x = Math.max(prev.max_x, x);
+        prev.min_y = Math.min(prev.min_y, y);
+        prev.max_y = Math.max(prev.max_y, y);
+        prev.min_w = Math.min(prev.min_w, w);
+        prev.max_w = Math.max(prev.max_w, w);
+        prev.min_h = Math.min(prev.min_h, h);
+        prev.max_h = Math.max(prev.max_h, h);
+        prev.min_scale = Math.min(prev.min_scale, scale);
+        prev.max_scale = Math.max(prev.max_scale, scale);
+        prev.frames++;
+      }
+    }
+
+    /**
+     * v9.1.0: Declare the active spatial choreography mode for the current scene.
+     */
+    function recordChoreography(mode) {
+      if (!cur || !mode) return;
+      if (!choreographyByScene.has(cur.sceneId)) {
+        choreographyByScene.set(cur.sceneId, String(mode).trim().toLowerCase());
+      }
+    }
+
+    /**
+     * v9.1.0: Audit dashed wireframe skeleton placeholder boxes; banned by default in favor of
+     * dynamic reflow / hero-to-dock unless `opts.allowPlaceholder === true` (e.g., workbook form).
+     */
+    function recordSkeletonPlaceholder(id, rect = null, opts = {}) {
+      if (!cur || opts.allowPlaceholder === true) return;
+      const key = `${cur.sceneId}|skel|${id}`;
+      if (!seenSkeletonPlaceholderKeys.has(key)) {
+        seenSkeletonPlaceholderKeys.add(key);
+        skeletonPlaceholderViolations.push({
+          frame: cur.frame,
+          t: Number(cur.t.toFixed(3)),
+          scene_id: cur.sceneId,
+          beat_id: cur.beatId,
+          placeholder_id: String(id),
+          rect: rect || null,
+          reason: '信息页禁止使用虚线灰条骨架占位槽（易显 PPT 填空感），请改用 DS.evalReflowCards 动态重排或主角入坞',
+        });
+      }
+    }
+
     function finalize() {
       flushFrame();
       const layoutCounts = {};
@@ -1010,6 +1154,12 @@
           layout_kind: sc.layout_kind,
           pan_span_px: panSpan,
           zoom_span: zoomSpan,
+          min_x: Number(sc.minX.toFixed(2)),
+          max_x: Number(sc.maxX.toFixed(2)),
+          min_y: Number(sc.minY.toFixed(2)),
+          max_y: Number(sc.maxY.toFixed(2)),
+          min_zoom: Number(sc.minZoom.toFixed(5)),
+          max_zoom: Number(sc.maxZoom.toFixed(5)),
           moving_ratio: movingRatio,
           direction_reversals: reversals,
           frames: sc.frames,
@@ -1051,6 +1201,26 @@
       const visualPatternSummary = Array.from(visualPatternsByScene.values());
       const visualPatternViolations = evaluateVisualPatternViolations(visualPatternSummary);
 
+      const motionSummary = [];
+      for (const [sid, sData] of motionElementsByScene.entries()) {
+        const elems = Array.from(sData.elements.values()).map(el => ({
+          id: el.id,
+          min_x: Number(el.min_x.toFixed(1)),
+          max_x: Number(el.max_x.toFixed(1)),
+          min_y: Number(el.min_y.toFixed(1)),
+          max_y: Number(el.max_y.toFixed(1)),
+          min_w: Number(el.min_w.toFixed(1)),
+          max_w: Number(el.max_w.toFixed(1)),
+          min_h: Number(el.min_h.toFixed(1)),
+          max_h: Number(el.max_h.toFixed(1)),
+          min_scale: Number(el.min_scale.toFixed(4)),
+          max_scale: Number(el.max_scale.toFixed(4)),
+          frames: el.frames,
+        }));
+        motionSummary.push(summarizeSceneMotion(sid, sData.layout_kind, choreographyByScene.get(sid) || '', elems));
+      }
+      const staticPptGridViolations = evaluateStaticPptGridViolations(motionSummary, cameraSummary);
+
       return {
         schema: 'kgxc-director-audit/1',
         total_frames: totalFrames,
@@ -1073,8 +1243,11 @@
         decorative_english_violations: decorativeEnglishViolations,
         small_font_violations: smallFontViolations,
         translucent_overlay_violations: translucentOverlayViolations,
+        skeleton_placeholder_violations: skeletonPlaceholderViolations,
+        static_ppt_grid_violations: staticPptGridViolations,
         visual_pattern_violations: visualPatternViolations,
         visual_pattern_summary: visualPatternSummary,
+        motion_summary: motionSummary,
         progress_bar_summary: progressBarInfo ? {
           ...progressBarInfo,
           visited_segments: visitedNavSegments.size,
@@ -1088,6 +1261,7 @@
       beginFrame, recordActor, recordText, recordReveal, recordProgressBar,
       recordMetricSlot, recordProp, recordPanel,
       recordDataCarrier, recordHeadline, recordVisualPattern,
+      recordMotionElement, recordChoreography, recordSkeletonPlaceholder,
       finalize,
     };
   }
@@ -1165,8 +1339,11 @@
     const decorativeEnglishViolations = [];
     const smallFontViolations = [];
     const translucentOverlayViolations = [];
+    const skeletonPlaceholderViolations = [];
     const seenPatternScenes = new Set();
     const mergedPatternSummary = [];
+    const motionByScene = new Map();
+    const cameraByScene = new Map();
     const cameraSummary = [];
     let progressBarMeta = null;
     const visitedIndices = new Set();
@@ -1199,6 +1376,43 @@
       if (Array.isArray(a.decorative_english_violations)) decorativeEnglishViolations.push(...a.decorative_english_violations);
       if (Array.isArray(a.small_font_violations)) smallFontViolations.push(...a.small_font_violations);
       if (Array.isArray(a.translucent_overlay_violations)) translucentOverlayViolations.push(...a.translucent_overlay_violations);
+      if (Array.isArray(a.skeleton_placeholder_violations)) skeletonPlaceholderViolations.push(...a.skeleton_placeholder_violations);
+      if (Array.isArray(a.motion_summary)) {
+        for (const ms of a.motion_summary) {
+          if (!ms || !ms.scene_id) continue;
+          let acc = motionByScene.get(ms.scene_id);
+          if (!acc) {
+            acc = {
+              scene_id: ms.scene_id,
+              layout_kind: ms.layout_kind || 'kinetic_metaphor',
+              choreography: ms.choreography || '',
+              elements: new Map(),
+            };
+            motionByScene.set(ms.scene_id, acc);
+          } else if (!acc.choreography && ms.choreography) {
+            acc.choreography = ms.choreography;
+          }
+          for (const el of (ms.elements || [])) {
+            if (!el || !el.id) continue;
+            const prev = acc.elements.get(el.id);
+            if (!prev) {
+              acc.elements.set(el.id, { ...el });
+            } else {
+              prev.min_x = Number(Math.min(prev.min_x, el.min_x).toFixed(1));
+              prev.max_x = Number(Math.max(prev.max_x, el.max_x).toFixed(1));
+              prev.min_y = Number(Math.min(prev.min_y, el.min_y).toFixed(1));
+              prev.max_y = Number(Math.max(prev.max_y, el.max_y).toFixed(1));
+              prev.min_w = Number(Math.min(prev.min_w, el.min_w).toFixed(1));
+              prev.max_w = Number(Math.max(prev.max_w, el.max_w).toFixed(1));
+              prev.min_h = Number(Math.min(prev.min_h, el.min_h).toFixed(1));
+              prev.max_h = Number(Math.max(prev.max_h, el.max_h).toFixed(1));
+              prev.min_scale = Number(Math.min(prev.min_scale, el.min_scale).toFixed(4));
+              prev.max_scale = Number(Math.max(prev.max_scale, el.max_scale).toFixed(4));
+              prev.frames = Number(prev.frames || 0) + Number(el.frames || 0);
+            }
+          }
+        }
+      }
       if (Array.isArray(a.visual_pattern_summary)) {
         for (const vp of a.visual_pattern_summary) {
           if (vp && vp.scene_id && !seenPatternScenes.has(vp.scene_id)) {
@@ -1207,7 +1421,39 @@
           }
         }
       }
-      if (Array.isArray(a.camera_summary)) cameraSummary.push(...a.camera_summary);
+      if (Array.isArray(a.camera_summary)) {
+        for (const c of a.camera_summary) {
+          if (!c || !c.scene_id) continue;
+          const prev = cameraByScene.get(c.scene_id);
+          if (!prev) {
+            const copy = { ...c };
+            cameraByScene.set(c.scene_id, copy);
+            cameraSummary.push(copy);
+          } else {
+            const prevF = Number(prev.frames || 0);
+            const curF = Number(c.frames || 0);
+            const sumF = prevF + curF;
+            prev.frames = sumF;
+            if (prev.min_x != null && c.min_x != null) {
+              prev.min_x = Number(Math.min(Number(prev.min_x), Number(c.min_x)).toFixed(2));
+              prev.max_x = Number(Math.max(Number(prev.max_x), Number(c.max_x)).toFixed(2));
+              prev.min_y = Number(Math.min(Number(prev.min_y), Number(c.min_y)).toFixed(2));
+              prev.max_y = Number(Math.max(Number(prev.max_y), Number(c.max_y)).toFixed(2));
+              prev.min_zoom = Number(Math.min(Number(prev.min_zoom), Number(c.min_zoom)).toFixed(5));
+              prev.max_zoom = Number(Math.max(Number(prev.max_zoom), Number(c.max_zoom)).toFixed(5));
+              prev.pan_span_px = Number(Math.hypot(prev.max_x - prev.min_x, prev.max_y - prev.min_y).toFixed(1));
+              prev.zoom_span = Number((prev.max_zoom - prev.min_zoom).toFixed(4));
+            } else {
+              prev.pan_span_px = Number(Math.max(Number(prev.pan_span_px || 0), Number(c.pan_span_px || 0)).toFixed(1));
+              prev.zoom_span = Number(Math.max(Number(prev.zoom_span || 0), Number(c.zoom_span || 0)).toFixed(4));
+            }
+            prev.direction_reversals = Number(prev.direction_reversals || 0) + Number(c.direction_reversals || 0);
+            prev.moving_ratio = sumF > 0
+              ? Number(((Number(prev.moving_ratio || 0) * prevF + Number(c.moving_ratio || 0) * curF) / sumF).toFixed(3))
+              : Number(prev.moving_ratio || 0);
+          }
+        }
+      }
       if (a.progress_bar_summary) {
         const pb = a.progress_bar_summary;
         if (!progressBarMeta) {
@@ -1245,6 +1491,10 @@
 
     // Recompute episode-wide visual pattern limits across all merged scenes (100% single-pass parity)
     const visualPatternViolations = evaluateVisualPatternViolations(mergedPatternSummary);
+    const mergedMotionSummary = Array.from(motionByScene.values()).map(acc =>
+      summarizeSceneMotion(acc.scene_id, acc.layout_kind, acc.choreography, Array.from(acc.elements.values()))
+    );
+    const staticPptGridViolations = evaluateStaticPptGridViolations(mergedMotionSummary, cameraSummary);
 
     return {
       schema: 'kgxc-director-audit/1',
@@ -1268,8 +1518,11 @@
       decorative_english_violations: decorativeEnglishViolations,
       small_font_violations: smallFontViolations,
       translucent_overlay_violations: translucentOverlayViolations,
+      skeleton_placeholder_violations: skeletonPlaceholderViolations,
+      static_ppt_grid_violations: staticPptGridViolations,
       visual_pattern_violations: visualPatternViolations,
       visual_pattern_summary: mergedPatternSummary,
+      motion_summary: mergedMotionSummary,
       progress_bar_summary: progressBarMeta ? {
         ...progressBarMeta,
         visited_segments: visitedSorted.length || fallbackVisitedMax,
@@ -1279,18 +1532,659 @@
     };
   }
 
+  /**
+   * v9.0.1+: Default semantic SFX mapping for editorial scene transitions (course-editorial-v1).
+   * Routine `slide` defaults to silent (`none`) to avoid ear fatigue; opt in to `studio_forward` per scene.
+   */
+  const TRANSITION_SFX_DEFAULTS = Object.freeze({
+    cut: 'none',
+    slide: 'none',
+    paper_slide: 'paper_slide',
+    card_flip: 'page_turn',
+    wipe: 'wind_swoosh',
+    iris: 'zen_wake',
+    zoom_through: 'zen_wake',
+  });
+
+  const VALID_TRANSITION_TYPES = new Set([
+    'cut', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
+  ]);
+
+  function normalizeTransitionSpec(raw) {
+    if (!raw) return null;
+    if (typeof raw === 'string') {
+      const t = raw.trim().toLowerCase();
+      if (!t || t === 'none' || t === 'cut') return { type: 'cut', sfx: 'none' };
+      return VALID_TRANSITION_TYPES.has(t)
+        ? { type: t, sfx: TRANSITION_SFX_DEFAULTS[t] || 'none' }
+        : null;
+    }
+    if (typeof raw === 'object') {
+      const t = String(raw.type || '').trim().toLowerCase();
+      if (!t || t === 'none' || t === 'cut') return { type: 'cut', sfx: 'none' };
+      if (!VALID_TRANSITION_TYPES.has(t)) return null;
+      const spec = {
+        type: t,
+        sfx: raw.sfx != null ? String(raw.sfx).trim().toLowerCase() : (TRANSITION_SFX_DEFAULTS[t] || 'none'),
+      };
+      if (raw.dir != null) spec.dir = raw.dir;
+      if (raw.x != null && Number.isFinite(Number(raw.x))) spec.x = Number(raw.x);
+      if (raw.y != null && Number.isFinite(Number(raw.y))) spec.y = Number(raw.y);
+      if (Array.isArray(raw.cols) && raw.cols.length) spec.cols = raw.cols.slice(0, 3);
+      if (raw.col) spec.col = String(raw.col);
+      if (raw.ringCol) spec.ringCol = String(raw.ringCol);
+      if (raw.bg) spec.bg = String(raw.bg);
+      if (raw.preFrames != null) spec.preFrames = Math.max(0, Math.round(Number(raw.preFrames)));
+      if (raw.postFrames != null) spec.postFrames = Math.max(0, Math.round(Number(raw.postFrames)));
+      return spec;
+    }
+    return null;
+  }
+
+  function inferSceneTransition(prevSeg, nextSeg) {
+    if (!prevSeg || !nextSeg) return { type: 'cut', sfx: 'none' };
+    const prevStore = prevSeg.layout_kind === 'cinematic_store';
+    const nextStore = nextSeg.layout_kind === 'cinematic_store';
+    if (prevStore !== nextStore) {
+      return {
+        type: 'wipe',
+        dir: nextStore ? 1 : -1,
+        sfx: TRANSITION_SFX_DEFAULTS.wipe,
+      };
+    }
+    if (nextSeg.layout_kind === 'summary_board') {
+      return {
+        type: 'paper_slide',
+        dir: 'left',
+        sfx: TRANSITION_SFX_DEFAULTS.paper_slide,
+      };
+    }
+    return {
+      type: 'slide',
+      dir: 'left',
+      sfx: TRANSITION_SFX_DEFAULTS.slide,
+    };
+  }
+
+  /**
+   * Partition integer-frame scene segments into trimmed `bodySegments` and short inter-scene
+   * `bridges` (`[F_cut - preFrames, F_cut + postFrames)`), guaranteeing exact `[0, totalFrames)`
+   * coverage with zero gaps, zero overlaps, and front-loaded timing inside inter-scene silence.
+   */
+  function planSceneTransitions(segments = [], options = {}) {
+    const list = Array.isArray(segments) ? segments : [];
+    const defaultPre = Math.max(0, Math.round(Number(options.defaultPreFrames ?? 7)));
+    const defaultPost = Math.max(0, Math.round(Number(options.defaultPostFrames ?? 2)));
+    const auto = Boolean(options.auto);
+    const preserveChrome = options.preserveChrome !== false;
+
+    const specMap = new Map();
+    const rawMap = options.transitions;
+    if (Array.isArray(rawMap)) {
+      for (const item of rawMap) {
+        if (item && item.scene_id && item.transition_in != null) {
+          specMap.set(String(item.scene_id), item.transition_in);
+        }
+      }
+    } else if (rawMap && typeof rawMap === 'object') {
+      for (const [k, v] of Object.entries(rawMap)) {
+        specMap.set(String(k), v);
+      }
+    }
+
+    const enabled = auto || specMap.size > 0;
+    const preCut = new Array(list.length).fill(0);
+    const postCut = new Array(list.length).fill(0);
+    const chosenSpecs = new Array(Math.max(0, list.length - 1)).fill(null);
+
+    if (enabled && list.length >= 2) {
+      for (let i = 0; i < list.length - 1; i++) {
+        const prevSeg = list[i];
+        const nextSeg = list[i + 1];
+        const hasExplicit = specMap.has(nextSeg.scene_id);
+        const spec = hasExplicit
+          ? normalizeTransitionSpec(specMap.get(nextSeg.scene_id))
+          : (auto ? inferSceneTransition(prevSeg, nextSeg) : null);
+        if (!spec || spec.type === 'cut') continue;
+
+        let pre = spec.preFrames != null ? spec.preFrames : defaultPre;
+        let post = spec.postFrames != null ? spec.postFrames : defaultPost;
+        const maxPre = Math.floor(prevSeg.frameCount * 0.25);
+        const maxPost = Math.floor(nextSeg.frameCount * 0.25);
+        pre = Math.min(pre, maxPre);
+        post = Math.min(post, maxPost);
+        if (pre + post < 4) continue;
+
+        preCut[i] = pre;
+        postCut[i + 1] = post;
+        chosenSpecs[i] = { ...spec, preFrames: pre, postFrames: post, preserveChrome };
+      }
+
+      // Guard: ensure every scene retains at least 4 un-bridged body frames
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].frameCount - postCut[i] - preCut[i] < 4) {
+          if (i > 0 && chosenSpecs[i - 1]) {
+            preCut[i - 1] = 0;
+            postCut[i] = 0;
+            chosenSpecs[i - 1] = null;
+          }
+          if (list[i].frameCount - postCut[i] - preCut[i] < 4 && i < list.length - 1 && chosenSpecs[i]) {
+            preCut[i] = 0;
+            postCut[i + 1] = 0;
+            chosenSpecs[i] = null;
+          }
+        }
+      }
+    }
+
+    const bodySegments = list.map((seg, i) => {
+      const renderStartFrame = seg.startFrame + postCut[i];
+      const renderEndFrame = seg.endFrame - preCut[i];
+      return {
+        ...seg,
+        inPostFrames: postCut[i],
+        outPreFrames: preCut[i],
+        renderStartFrame,
+        renderEndFrame,
+        renderFrameCount: Math.max(0, renderEndFrame - renderStartFrame),
+      };
+    });
+
+    const bridges = [];
+    const timelinePieces = [];
+    for (let i = 0; i < bodySegments.length; i++) {
+      const bSeg = bodySegments[i];
+      if (bSeg.renderFrameCount > 0) {
+        timelinePieces.push({
+          kind: 'body',
+          sceneIndex: i,
+          scene_id: bSeg.scene_id,
+          startFrame: bSeg.renderStartFrame,
+          endFrame: bSeg.renderEndFrame,
+          frameCount: bSeg.renderFrameCount,
+          segment: bSeg,
+        });
+      }
+      if (i < list.length - 1 && chosenSpecs[i]) {
+        const spec = chosenSpecs[i];
+        const cutFrame = list[i].endFrame;
+        const startFrame = cutFrame - spec.preFrames;
+        const endFrame = cutFrame + spec.postFrames;
+        const bridge = {
+          index: i,
+          from_scene_id: list[i].scene_id,
+          to_scene_id: list[i + 1].scene_id,
+          from_index: i,
+          to_index: i + 1,
+          cutFrame,
+          startFrame,
+          endFrame,
+          frameCount: endFrame - startFrame,
+          preFrames: spec.preFrames,
+          postFrames: spec.postFrames,
+          freezeBFrame: endFrame,
+          spec,
+        };
+        bridges.push(bridge);
+        timelinePieces.push({
+          kind: 'bridge',
+          bridgeIndex: bridges.length - 1,
+          from_scene_id: bridge.from_scene_id,
+          to_scene_id: bridge.to_scene_id,
+          startFrame: bridge.startFrame,
+          endFrame: bridge.endFrame,
+          frameCount: bridge.frameCount,
+          bridge,
+        });
+      }
+    }
+
+    return {
+      enabled: bridges.length > 0,
+      preserveChrome,
+      bodySegments,
+      bridges,
+      timelinePieces,
+    };
+  }
+
+  function bridgeProgress(frameIdx, bridge) {
+    const n = Math.max(1, Number(bridge?.frameCount || 1));
+    const k = Number(frameIdx) - Number(bridge?.startFrame || 0);
+    return Math.max(0, Math.min(1, (k + 1) / (n + 1)));
+  }
+
+  /**
+   * v9.1.1: Canonical spatial choreography & visual stage archetypes that eliminate
+   * static PPT grid builds, wireframe placeholders, and monotonous identical white cards.
+   */
+  const CHOREOGRAPHY_MODES = Object.freeze([
+    'hero_to_dock',
+    'center_grow_row',
+    'full_to_split',
+    'accordion_stack',
+    'radial_cycle',
+    'timeline_spotlight',
+    'editorial_strip',
+    'bespoke_metaphor',
+    'custom_choreo',
+    'camera_tour',
+    'actor_staging',
+    'steady_board',
+  ]);
+
+  /**
+   * v9.1.1: Zero-overlap sequential phase swap (Exit-then-Enter).
+   * Guarantees Phase A exits cleanly BEFORE Phase B enters, preventing mid-crossfade text collisions.
+   * Returns { exitA: 0..1 (1=fully exited), alphaA: 0..1, shiftYA, enterB: 0..1 (1=fully entered), alphaB: 0..1, shiftYB, inA, inB }.
+   */
+  function evalPhaseSwap(sT, swapAt, opts = {}) {
+    const exitDur = Math.max(0.08, Number(opts.exitDur ?? 0.24));
+    const gap = Math.max(0.0, Number(opts.gap ?? 0.04));
+    const enterDur = Math.max(0.10, Number(opts.enterDur ?? 0.40));
+    const shiftPx = Number(opts.shiftPx ?? 36);
+    const exitStart = Number(swapAt) - exitDur - gap;
+    const exitEnd = Number(swapAt) - gap;
+    const enterStart = Number(swapAt);
+
+    const exitRaw = clamp((sT - exitStart) / exitDur);
+    const exitP = EASERS.easeInOutQuart(exitRaw);
+    const enterRaw = clamp((sT - enterStart) / enterDur);
+    const enterP = EASERS.easeOutQuint(enterRaw);
+
+    const inA = sT < exitEnd;
+    const inB = sT >= enterStart;
+    return {
+      exitP,
+      enterP,
+      inA,
+      inB,
+      alphaA: inA ? clamp(1 - exitP) : 0,
+      alphaB: inB ? clamp(enterP * 2.2) : 0,
+      shiftYA: -exitP * shiftPx,
+      shiftYB: (1 - enterP) * shiftPx,
+    };
+  }
+
+  /**
+   * v9.1.0: Opening Hero -> Docked Header interpolation (Apple Keynote Magic Move style).
+   * Eliminates 5–6s blank opening whitespace by commanding center stage immediately and smoothly
+   * docking upward when step/diagram breakdown begins.
+   */
+  function evalHeroToHeader(sT, dockAt, heroBox = {}, headerBox = {}, opts = {}) {
+    const enterAt = Number(opts.enterAt ?? 0);
+    const enterDur = Math.max(0.08, Number(opts.enterDur ?? 0.52));
+    const dockDur = Math.max(0.12, Number(opts.dockDur ?? 0.64));
+    const easeFn = EASERS[opts.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart;
+    const enterP = EASERS.easeOutQuint(clamp((sT - enterAt) / enterDur));
+    const dockRaw = dockAt != null ? clamp((sT - Number(dockAt)) / dockDur) : 0;
+    const dockP = easeFn(dockRaw);
+
+    const hx = heroBox.x ?? 960;
+    const hy = heroBox.y ?? 470;
+    const hs = heroBox.scale ?? 1.24;
+    const ha = heroBox.alpha ?? 1;
+
+    const dx = headerBox.x ?? 960;
+    const dy = headerBox.y ?? 206;
+    const ds = headerBox.scale ?? 0.78;
+    const da = headerBox.alpha ?? 1;
+
+    return {
+      x: lerp(hx, dx, dockP),
+      y: lerp(hy, dy, dockP),
+      scale: lerp(hs, ds, dockP),
+      alpha: lerp(ha, da, dockP),
+      enterP,
+      dockP,
+      docked: dockP >= 0.5,
+    };
+  }
+
+  /**
+   * v9.1.0: Primary visual Full-Bleed Center -> Docked Split Stage (Vox / 3Blue1Brown style).
+   * Lets a bespoke metaphor (scale, funnel, system diagram) perform big at center stage first,
+   * then smoothly shrink and slide aside to welcome insight cards without static wireframe holes.
+   */
+  function evalStageSplit(sT, splitAt, fullRect = {}, dockedRect = {}, opts = {}) {
+    const dur = Math.max(0.12, Number(opts.dur ?? 0.66));
+    const easeFn = EASERS[opts.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart;
+    const raw = splitAt != null ? clamp((sT - Number(splitAt)) / dur) : 0;
+    const splitP = easeFn(raw);
+
+    const fx = fullRect.x ?? 360;
+    const fy = fullRect.y ?? 230;
+    const fw = fullRect.w ?? 1200;
+    const fh = fullRect.h ?? 620;
+    const fs = fullRect.scale ?? 1.0;
+
+    const dx = dockedRect.x ?? 120;
+    const dy = dockedRect.y ?? 258;
+    const dw = dockedRect.w ?? 680;
+    const dh = dockedRect.h ?? 580;
+    const ds = dockedRect.scale ?? 1.0;
+
+    const x = lerp(fx, dx, splitP);
+    const y = lerp(fy, dy, splitP);
+    const w = lerp(fw, dw, splitP);
+    const h = lerp(fh, dh, splitP);
+    return {
+      x, y, w, h,
+      cx: x + w / 2,
+      cy: y + h / 2,
+      scale: lerp(fs, ds, splitP),
+      splitP,
+      isSplit: splitP >= 0.5,
+    };
+  }
+
+  /**
+   * v9.1.0: Jump-free C1-continuous FLIP layout engine for multi-item explanations.
+   * Modes:
+   * - 'center_grow_row': 1 card centered big -> 2 balanced -> 3..N smooth horizontal reflow
+   * - 'hero_to_dock': active card owns Hero Stage, prior cards shrink & dock on left/top rail,
+   *   then unfold cleanly into a unified row at optional `settleAt`
+   * - 'accordion_stack': vertical insight stack where active card expands & centers, prior cards
+   *   compact gracefully upward — zero dashed wireframe placeholders
+   */
+  function evalReflowCards(items = [], sT = 0, stageRect = {}, opts = {}) {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    const N = items.length;
+    const mode = String(opts.mode || 'center_grow_row').trim().toLowerCase();
+    const sx = stageRect.x ?? 120;
+    const sy = stageRect.y ?? 260;
+    const sw = stageRect.w ?? 1680;
+    const sh = stageRect.h ?? 580;
+    const gap = Number(opts.gap ?? 24);
+    const reflowDur = Math.max(0.12, Number(opts.reflowDur ?? 0.56));
+    const enterDur = Math.max(0.10, Number(opts.enterDur ?? 0.42));
+    const easeFn = EASERS[opts.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart;
+    const hasSettle = opts.settleAt != null && Number.isFinite(Number(opts.settleAt));
+    const settleAt = hasSettle ? Number(opts.settleAt) : Infinity;
+    const totalStates = hasSettle ? N + 1 : N;
+    const dockSide = opts.dockSide === 'top' ? 'top' : 'left';
+
+    function stateTime(stateNum) {
+      if (stateNum <= N) return Number(items[stateNum - 1].at ?? 0);
+      return settleAt;
+    }
+
+    function layoutForState(stateNum, idx) {
+      const count = Math.min(stateNum, N);
+      const isSettled = stateNum > N;
+
+      if (mode === 'hero_to_dock') {
+        if (isSettled) {
+          const cardW = (sw - (N - 1) * gap) / N;
+          const cardH = Number(opts.settledH ?? Math.min(sh * 0.48, 256));
+          const y = sy + Number(opts.settledYOffset ?? 0);
+          return {
+            x: sx + idx * (cardW + gap),
+            y,
+            w: cardW,
+            h: cardH,
+            scale: 1.0,
+            emphasis: 0.92,
+            role: 'settled',
+          };
+        }
+        if (count === 1) {
+          const hw = Math.min(sw * 0.60, Number(opts.heroW ?? 920));
+          const hh = Math.min(sh * 0.72, Number(opts.heroH ?? 390));
+          return {
+            x: sx + (sw - hw) / 2,
+            y: sy + (sh - hh) / 2,
+            w: hw,
+            h: hh,
+            scale: 1.02,
+            emphasis: 1.0,
+            role: 'hero',
+          };
+        }
+        const dockCount = count - 1;
+        if (dockSide === 'top') {
+          const dockH = Number(opts.dockH ?? 116);
+          const dockTotalW = Math.min(sw, dockCount * 420 + (dockCount - 1) * gap);
+          const dockStartX = sx + (sw - dockTotalW) / 2;
+          const dockCardW = (dockTotalW - (dockCount - 1) * gap) / dockCount;
+          if (idx < count - 1) {
+            return {
+              x: dockStartX + idx * (dockCardW + gap),
+              y: sy,
+              w: dockCardW,
+              h: dockH,
+              scale: 0.98,
+              emphasis: 0.45,
+              role: 'dock',
+            };
+          }
+          const hw = Math.min(sw * 0.66, Number(opts.heroW ?? 980));
+          const hh = Math.min(sh - dockH - gap * 1.4, Number(opts.heroH ?? 380));
+          return {
+            x: sx + (sw - hw) / 2,
+            y: sy + dockH + gap * 1.4 + Math.max(0, (sh - dockH - gap * 1.4 - hh) / 2),
+            w: hw,
+            h: hh,
+            scale: 1.02,
+            emphasis: 1.0,
+            role: 'hero',
+          };
+        }
+        // Default left vertical dock rail + right hero stage
+        const dockW = clamp(sw * 0.30, 380, 480);
+        const dockGap = Number(opts.dockGap ?? 18);
+        const maxDockH = Number(opts.dockCardH ?? 138);
+        const dockCardH = Math.min(maxDockH, (sh - (dockCount - 1) * dockGap) / dockCount);
+        const dockStackH = dockCount * dockCardH + (dockCount - 1) * dockGap;
+        const dockStartY = sy + (sh - dockStackH) / 2;
+        if (idx < count - 1) {
+          return {
+            x: sx,
+            y: dockStartY + idx * (dockCardH + dockGap),
+            w: dockW,
+            h: dockCardH,
+            scale: 0.98,
+            emphasis: 0.45,
+            role: 'dock',
+          };
+        }
+        const heroX = sx + dockW + gap * 1.5;
+        const heroW = sw - dockW - gap * 1.5;
+        const heroH = Math.min(sh * 0.78, Number(opts.heroH ?? 410));
+        return {
+          x: heroX,
+          y: sy + (sh - heroH) / 2,
+          w: heroW,
+          h: heroH,
+          scale: 1.02,
+          emphasis: 1.0,
+          role: 'hero',
+        };
+      }
+
+      if (mode === 'accordion_stack') {
+        if (isSettled) {
+          const eqH = (sh - (N - 1) * gap) / N;
+          return {
+            x: sx,
+            y: sy + idx * (eqH + gap),
+            w: sw,
+            h: eqH,
+            scale: 1.0,
+            emphasis: 0.92,
+            role: 'settled',
+          };
+        }
+        const activeH = Number(opts.activeH ?? Math.min(sh * 0.44, 232));
+        const compactH = count === 1
+          ? activeH
+          : Number(opts.compactH ?? Math.min(148, (sh - activeH - (count - 1) * gap) / (count - 1)));
+        const stackH = (count - 1) * compactH + activeH + (count - 1) * gap;
+        const startY = sy + Math.max(0, (sh - stackH) / 2);
+        const isAct = idx === count - 1;
+        const y = startY + idx * (compactH + gap);
+        return {
+          x: sx + (isAct ? -6 : 6),
+          y,
+          w: sw + (isAct ? 6 : -6),
+          h: isAct ? activeH : compactH,
+          scale: isAct ? 1.018 : 0.988,
+          emphasis: isAct ? 1.0 : 0.48,
+          role: isAct ? 'hero' : 'dock',
+        };
+      }
+
+      // Default: 'center_grow_row'
+      if (isSettled) {
+        const cardW = (sw - (N - 1) * gap) / N;
+        const cardH = Number(opts.settledH ?? Math.min(sh * 0.62, 230));
+        const y = sy + Number(opts.settledYOffset ?? (sh - cardH) / 2);
+        return {
+          x: sx + idx * (cardW + gap),
+          y,
+          w: cardW,
+          h: cardH,
+          scale: 1.0,
+          emphasis: 0.95,
+          role: 'settled',
+        };
+      }
+      const spanRatio = count === 1 ? 0.46 : (count === 2 ? 0.72 : (count === 3 ? 0.90 : 1.0));
+      const rowW = Math.min(sw, sw * spanRatio);
+      const rowX = sx + (sw - rowW) / 2;
+      const cardW = (rowW - (count - 1) * gap) / count;
+      const cardH = count === 1
+        ? Number(opts.singleH ?? Math.min(sh * 0.76, 290))
+        : (count === 2 ? Number(opts.pairH ?? Math.min(sh * 0.68, 256)) : Number(opts.rowH ?? Math.min(sh * 0.62, 224)));
+      const baseY = sy + (sh - cardH) / 2;
+      const isAct = idx === count - 1;
+      return {
+        x: rowX + idx * (cardW + gap),
+        y: baseY + (count > 1 ? (isAct ? -10 : 6) : 0),
+        w: cardW,
+        h: cardH,
+        scale: isAct ? (count === 1 ? 1.03 : 1.04) : 0.97,
+        emphasis: isAct ? 1.0 : 0.48,
+        role: isAct ? 'hero' : 'dock',
+      };
+    }
+
+    const liftY = Number(opts.liftY ?? 0);
+    const liftAt = opts.liftAt != null ? Number(opts.liftAt) : null;
+    const liftDur = Math.max(0.12, Number(opts.liftDur ?? 0.56));
+    const liftOffset = (liftY !== 0 && liftAt != null)
+      ? liftY * easeFn(clamp((sT - liftAt) / liftDur))
+      : 0;
+
+    let highestVisible = -1;
+    for (let i = 0; i < N; i++) {
+      if (sT >= Number(items[i].at ?? 0)) highestVisible = i;
+    }
+
+    return items.map((item, idx) => {
+      const at = Number(item.at ?? 0);
+      if (sT < at) {
+        return {
+          id: item.id || `card_${idx + 1}`,
+          index: idx,
+          visible: false,
+          enterP: 0,
+          x: sx, y: sy, w: 0, h: 0, cx: sx, cy: sy,
+          scale: 0.9, emphasis: 0, role: 'hidden', isActive: false, item,
+        };
+      }
+      const enterP = clamp((sT - at) / enterDur);
+      let cur = layoutForState(idx + 1, idx);
+      for (let s = idx + 2; s <= totalStates; s++) {
+        const u = easeFn(clamp((sT - stateTime(s)) / reflowDur));
+        if (u <= 0) break;
+        const next = layoutForState(s, idx);
+        cur = {
+          x: lerp(cur.x, next.x, u),
+          y: lerp(cur.y, next.y, u),
+          w: lerp(cur.w, next.w, u),
+          h: lerp(cur.h, next.h, u),
+          scale: lerp(cur.scale, next.scale, u),
+          emphasis: lerp(cur.emphasis, next.emphasis, u),
+          role: u >= 0.5 ? next.role : cur.role,
+        };
+      }
+      const yFinal = cur.y + liftOffset;
+      return {
+        id: item.id || `card_${idx + 1}`,
+        index: idx,
+        visible: true,
+        enterP,
+        x: cur.x,
+        y: yFinal,
+        w: cur.w,
+        h: cur.h,
+        cx: cur.x + cur.w / 2,
+        cy: yFinal + cur.h / 2,
+        scale: cur.scale,
+        emphasis: cur.emphasis,
+        role: cur.role,
+        isActive: !hasSettle ? (idx === highestVisible) : (sT < settleAt && idx === highestVisible),
+        item,
+      };
+    });
+  }
+
+  /**
+   * v9.1.0: Convert intuitive stage focus stops [{ at, focusX, focusY, zoom, hold?, holdUntil?, ease? }]
+   * into exact `evalCamera` keyframes so cameras genuinely push onto active concepts and pull back.
+   */
+  function buildFocusCamera(stops = [], opts = {}) {
+    const defaultWeight = Number(opts.weight ?? 0.62);
+    const maxPanX = Number(opts.maxPanX ?? 190);
+    const maxPanY = Number(opts.maxPanY ?? 110);
+    return (stops || []).map(st => {
+      const zoom = Number(st.zoom ?? 1);
+      const fx = st.focusX != null ? Number(st.focusX) : 960;
+      const fy = st.focusY != null ? Number(st.focusY) : 540;
+      const weight = st.weight != null ? Number(st.weight) : defaultWeight;
+      const targetX = st.screenX != null ? Number(st.screenX) : 960;
+      const targetY = st.screenY != null ? Number(st.screenY) : 540;
+      const rawX = (fx - 960) - (targetX - 960) / Math.max(0.5, zoom);
+      const rawY = (fy - 540) - (targetY - 540) / Math.max(0.5, zoom);
+      const kf = {
+        at: Number(st.at ?? 0),
+        x: Number(clamp(rawX * weight, -maxPanX, maxPanX).toFixed(1)),
+        y: Number(clamp(rawY * weight, -maxPanY, maxPanY).toFixed(1)),
+        zoom,
+        ease: st.ease || 'easeInOutQuart',
+      };
+      if (st.hold != null) kf.hold = st.hold;
+      if (st.holdUntil != null) kf.holdUntil = st.holdUntil;
+      if (st.rot != null) kf.rot = st.rot;
+      if (st.shakeAmp != null) kf.shakeAmp = st.shakeAmp;
+      return kf;
+    });
+  }
+
   global.DirectorStage = {
-    VERSION: '9.0.1',
+    VERSION: '9.3.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,
     phraseTime,
     steadyCamera,
     evalCamera,
+    buildFocusCamera,
+    CHOREOGRAPHY_MODES,
+    evalPhaseSwap,
+    evalHeroToHeader,
+    evalStageSplit,
+    evalReflowCards,
     detectDecorativeEnglish,
     createFrameAuditor,
     partitionSceneFrames,
     mergeFrameAudits,
     overlapArea,
+    TRANSITION_SFX_DEFAULTS,
+    normalizeTransitionSpec,
+    inferSceneTransition,
+    planSceneTransitions,
+    bridgeProgress,
   };
 })(window);

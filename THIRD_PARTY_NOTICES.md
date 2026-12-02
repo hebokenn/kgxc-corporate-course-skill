@@ -10,6 +10,7 @@
 - R5/R8 采用原始批准的固定背景、声音和独立标题合成。可分发背景是无损视频资源，不依赖开发者的临时帧目录；Blender 工程另行打包外部图片。来源见 `assets/bookends/packaging-provenance.json` 和 `approved-source.json`。
 - `assets/sfx/kenney-interface-source`：Kenney Interface Sounds 100 个原始 OGG，CC0，保留 License.txt 与 source.json；`natural-ui-v1` 是其短切、EQ 与动作组合衍生，沿用 CC0。来源 https://kenney.nl/assets/interface-sounds 。
 - `assets/sfx/teaching-native-v1`：黑罐头来源《提示音》（7888c6c8af55469792f3371251ac4f8e）与《嘟咚，提示音1》（5a04b6d43e0743f5b9b74dc3e8cb2348）。依用户于2026-10-28明确要求内置并作为新默认，保留原MP3字节、来源页、资产ID和哈希；WAV仅解码/重采样为48kHz立体声PCM16。原来源权利与条款继续适用，不据此声称CC0或授予独立素材转售权。具体记录见目录内source.json；公开的flower-native样片另获用户发布授权。
+- `assets/sfx/course-editorial-v1`：精选课程编辑与语义转场音效库。`page_turn`（Mixkit #1104）、`paper_slide`（Mixkit #1530）、`wind_swoosh`（Mixkit #1461）采用 Mixkit Sound Effects Free License；`studio_forward`、`zen_wake`、`glass_snap`、`organic_focus`、`studio_step`、`minimal_notif` 源自 `romainsimon/uisfx`（MIT 许可）。目录内完整保留原 MP3、去静音与 -3.0 dB 峰值归一后的 48kHz 立体声 PCM16 WAV 及 `source.json` 来源与 SHA-256 记录；各原许可条款继续适用。
 - `assets/voice/B2-reference.wav`：用户选定的 Qwen3-TTS VoiceDesign 合成参考，非真实人物身份；用于配音试听与可选参考克隆。
 - `skills/corporate-training-motion/assets/voice/recommended/didi` 与 `pipi`：发布者依用户于2026-10-26的明确授权，公开这两套推荐参考WAV、对应文本与通用配置，用于本Skill的本地参考克隆；不附私人来源文件或原课程。`docs/media/voices`为同一通用文案的AI合成试听，记录实际模型与文件哈希。推荐仍可由安装者自行更换。
 - Python/npm 依赖由各自包管理器从原注册表安装，沿用其许可证。Qwen3-TTS 保留官方项目链接，模型由安装器下载到使用者本地，不放入仓库或ZIP；可选 Remotion 保留为单独原型，使用者须自行核对适用许可。
