@@ -876,7 +876,7 @@ window.renderFrame = (f, t, data) => {
                     '--workers', '2',
                     '--port', str(port),
                     '--skip-cover',
-                ], capture_output=True, text=True)
+                ], capture_output=True, text=True, timeout=180)
                 self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
                 return json.loads((tmp_dir / 'inc_test_render_cache_report.json').read_text(encoding='utf-8'))
 

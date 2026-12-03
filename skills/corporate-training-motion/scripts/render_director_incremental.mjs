@@ -454,32 +454,69 @@ function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
 }
 
 class CDPClient {
-  constructor(wsUrl) {
+  constructor(wsUrl, defaultTimeoutMs = 60000) {
     this.ws = new WebSocket(wsUrl);
     this.id = 0;
+    this.defaultTimeoutMs = defaultTimeoutMs;
+    this.closed = false;
     this.pending = new Map();
+    const failPending = err => {
+      this.closed = true;
+      for (const [id, entry] of this.pending.entries()) {
+        clearTimeout(entry.timer);
+        entry.rej(err);
+        this.pending.delete(id);
+      }
+    };
     this.ready = new Promise((res, rej) => {
-      this.ws.onopen = res;
-      this.ws.onerror = rej;
+      let settled = false;
+      this.ws.onopen = () => { settled = true; res(); };
+      this.ws.onerror = ev => {
+        const err = new Error(`CDP WebSocket error: ${ev?.message || 'connection error'}`);
+        if (!settled) { settled = true; rej(err); }
+        failPending(err);
+      };
+      this.ws.onclose = ev => {
+        const err = new Error(`CDP WebSocket closed unexpectedly (code=${ev?.code ?? 'unknown'})`);
+        if (!settled) { settled = true; rej(err); }
+        failPending(err);
+      };
     });
     this.ws.onmessage = ev => {
       const msg = JSON.parse(ev.data);
       if (msg.id && this.pending.has(msg.id)) {
-        const { res, rej } = this.pending.get(msg.id);
+        const { res, rej, timer } = this.pending.get(msg.id);
+        clearTimeout(timer);
         this.pending.delete(msg.id);
         if (msg.error) rej(new Error(msg.error.message));
         else res(msg.result);
       }
     };
   }
-  send(method, params = {}) {
+  send(method, params = {}, timeoutMs = this.defaultTimeoutMs) {
+    if (this.closed || this.ws.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error(`CDP socket not open when calling ${method}`));
+    }
     const id = ++this.id;
     return new Promise((res, rej) => {
-      this.pending.set(id, { res, rej });
-      this.ws.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          rej(new Error(`CDP timeout after ${timeoutMs}ms on ${method}`));
+        }
+      }, timeoutMs);
+      this.pending.set(id, { res, rej, timer });
+      try {
+        this.ws.send(JSON.stringify({ id, method, params }));
+      } catch (err) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        rej(err);
+      }
     });
   }
   close() {
+    this.closed = true;
     try { this.ws.close(); } catch {}
   }
 }
@@ -492,6 +529,10 @@ async function launchChrome(chromePath, port, userDir) {
     `--user-data-dir=${userDir}`,
     '--window-size=1920,1080',
     '--disable-gpu-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
     '--no-first-run',
     '--no-default-browser-check',
     '--hide-scrollbars',
@@ -557,6 +598,30 @@ async function initWorkerTab(wsUrl, inlinedHtmlPath, renderData) {
   return cdp;
 }
 
+function writeFfmpegFrame(ff, buf, label) {
+  return new Promise((resolve, reject) => {
+    if (ff.exitCode !== null || ff.killed) {
+      return reject(new Error(`ffmpeg ${label} already exited (code=${ff.exitCode})`));
+    }
+    const onDrain = () => { cleanup(); resolve(); };
+    const onErr = err => { cleanup(); reject(err); };
+    const onClose = code => { cleanup(); reject(new Error(`ffmpeg ${label} closed early (code=${code})`)); };
+    const cleanup = () => {
+      ff.stdin.off('drain', onDrain);
+      ff.stdin.off('error', onErr);
+      ff.off('close', onClose);
+    };
+    ff.stdin.once('error', onErr);
+    ff.once('close', onClose);
+    if (ff.stdin.write(buf)) {
+      cleanup();
+      resolve();
+    } else {
+      ff.stdin.once('drain', onDrain);
+    }
+  });
+}
+
 async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuality, logPrefix) {
   const t0 = Date.now();
   const rStart = seg.renderStartFrame ?? seg.startFrame;
@@ -597,9 +662,7 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
         throw new Error(`${seg.scene_id} f=${f}: ${ev.exceptionDetails.exception?.description || ev.exceptionDetails.text}`);
       }
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: jpegQuality });
-      if (!ff.stdin.write(Buffer.from(shot.data, 'base64'))) {
-        await new Promise(r => ff.stdin.once('drain', r));
-      }
+      await writeFfmpegFrame(ff, Buffer.from(shot.data, 'base64'), `segment ${seg.scene_id}`);
     }
     ff.stdin.end();
     await ffDone;
@@ -621,6 +684,7 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
     return { audit: auditObj, elapsedSec };
   } catch (err) {
     try { ff.stdin.end(); } catch {}
+    try { ff.kill('SIGKILL'); } catch {}
     try { if (fs.existsSync(tmpMp4)) fs.unlinkSync(tmpMp4); } catch {}
     try { if (fs.existsSync(tmpAudit)) fs.unlinkSync(tmpAudit); } catch {}
     throw err;
@@ -750,9 +814,7 @@ async function renderBridgeSegment(cdp, bridge, outMp4, outAuditJson, fps, jpegQ
         throw new Error(`bridge ${tag} f=${f}: ${ev.exceptionDetails.exception?.description || ev.exceptionDetails.text}`);
       }
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: jpegQuality });
-      if (!ff.stdin.write(Buffer.from(shot.data, 'base64'))) {
-        await new Promise(r => ff.stdin.once('drain', r));
-      }
+      await writeFfmpegFrame(ff, Buffer.from(shot.data, 'base64'), `bridge ${tag}`);
     }
     ff.stdin.end();
     await ffDone;
@@ -774,6 +836,7 @@ async function renderBridgeSegment(cdp, bridge, outMp4, outAuditJson, fps, jpegQ
     return { audit: auditObj, elapsedSec };
   } catch (err) {
     try { ff.stdin.end(); } catch {}
+    try { ff.kill('SIGKILL'); } catch {}
     try { if (fs.existsSync(tmpMp4)) fs.unlinkSync(tmpMp4); } catch {}
     try { if (fs.existsSync(tmpAudit)) fs.unlinkSync(tmpAudit); } catch {}
     throw err;
@@ -1093,7 +1156,17 @@ export async function renderDirectorIncremental(options) {
     if (targetWorkers > 1) {
       const createdIds = [];
       for (let w = 1; w < targetWorkers; w++) {
-        const res = await tab0.send('Target.createTarget', { url: 'about:blank' });
+        let res;
+        try {
+          res = await tab0.send('Target.createTarget', {
+            url: 'about:blank',
+            newWindow: true,
+            width: 1920,
+            height: 1080,
+          });
+        } catch {
+          res = await tab0.send('Target.createTarget', { url: 'about:blank' });
+        }
         createdIds.push(res.targetId);
       }
       const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
