@@ -1,6 +1,6 @@
-# 9.0.0 电影级导演引擎、强契约与交付硬门禁（唯一权威规范）
+# 9.4.0 元素驱动导演引擎、强契约与交付硬门禁（唯一权威规范）
 
-> **优先级声明**：本规范与 [9.0.0 杂志级信息层级、定制信息图与反套路视觉多样性规范](70-v9-editorial-info-design-and-diversity.md) 共同构成 `9.0.0` 视频制作、人物演出、信息层级、道具互动、运镜、避让、分场景增量并行渲染与验收的**最高权威规范**。当 `references/` 目录下的历史 6.x / 7.0.0 / 8.x 文档与 9.0.0 冲突时，**一律以 9.0.0 为准**。
+> **优先级声明**：本规范与 [9.4.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范](70-v9-editorial-info-design-and-diversity.md) 共同构成 `9.4.0` 视频制作、人物演出、信息层级、道具互动、定机位与分镜切换、避让、分场景增量并行渲染与验收的**最高权威规范**。当 `references/` 目录下的历史 6.x / 7.0.0 / 8.x / 9.3 文档与 9.4.0 冲突时，**一律以 9.4.0 为准**。
 
 ---
 
@@ -86,15 +86,26 @@
   // DS.phraseTime(beat, '关键词', st.sceneStart): 计算句内指定词真正说出口的 sceneT 时刻，绝不提前抢跑！
   const formulaAt = DS.phraseTime(steps[4].line, '体验等于实际感知', st.sceneStart);
   ```
-- **有目的运镜（到位即停稳 `hold` / `holdUntil`）与定机位总结板书（`steadyCamera`）**：
+- **全片锁定机位（`steadyCamera`）与干脆分镜切换（`evalShotCuts`），彻底禁止慢推与晃镜（9.4.0）**：
   ```js
-  // 知识/数据场景：推进到位后用 holdUntil 锁稳画面方便阅读，禁止无停稳地左右往返摇摆
-  const cam = DS.evalCamera([
-    { at: 0.0, x: -24, y: 0, zoom: 0.98 },
-    { at: 1.4, x: 0,   y: 0, zoom: 1.03, ease: 'easeOut', holdUntil: t5 },
-  ], st.sceneT, t);
-  // 一屏要点总结卡 / 讲义收尾页（layout_kind: 'summary_board'）：必须定机位零晃动
+  // 默认：所有信息/隐喻/总结/实景场景一律锁定机位（零慢推、零晃动）
   const cam = DS.steadyCamera();
+
+  // 实景人物拿道具/演示界面需要特写或近景时：用离散分镜切景（每镜内部绝对锁稳，瞬时切景）
+  const cam = DS.evalShotCuts([
+    { at: 0.0, id: 'wide',    x: 0, y: 0, zoom: 1.0 },
+    { at: t3,  id: 'prop_cu', focusX: staffBounds.frontHand.x, focusY: staffBounds.frontHand.y, zoom: 1.48 },
+    { at: t5,  id: 'medium',  x: 0, y: 0, zoom: 1.0 },
+  ], st.sceneT);
+
+  // 画面推进靠元素物理演变与跨场接力，绝不靠镜头慢推/左右晃动
+  const hero = DS.evalTransformChain([
+    { at: 0.0, x: 960, y: 460, w: 680, h: 220, scale: 1.12, holdUntil: t2 },
+    { at: t2 + 0.55, x: 160, y: 210, w: 420, h: 120, scale: 0.92, ease: 'easeInOutQuart' },
+  ], st.sceneT);
+  auditor.recordMotionElement('hero_card', hero, { scale: hero.scale });
+  auditor.recordMotionBeat('path_grow'); // 非卡片图形/曲线/道具演进时登记当前节拍活力
+  auditor.recordAnchor('smb_badge', hero, { side: 'out' }); // 跨场共享元素魔术移动锚点
   ```
 - **渲染遥测审计（生成 `render_audit.json`）**：
   ```js
@@ -140,9 +151,10 @@
 4. **信息生命周期分级与实景道具物理接地铁律（8.2.0 新增）**：
    - **禁止并列信息原地覆盖**：只有「对话气泡（`bubble`）」和「同一物理量状态演变（如温度升高、天平倾斜）」允许原地替换。凡是同场内的**并列诊断得分率（如状态 `<30%` 与建联 `<10%`）或连续案例失误链**，必须使用 `VM.drawKpiRail` / `VM.drawCumulativeStack` 累进排开（旧条目温和退阶但完整可读），并通过 `auditor.recordMetricSlot()` / `recordText(..., 'kpi' | 'evidence')` 接受门禁 A `info_overwrite_violations` 校验。
    - **实景门店禁止无互动悬空道具**：`cinematic_store` 实景门店背景的展示桌本身已摆放接地真机，**平时对话/迎宾/口播阶段严禁在画面正中额外漂浮一台带轨道圈的 `draw3DPhoneProp`**。凡剧情需要手机/名片互动（现查资料、演示功能、递机试拍、递企微码），必须采用**三层接地法**：① `CourseActorsCute` 的 `heldProp` 直接握在手心；② `VM.drawHandoverProp(fromHand, toHand, p)` 沿弧线真实递交；③ `VM.drawScreenInset(anchorPt, boxRect, opts)` 拉出引导线展示真实功能界面并在讲完后收回。全息悬浮 3D 手机仅限封面及抽象隐喻舞台，门禁 A 通过 `floating_prop_violations` 硬拦截实景悬空道具。
-5. **有目的电影运镜（防死镜，更防无意义晕船晃动）**：
-   - `cinematic_store` / `kinetic_metaphor` / `data_sculpture`（≥ 2 秒）须具备有明确叙事目的的推拉摇移（`zoom_span ≥ 0.035` 或 `pan_span_px ≥ 26`）；
-   - **阅读停稳红线**：知识与数据类场景（`kinetic_metaphor` / `data_sculpture`）到达落点后必须使用 `hold` / `holdUntil` 停稳便于学员阅读，**严禁全程无停顿漂移且反复左右/上下折返摇摆**（门禁 A 自动拦截 `camera_sway_violations`）；`shakeAmp` 仅允许在实景强戏剧冲击的短瞬间使用，禁止用于知识文字页。
+5. **全片锁定机位 + 分镜切景 + 元素持续演进红线（9.4.0 替代旧“强制运镜”）**：
+   - **彻底废除“动态场景必须有运镜”要求**：`cinematic_store` / `kinetic_metaphor` / `data_sculpture` / `summary_board` / `card_box` 全片默认锁定机位（`DS.steadyCamera()`）；**严禁任何缓慢推进（Ken Burns）、平移漂移或左右摇晃运镜**（门禁 A 通过 `gratuitous_camera_motion_violations` 与 `camera_sway_violations` 硬拦截，凡连续漂移 `>= 4` 帧且 `zoom_span > 0.008` 或 `pan_span_px > 6` 直接不通过）；
+   - **允许干脆的分镜切换（`DS.evalShotCuts`）**：实景门店或细节说明需要切近景/特写（例如人物拿起手机、递交企微码、聚焦界面按钮）时，用离散分镜切景（每镜内部绝对锁稳、切点单帧瞬切，零连续漂移）；
+   - **元素生命力硬底线（`scene_liveness_violations`）**：画面推进由元素位移、形变、路径生长、FLIP 重排、人物接地动作或分镜切景完成，要求 ≥ 3 个节拍的动态场景中至少 **50% 以上的节拍**存在真实元素演进，杜绝“开头 0.5 秒滑入、后面全程静止”或“靠运镜掩盖静态网格”。
 6. **口播发音分离、构图安全距与局部热替换一致性**：
    - **发音与字幕分离（`tts_text` + 默认口语规整）**：`tts_sync.py` 默认将口播中的 `WOW` 规整为“哇哦”、将章节前导零 `第 01 节`–`第 09 节` 规整为“第一节”–“第九节”（不读“零一/零二”），同时保持字幕与画面原样；其他英文缩写、专有名词或多音字可直接为该 Beat 指定 `tts_text` 覆写发音（改动自动触发增量重配与缓存刷新）。
    - **同场景子幕非重叠交接与左边缘气泡安全距**：同一 `scene_id` 内从上一子幕切入下一子幕时，上一子幕的浮标/清单必须在下一子幕人物入场前完全淡出；靠近左侧站位的人物调用 `drawSmartSpeakerBubble` 时显式设置 `safeBounds.minX ≥ 100`（并计入 `zoom > 1` 放大裁边），确保气泡不贴边截断。
@@ -173,13 +185,13 @@ python3 SKILL_DIR/scripts/verify_delivery.py <final.mp4> \
 - **任意 1 处并列指标或事件卡片在同一坐标原地覆盖前一条（`info_overwrite_violations > 0`）**
 - **任意 1 处 `cinematic_store` 实景门店出现无接地、无手部绑定、无互动的悬空道具（`floating_prop_violations > 0`）**
 - **任意 1 处 `kinetic_metaphor` / `data_sculpture` 场景内用巨幅卡片每 2–4 秒连续整屏翻页冒充动效（`rapid_card_flip_violations > 0`）**
-- **任意 1 个总结板书/卡片页存在缩放平移晃动，或知识场景镜头全程漂移反复摇摆（`camera_sway_violations > 0`）**
+- **任意 1 个场景存在禁止的缓慢推进/平移漂移/左右摇晃运镜（`gratuitous_camera_motion_violations > 0` 或 `camera_sway_violations > 0`）**
+- **任意 1 个动态场景缺乏持续元素演进或仅开头短暂入场后半段静止（`scene_liveness_violations > 0` 或 `static_ppt_grid_violations > 0`，运镜不再豁免）**
 - **任意 1 处同屏双载体复述同一组数据（`redundant_data_violations > 0`）、同屏叠双 L1 标题（`double_headline_violations > 0`）、同集内置图表/骨架连用超限与相邻模板克隆（`visual_pattern_violations > 0`）**
 - **任意 1 处中文界面无意义装饰性英文（`decorative_english_violations > 0`）、1080p 过小字号（`small_font_violations > 0`）或实景门店半透明叠卡透底（`translucent_overlay_violations > 0`）**
-- 可选 `--visual-blueprint <visual-blueprint.json>` 蓝图未通过视觉多样性、骨架节奏、纯中文洁净与反冗余硬检
-- 靠微抖镜头欺骗静态帧检测（16×16 宏块结构差拦截，同时对定机位逐项揭示的 `summary_board` 精确放行局部变化）
+- 可选 `--visual-blueprint <visual-blueprint.json>` 蓝图未通过 9.4.0 定机位/分镜策略、跨场连续衔接、视觉多样性、骨架节奏、纯中文洁净与反冗余硬检
+- 靠微抖镜头欺骗静态帧检测（16×16 宏块结构差拦截，同时对全片定机位下的真实局部/元素演进精确放行）
 - PPT 框体占比 > 25% 或连续 > 2 个 Beat，或 `summary_board` 占比 > 22%
-- 动态场景缺少真实运镜
 - 完整正片未接入分段章节进度条（退化为单根总进度条或未随时间轴切换分段）
 - SRT 字幕与渲染 `timeline.json` 尾部漂移 > 0.8s
 - 音画解码错误、48kHz AAC 异常、封面停超过第 0 帧、单行无标点字幕错误、尾音截断风险

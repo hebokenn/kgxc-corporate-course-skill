@@ -4,6 +4,21 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 全片锁定机位与分镜切景、元素持续演进与跨场连续动画：核心 9.4.0 · 2026-12-03
+
+- **废除强制运镜、拦截慢推/晃镜并支持离散分镜切景（`director_stage.js` / `verify_delivery.py`）**：
+  - 根因：旧版 `verify_delivery.py` 对 `cinematic_store` / `kinetic_metaphor` / `data_sculpture` 强制要求 `zoom_span >= 0.035` 或 `pan >= 26px`，且 `evaluateStaticPptGridViolations` 留有 `&& !camActive` 豁免口子，导致模型倾向用“每句左右晃动”或“整场线性慢推”应付检查，掩盖静态画面并引发观感割裂。
+  - 升级：`DirectorStage`（`VERSION = '9.4.0'`）默认全片（含实景门店）锁定机位（`DS.steadyCamera()`），新增离散分镜切景函数 `DS.evalShotCuts(shots, sceneT)`（支持按 `focusX/focusY/zoom` 从全景瞬时切换至人物手持道具特写或近景，每镜内部绝对锁稳、零连续漂移）；收紧帧间微漂检测阈值（`dx/dy > 0.05px` 或 `dz > 0.00005`）并区分“单帧分镜切景（`shot_cut_count`）”与“连续漂移/慢推（`continuous_drift_frames >= 4`）”，在 `createFrameAuditor`、`mergeFrameAudits` 与 `verify_delivery.py` 中新增 `gratuitous_camera_motion_violations` 强拦截，同时收紧 `camera_sway_violations` 对连续折返摇摆的判定并移除旧版 `dead_cams` 强制运镜报错。
+- **堵死静态网格镜头豁免并升级元素生命力门禁（`director_stage.js` / `visual_metaphors.js` / `verify_delivery.py`）**：
+  - 移除 `evaluateStaticPptGridViolations` 中 `camActive` 豁免，运镜不再能替代元素动效；新增 `auditor.recordMotionBeat()`、`auditor.recordAnchor()` 与 `evaluateSceneLivenessViolations`（`scene_liveness_violations`），在 ≥ 3 节拍动态场景中校验 ≥ 50% 节拍存在真实元素位移/形变/生长、角色接地动作或分镜切景，拦截“开头 0.5 秒滑入后半段全程静止”的偷懒写法；同步将全片定机位场景纳入 `check_beat_visual_pacing` 的定机位局部变化放行口径。
+  - 新增纯运动物理与连续形态原语：`DS.evalTransformChain`（任意元素多阶段位移/缩放/变形状态机）、`DS.evalSceneExit`（场末收束退场包络）、`DS.evalSharedAnchor`（跨场共享元素魔术移动插值）、`VM.drawMorphShape` 与 `VM.drawContinuousConnector`。
+- **跨场连续动画衔接与 `9.4.0` 蓝图前置硬校验（`check_visual_blueprint.py` / `visual_metaphors.js` / `render_director_incremental.mjs`）**：
+  - 新增 `shared_anchor`（16 帧魔术移动）、`shared_canvas_morph`（14 帧静置底幕收束展开）、`actor_carry`（10 帧角色连续带入）与 `shot_cut`（0 帧干脆切景）四类连续衔接模式；`inferSceneTransition` 将同域信息场默认从整页 `slide` 切换为 `shared_canvas_morph`，`render_director_incremental.mjs` 桥接器新增 `window.renderHandoffBridge` 元素级魔术移动钩子并保持独立片段增量缓存。
+  - `check_visual_blueprint.py` 在 `9.4.0` 蓝图中新增必填校验：`camera_policy`（仅允许 `locked` / `shot_cuts`，禁用 `camera_tour`）、`continuity_link`（非大章节切换连续承接占比 ≥ 75%，`shared_anchor` 须写明具体承接元素）、整页翻页式转场（`slide` / `paper_slide` / `card_flip` / `wipe`）占比 ≤ 25% 且禁连续 3 场，并在 `motion_beat_plan` 中拦截“缓慢推进 / 左右晃动 / 镜头漂移 / Ken Burns”等惰性运镜写法。
+- **验证范围**：
+  - 新增 `test_v8_tools.py::test_v940_locked_camera_shot_cuts_element_liveness_and_continuity` 覆盖锁定机位、离散分镜切景、线性慢推与左右摇晃拦截、静态卡片大运镜拦截、后半段静止活力拦截、连续桥接规划及 `9.4.0` 蓝图正反例，并同步更新无头 Chrome 端到端增量渲染回归（使用 `steadyCamera` + `evalShotCuts`），15/15 项单元测试全部通过。
+  - 同步通过 `scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`tests/test_streamlined_v700.py` 与 `scripts/build_release.py` 构建和 `SHA256SUMS` 校验。
+
 ## 默认语义转场、场景防快闪驻留、素材防复贴与缺字白洞拦截：核心 9.3.1 · 2026-12-03
 
 - **跨场景低认知负荷语义转场默认启用与桥接审计防呆（`render_director_incremental.mjs` / `director_stage.js` / `check_visual_blueprint.py`）**：

@@ -1,19 +1,18 @@
 /**
- * DirectorStage v9.0.0 — Shared Cinematic Director Engine for Pilots & Full Episodes.
+ * DirectorStage v9.4.0 — Element-Driven Motion & Continuous Stage Director Engine.
  *
- * Solves structural failure modes:
- * 1. Dual-Layer Timeline (Scene vs Beat): continuous `sceneT` never resets across sub-beats,
- *    eliminating animation replay/reset loops when a sentence spans multiple beats.
- * 2. Multi-Keyframe Cinematic Camera: real push/pull/pan/shake choreography across a scene
- *    instead of static slides or fake ±12px camera wiggle.
- * 3. Runtime Grounding & Collision Telemetry: records every actor & text/bubble/danmaku rect
- *    per frame so verify_delivery.py --render-audit blocks floating walk, text-over-actor overlap,
- *    PPT box overload (>25%), and dead cameras before delivery.
- * 4. Integer-Frame Scene Partitioning & Audit Merging (v8.3.0): enables per-scene incremental
- *    re-rendering and multi-tab parallel rendering with 100% Gate A telemetry parity.
- * 5. Anti-Redundancy & Visual Diversity Telemetry (v9.0.0): blocks duplicate same-screen data
- *    carriers (chart + repeating KPI rail), double L1 headlines, and repetitive built-in chart
- *    recycling across an episode.
+ * Core principles:
+ * 1. Dual-Layer Timeline (Scene vs Beat): continuous `sceneT` never resets across sub-beats.
+ * 2. Locked Framing + Discrete Shot Cuts (v9.4.0): bans slow push-in, lateral pan drift, and
+ *    aimless camera swaying; visual momentum comes from element motion, morphing, reflow, and
+ *    crisp discrete shot framing cuts (`evalShotCuts` — wide / medium / prop close-up).
+ * 3. Cross-Scene Visual Continuity (v9.4.0): Magic Move shared-anchor handoff (`evalSharedAnchor`),
+ *    steady-canvas morph bridges (`shared_canvas_morph`), and multi-phase element chains
+ *    (`evalTransformChain`, `evalSceneExit`) eliminate PPT slide fragmentation.
+ * 4. Runtime Grounding, Liveness & Collision Telemetry: blocks floating walk, text-actor overlap,
+ *    gratuitous camera drift/push/sway, dead/static element scenes, and template recycling.
+ * 5. Integer-Frame Scene Partitioning & Audit Merging: incremental & parallel rendering with 100%
+ *    Gate A telemetry parity.
  */
 (function (global) {
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -171,10 +170,157 @@
   }
 
   /**
-   * Explicit rock-steady camera for summary_board / reading boards (zero sway, zero drift).
+   * Explicit rock-steady camera (zero push-in, zero pan drift, zero sway) — v9.4.0 default for all scenes.
    */
   function steadyCamera() {
     return { x: 0, y: 0, zoom: 1, rot: 0, steady: true };
+  }
+
+  /**
+   * v9.4.0: Discrete locked-camera shot framing switcher (Wide -> Close-up on prop -> Medium).
+   * Zero smooth push-in or lateral drift: every shot is rock-steady and switches instantaneously at `at`.
+   * Shot shape: { at: seconds, id?, label?, x?, y?, zoom?, focusX?, focusY?, screenX?, screenY? }
+   */
+  function evalShotCuts(shots = [], sceneT = 0) {
+    if (!Array.isArray(shots) || shots.length === 0) {
+      return steadyCamera();
+    }
+    const sorted = shots
+      .map((s, i) => ({ ...s, _idx: i, at: Number(s && s.at != null ? s.at : 0) }))
+      .sort((a, b) => (a.at - b.at) || (a._idx - b._idx));
+    let active = sorted[0];
+    for (let i = 0; i < sorted.length; i++) {
+      if (sceneT >= sorted[i].at) active = sorted[i];
+      else break;
+    }
+    const zoom = Number(active.zoom ?? 1);
+    let x = active.x != null ? Number(active.x) : null;
+    let y = active.y != null ? Number(active.y) : null;
+    if (x == null && y == null && (active.focusX != null || active.focusY != null)) {
+      const fx = active.focusX != null ? Number(active.focusX) : 960;
+      const fy = active.focusY != null ? Number(active.focusY) : 540;
+      const sx = active.screenX != null ? Number(active.screenX) : 960;
+      const sy = active.screenY != null ? Number(active.screenY) : 540;
+      const weight = active.weight != null ? Number(active.weight) : 1.0;
+      const rawX = (fx - 960) - (sx - 960) / Math.max(0.5, zoom);
+      const rawY = (fy - 540) - (sy - 540) / Math.max(0.5, zoom);
+      x = Number(clamp(rawX * weight, -480, 480).toFixed(1));
+      y = Number(clamp(rawY * weight, -270, 270).toFixed(1));
+    }
+    return {
+      x: x || 0,
+      y: y || 0,
+      zoom,
+      rot: 0,
+      steady: true,
+      shotCut: true,
+      shotId: String(active.id || active.label || `shot_${active._idx + 1}`),
+    };
+  }
+
+  /**
+   * v9.4.0: Multi-phase continuous transform chain for any animated element (zero camera needed).
+   * Stop shape: { at, x, y, w?, h?, scale?, rot?, alpha?, ease?, hold?, holdUntil? }
+   */
+  function evalTransformChain(stops = [], sceneT = 0) {
+    if (!Array.isArray(stops) || stops.length === 0) {
+      return { x: 0, y: 0, w: 0, h: 0, scale: 1, rot: 0, alpha: 1, phaseIdx: 0 };
+    }
+    const rawSorted = stops.slice().sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
+    const sorted = [];
+    for (let i = 0; i < rawSorted.length; i++) {
+      const k = rawSorted[i];
+      const at = Number(k.at || 0);
+      sorted.push({ ...k, at, _phaseIdx: i });
+      let holdEnd = null;
+      if (k.holdUntil != null && Number(k.holdUntil) > at + 0.001) holdEnd = Number(k.holdUntil);
+      else if (k.hold != null && Number(k.hold) > 0.001) holdEnd = at + Number(k.hold);
+      if (holdEnd != null) {
+        const nextAt = i + 1 < rawSorted.length ? Number(rawSorted[i + 1].at || 0) : Infinity;
+        const clampedEnd = Math.min(holdEnd, nextAt - 0.001);
+        if (clampedEnd > at + 0.001) {
+          sorted.push({ ...k, at: clampedEnd, ease: 'linear', _phaseIdx: i });
+        }
+      }
+    }
+    const pack = (k) => ({
+      x: Number(k.x ?? 0),
+      y: Number(k.y ?? 0),
+      w: Number(k.w ?? 0),
+      h: Number(k.h ?? 0),
+      scale: Number(k.scale ?? 1),
+      rot: Number(k.rot ?? 0),
+      alpha: Number(k.alpha ?? 1),
+      phaseIdx: k._phaseIdx || 0,
+    });
+    if (sceneT <= sorted[0].at) return pack(sorted[0]);
+    const last = sorted[sorted.length - 1];
+    if (sceneT >= last.at) return pack(last);
+    let a = sorted[0], b = sorted[1];
+    for (let i = 0; i < sorted.length - 1; i++) {
+      if (sceneT >= sorted[i].at && sceneT <= sorted[i + 1].at) {
+        a = sorted[i];
+        b = sorted[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.001, b.at - a.at);
+    const easeFn = EASERS[b.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart;
+    const u = easeFn((sceneT - a.at) / span);
+    return {
+      x: lerp(Number(a.x ?? 0), Number(b.x ?? 0), u),
+      y: lerp(Number(a.y ?? 0), Number(b.y ?? 0), u),
+      w: lerp(Number(a.w ?? 0), Number(b.w ?? 0), u),
+      h: lerp(Number(a.h ?? 0), Number(b.h ?? 0), u),
+      scale: lerp(Number(a.scale ?? 1), Number(b.scale ?? 1), u),
+      rot: lerp(Number(a.rot ?? 0), Number(b.rot ?? 0), u),
+      alpha: lerp(Number(a.alpha ?? 1), Number(b.alpha ?? 1), u),
+      phaseIdx: u >= 0.5 ? (b._phaseIdx || 0) : (a._phaseIdx || 0),
+    };
+  }
+
+  /**
+   * v9.4.0: Unified scene-end exit envelope so non-carried elements retract cleanly before handoff.
+   */
+  function evalSceneExit(sceneT = 0, sceneDur = 10, opts = {}) {
+    const exitDur = Math.max(0.12, Number(opts.exitDur ?? 0.42));
+    const shiftPx = Number(opts.shiftPx ?? 28);
+    const startAt = Math.max(0, Number(sceneDur || 0) - exitDur);
+    if (sceneT <= startAt) {
+      return { exiting: false, exitP: 0, alpha: 1, shiftY: 0, scale: 1 };
+    }
+    const raw = clamp((sceneT - startAt) / exitDur);
+    const p = (EASERS[opts.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart)(raw);
+    return {
+      exiting: true,
+      exitP: p,
+      alpha: clamp(1 - p),
+      shiftY: -p * shiftPx,
+      scale: lerp(1, Number(opts.endScale ?? 0.96), p),
+    };
+  }
+
+  /**
+   * v9.4.0: Magic Move interpolation for a shared visual anchor carried across two scenes.
+   */
+  function evalSharedAnchor(anchorA, anchorB, p = 0, opts = {}) {
+    if (!anchorA && !anchorB) return null;
+    if (!anchorB) return { ...anchorA, p: 0 };
+    if (!anchorA) return { ...anchorB, p: 1 };
+    const easeFn = EASERS[opts.ease || 'easeInOutQuart'] || EASERS.easeInOutQuart;
+    const u = easeFn(clamp(Number(p) || 0));
+    const x = lerp(Number(anchorA.x ?? 0), Number(anchorB.x ?? 0), u);
+    const y = lerp(Number(anchorA.y ?? 0), Number(anchorB.y ?? 0), u);
+    const w = lerp(Number(anchorA.w ?? 0), Number(anchorB.w ?? 0), u);
+    const h = lerp(Number(anchorA.h ?? 0), Number(anchorB.h ?? 0), u);
+    return {
+      x, y, w, h,
+      cx: x + w / 2,
+      cy: y + h / 2,
+      scale: lerp(Number(anchorA.scale ?? 1), Number(anchorB.scale ?? 1), u),
+      rot: lerp(Number(anchorA.rot ?? 0), Number(anchorB.rot ?? 0), u),
+      p: u,
+    };
   }
 
   /**
@@ -542,8 +688,8 @@
   }
 
   /**
-   * v9.1.0: Block static PPT grid builds where >= 3 tracked content cards never move, resize, or
-   * scale across a multi-second info scene and camera only does token micro-drift.
+   * v9.4.0: Block static PPT grid builds where >= 3 tracked content cards never move, resize, or
+   * scale across a multi-second info scene. Camera motion NEVER excuses static elements.
    */
   function evaluateStaticPptGridViolations(motionSummary = [], cameraSummary = []) {
     const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
@@ -555,8 +701,7 @@
       if (Number(ms.tracked_elements || 0) < 3) continue;
       const cam = camByScene.get(ms.scene_id);
       if (cam && Number(cam.frames || 0) < 72) continue;
-      const camActive = cam && (Number(cam.zoom_span || 0) >= 0.08 || Number(cam.pan_span_px || 0) >= 48);
-      if (!ms.has_spatial_motion && !camActive) {
+      if (!ms.has_spatial_motion) {
         violations.push({
           scene_id: ms.scene_id,
           layout_kind: ms.layout_kind,
@@ -565,7 +710,55 @@
           max_shift_px: ms.max_shift_px,
           max_size_change_px: ms.max_size_change_px,
           max_scale_span: ms.max_scale_span,
-          reason: `信息场景 ${ms.scene_id} 的 ${ms.tracked_elements} 个内容卡片全程原地静态淡入（最大位移 ${ms.max_shift_px}px / 形变 ${ms.max_size_change_px}px / 缩放 ${ms.max_scale_span}），请改用 DS.evalReflowCards / DS.evalStageSplit / DS.buildFocusCamera 做空间编舞`,
+          reason: `信息场景 ${ms.scene_id} 的 ${ms.tracked_elements} 个内容卡片全程原地静态淡入（最大位移 ${ms.max_shift_px}px / 形变 ${ms.max_size_change_px}px / 缩放 ${ms.max_scale_span}），禁止靠慢推运镜冒充动画，请改用 DS.evalTransformChain / DS.evalReflowCards / DS.evalStageSplit 做元素空间编舞`,
+        });
+      }
+    }
+    return violations;
+  }
+
+  /**
+   * v9.4.0: Verify sustained element-level liveness across dynamic scenes (replaces dead_cams).
+   * Catches scenes with zero element motion or "only moves on beat 1, frozen for the rest".
+   */
+  function evaluateSceneLivenessViolations(livenessSummary = [], motionSummary = [], cameraSummary = []) {
+    const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
+    const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const violations = [];
+    for (const lv of (livenessSummary || [])) {
+      if (!lv || !lv.scene_id) continue;
+      const lk = lv.layout_kind || 'kinetic_metaphor';
+      if (lk !== 'kinetic_metaphor' && lk !== 'data_sculpture' && lk !== 'cinematic_store') continue;
+      const cam = camByScene.get(lv.scene_id);
+      const frames = Number(lv.frames || (cam && cam.frames) || 0);
+      if (frames < 72) continue;
+      const totalBeats = Number(lv.total_beats || 0);
+      const activeBeats = Number(lv.active_beat_count || 0);
+      const actorMotionFrames = Number(lv.actor_motion_frames || 0);
+      const explicitMotionBeats = Number(lv.explicit_motion_beats || 0);
+      const ms = motionByScene.get(lv.scene_id);
+      const tracked = Number(ms ? ms.tracked_elements : 0);
+      const hasSpatial = Boolean(ms && ms.has_spatial_motion);
+      const shotCuts = Number((cam && cam.shot_cut_count) || 0);
+      const hasAnyTelemetry = tracked > 0 || explicitMotionBeats > 0 || actorMotionFrames > 0 || activeBeats > 0 || shotCuts > 0;
+
+      if (tracked > 0 && !hasSpatial && actorMotionFrames === 0 && explicitMotionBeats === 0 && shotCuts === 0) {
+        violations.push({
+          scene_id: lv.scene_id,
+          layout_kind: lk,
+          total_beats: totalBeats,
+          active_beat_count: activeBeats,
+          tracked_elements: tracked,
+          reason: `动态场景 ${lv.scene_id} 的 ${tracked} 个元素全程无实质位移/形变/缩放，请用元素动画推进画面`,
+        });
+      } else if (totalBeats >= 3 && hasAnyTelemetry && activeBeats < Math.ceil(totalBeats * 0.5) && actorMotionFrames < 12 && shotCuts === 0) {
+        violations.push({
+          scene_id: lv.scene_id,
+          layout_kind: lk,
+          total_beats: totalBeats,
+          active_beat_count: activeBeats,
+          active_ratio: Number((activeBeats / totalBeats).toFixed(2)),
+          reason: `动态场景 ${lv.scene_id} 仅 ${activeBeats}/${totalBeats} 个节拍存在元素演进（< 50%），存在“开头动一下后半段静止”问题，请为后续节拍安排元素重排/变形/生长或分镜切景`,
         });
       }
     }
@@ -614,6 +807,9 @@
     const mediaAssetsByScene = new Map();
     const motionElementsByScene = new Map();
     const choreographyByScene = new Map();
+    const sceneLivenessByScene = new Map();
+    const seenRevealVisibleByScene = new Map();
+    const anchorsByScene = new Map();
     const beatLayouts = new Map();
     const beatOrder = [];
     const sceneCameras = new Map();
@@ -621,6 +817,23 @@
     let totalFrames = 0;
     let progressBarInfo = null;
     const visitedNavSegments = new Set();
+
+    function ensureLiveness(sceneId, layoutKind) {
+      let lv = sceneLivenessByScene.get(sceneId);
+      if (!lv) {
+        lv = {
+          scene_id: sceneId,
+          layout_kind: layoutKind || 'kinetic_metaphor',
+          frames: 0,
+          beats: new Set(),
+          activeBeats: new Set(),
+          actorMotionFrames: 0,
+          explicitMotionBeats: 0,
+        };
+        sceneLivenessByScene.set(sceneId, lv);
+      }
+      return lv;
+    }
 
     function flushFrame() {
       if (!cur) return;
@@ -761,6 +974,10 @@
         beatOrder.push({ beat_id: beatId, scene_id: sceneId, layout_kind: lk });
       }
 
+      const lv = ensureLiveness(sceneId, lk);
+      lv.frames++;
+      lv.beats.add(beatId);
+
       if (cam) {
         const cx = cam.x || 0;
         const cy = cam.y || 0;
@@ -773,6 +990,10 @@
           minZoom: cz, maxZoom: cz,
           frames: 0,
           movingFrames: 0,
+          curConsecMove: 0,
+          maxConsecMove: 0,
+          continuousDriftFrames: 0,
+          shotCutCount: 0,
           prevX: cx, prevY: cy, prevZ: cz,
           anchorX: cx, dirX: 0, xReversals: 0,
           anchorY: cy, dirY: 0, yReversals: 0,
@@ -787,8 +1008,16 @@
           const dx = cx - sc.prevX;
           const dy = cy - sc.prevY;
           const dz = cz - sc.prevZ;
-          if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25 || Math.abs(dz) > 0.0004) {
+          // v9.4.0: Sensitive step threshold catches slow Ken Burns push-ins (e.g. 0.045 over 15s = 0.000125/frame)
+          const isStep = Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05 || Math.abs(dz) > 0.00005;
+          if (isStep) {
             sc.movingFrames++;
+            sc.curConsecMove++;
+            if (sc.curConsecMove > sc.maxConsecMove) sc.maxConsecMove = sc.curConsecMove;
+          } else if (sc.curConsecMove > 0) {
+            if (sc.curConsecMove === 1) sc.shotCutCount++;
+            else if (sc.curConsecMove >= 3) sc.continuousDriftFrames += sc.curConsecMove;
+            sc.curConsecMove = 0;
           }
           // Count meaningful direction reversals (>= 8px travel before reversing) to catch aimless swaying
           if (sc.dirX === 0) {
@@ -831,14 +1060,20 @@
 
     function recordActor(id, bounds, walkState = null) {
       if (!cur || !bounds) return;
+      const groundedWalk = Boolean(walkState && (walkState.walking || walkState.walkWeight > 0));
       cur.actors.push({
         id: String(id),
         x: bounds.rootX,
         footY: bounds.footY,
         headRect: bounds.headRect,
         bodyRect: bounds.bodyRect,
-        groundedWalk: Boolean(walkState && (walkState.walking || walkState.walkWeight > 0)),
+        groundedWalk,
       });
+      if (groundedWalk) {
+        const lv = ensureLiveness(cur.sceneId, cur.layoutKind);
+        lv.actorMotionFrames++;
+        lv.activeBeats.add(cur.beatId);
+      }
     }
 
     function recordText(id, rect, kind = 'label', meta = null) {
@@ -1047,6 +1282,13 @@
      */
     function recordReveal(id, targetAbsTime, isVisible = true) {
       if (!cur || !isVisible || targetAbsTime == null) return;
+      let seen = seenRevealVisibleByScene.get(cur.sceneId);
+      if (!seen) { seen = new Set(); seenRevealVisibleByScene.set(cur.sceneId, seen); }
+      const rk = String(id);
+      if (!seen.has(rk)) {
+        seen.add(rk);
+        ensureLiveness(cur.sceneId, cur.layoutKind).activeBeats.add(cur.beatId);
+      }
       const target = Number(targetAbsTime);
       if (Number.isFinite(target) && cur.t < target - revealLeadToleranceSec) {
         const key = `${cur.sceneId}|reveal|${id}`;
@@ -1163,6 +1405,7 @@
         sMap = { layout_kind: cur.layoutKind, elements: new Map() };
         motionElementsByScene.set(sid, sMap);
       }
+      const lv = ensureLiveness(sid, cur.layoutKind);
       const prev = sMap.elements.get(eid);
       if (!prev) {
         sMap.elements.set(eid, {
@@ -1172,9 +1415,17 @@
           min_w: w, max_w: w,
           min_h: h, max_h: h,
           min_scale: scale, max_scale: scale,
+          last_x: x, last_y: y, last_w: w, last_h: h, last_scale: scale,
           frames: 1,
         });
+        if (lv.beats.size > 1) lv.activeBeats.add(cur.beatId);
       } else {
+        const stepShift = Math.hypot(x - prev.last_x, y - prev.last_y);
+        const stepSize = Math.max(Math.abs(w - prev.last_w), Math.abs(h - prev.last_h));
+        const stepScale = Math.abs(scale - prev.last_scale);
+        if (stepShift >= 1.5 || stepSize >= 1.5 || stepScale >= 0.003) {
+          lv.activeBeats.add(cur.beatId);
+        }
         prev.min_x = Math.min(prev.min_x, x);
         prev.max_x = Math.max(prev.max_x, x);
         prev.min_y = Math.min(prev.min_y, y);
@@ -1185,8 +1436,41 @@
         prev.max_h = Math.max(prev.max_h, h);
         prev.min_scale = Math.min(prev.min_scale, scale);
         prev.max_scale = Math.max(prev.max_scale, scale);
+        prev.last_x = x; prev.last_y = y; prev.last_w = w; prev.last_h = h; prev.last_scale = scale;
         prev.frames++;
       }
+    }
+
+    /**
+     * v9.4.0: Record custom non-box element motion (path growth, morphing, prop action, chart evolution)
+     * so scene_motion_liveness recognizes real content animation on locked-camera scenes.
+     */
+    function recordMotionBeat(kind = 'element_motion', magnitude = 1) {
+      if (!cur) return;
+      const lv = ensureLiveness(cur.sceneId, cur.layoutKind);
+      if (!lv.activeBeats.has(cur.beatId)) {
+        lv.activeBeats.add(cur.beatId);
+        lv.explicitMotionBeats++;
+      }
+    }
+
+    /**
+     * v9.4.0: Record a named cross-scene visual anchor (Magic Move handoff token) for continuity telemetry.
+     */
+    function recordAnchor(token, rect, opts = {}) {
+      if (!cur || !token || !rect) return;
+      const sid = cur.sceneId;
+      let aMap = anchorsByScene.get(sid);
+      if (!aMap) { aMap = new Map(); anchorsByScene.set(sid, aMap); }
+      aMap.set(String(token), {
+        token: String(token),
+        x: Number(rect.x || 0),
+        y: Number(rect.y || 0),
+        w: Number(rect.w || 0),
+        h: Number(rect.h || 0),
+        scale: Number(opts.scale ?? 1),
+        side: String(opts.side || 'both'),
+      });
     }
 
     /**
@@ -1237,7 +1521,14 @@
       const cardBoxRatio = Number(((layoutCounts.card_box || 0) / totalBeats).toFixed(3));
       const summaryBoardRatio = Number(((layoutCounts.summary_board || 0) / totalBeats).toFixed(3));
       const cameraSwayViolations = [];
+      const gratuitousCameraViolations = [];
       const cameraSummary = Array.from(sceneCameras.values()).map(sc => {
+        // Flush any trailing consecutive move run
+        let driftFrames = sc.continuousDriftFrames || 0;
+        let shotCuts = sc.shotCutCount || 0;
+        if (sc.curConsecMove === 1) shotCuts++;
+        else if (sc.curConsecMove >= 3) driftFrames += sc.curConsecMove;
+
         const panSpan = Number(Math.hypot(sc.maxX - sc.minX, sc.maxY - sc.minY).toFixed(1));
         const zoomSpan = Number((sc.maxZoom - sc.minZoom).toFixed(4));
         const movingRatio = Number((sc.movingFrames / Math.max(1, sc.frames - 1)).toFixed(3));
@@ -1253,10 +1544,9 @@
             });
           }
         } else if (
-          (sc.layout_kind === 'kinetic_metaphor' || sc.layout_kind === 'data_sculpture')
-          && sc.frames >= 144
-          && movingRatio > 0.85
-          && reversals >= 2
+          (sc.layout_kind === 'kinetic_metaphor' || sc.layout_kind === 'data_sculpture' || sc.layout_kind === 'cinematic_store')
+          && driftFrames >= 6
+          && reversals >= 1
         ) {
           cameraSwayViolations.push({
             scene_id: sc.scene_id,
@@ -1265,7 +1555,21 @@
             direction_reversals: reversals,
             pan_span_px: panSpan,
             zoom_span: zoomSpan,
-            reason: '知识场景镜头全程漂移且反复折返摇摆，请为关键帧添加 hold/holdUntil 停稳区间',
+            reason: '场景镜头存在连续漂移与往返摇晃，禁止左右晃动运镜；请使用定机位（DS.steadyCamera）或分镜切景（DS.evalShotCuts）',
+          });
+        }
+        // v9.4.0: Ban slow push-in, lateral pan drift, and continuous camera glides on ALL scenes.
+        // Discrete locked shot cuts (`DS.evalShotCuts`: driftFrames === 0, shotCuts >= 1) pass cleanly.
+        if (driftFrames >= 4 && (zoomSpan > 0.008 || panSpan > 6)) {
+          gratuitousCameraViolations.push({
+            scene_id: sc.scene_id,
+            layout_kind: sc.layout_kind,
+            continuous_drift_frames: driftFrames,
+            max_consec_move: sc.maxConsecMove || 0,
+            shot_cut_count: shotCuts,
+            pan_span_px: panSpan,
+            zoom_span: zoomSpan,
+            reason: '禁止缓慢推进/平移漂移/左右晃动运镜；请全片锁定机位（DS.steadyCamera）或使用干脆的分镜切换（DS.evalShotCuts，如全景→道具特写），靠元素移动与变形推进画面',
           });
         }
         return {
@@ -1281,6 +1585,9 @@
           max_zoom: Number(sc.maxZoom.toFixed(5)),
           moving_ratio: movingRatio,
           direction_reversals: reversals,
+          continuous_drift_frames: driftFrames,
+          max_consec_move: sc.maxConsecMove || 0,
+          shot_cut_count: shotCuts,
           frames: sc.frames,
         };
       });
@@ -1344,6 +1651,22 @@
         motionSummary.push(summarizeSceneMotion(sid, sData.layout_kind, choreographyByScene.get(sid) || '', elems));
       }
       const staticPptGridViolations = evaluateStaticPptGridViolations(motionSummary, cameraSummary);
+      const livenessSummary = Array.from(sceneLivenessByScene.values()).map(lv => ({
+        scene_id: lv.scene_id,
+        layout_kind: lv.layout_kind,
+        frames: lv.frames,
+        beats: Array.from(lv.beats),
+        active_beats: Array.from(lv.activeBeats),
+        total_beats: lv.beats.size,
+        active_beat_count: lv.activeBeats.size,
+        actor_motion_frames: lv.actorMotionFrames,
+        explicit_motion_beats: lv.explicitMotionBeats,
+      }));
+      const sceneLivenessViolations = evaluateSceneLivenessViolations(livenessSummary, motionSummary, cameraSummary);
+      const anchorSummary = Array.from(anchorsByScene.entries()).map(([sid, aMap]) => ({
+        scene_id: sid,
+        anchors: Array.from(aMap.values()),
+      }));
 
       return {
         schema: 'kgxc-director-audit/1',
@@ -1358,6 +1681,8 @@
         text_actor_overlap_violations: overlapViolations,
         scene_replay_violations: replayViolations,
         camera_sway_violations: cameraSwayViolations,
+        gratuitous_camera_motion_violations: gratuitousCameraViolations,
+        scene_liveness_violations: sceneLivenessViolations,
         premature_reveal_violations: prematureRevealViolations,
         info_overwrite_violations: infoOverwriteViolations,
         floating_prop_violations: floatingPropViolations,
@@ -1375,6 +1700,8 @@
         visual_pattern_violations: visualPatternViolations,
         visual_pattern_summary: visualPatternSummary,
         motion_summary: motionSummary,
+        liveness_summary: livenessSummary,
+        anchor_summary: anchorSummary,
         progress_bar_summary: progressBarInfo ? {
           ...progressBarInfo,
           visited_segments: visitedNavSegments.size,
@@ -1388,7 +1715,7 @@
       beginFrame, recordActor, recordText, recordReveal, recordProgressBar,
       recordMetricSlot, recordProp, recordPanel,
       recordDataCarrier, recordHeadline, recordVisualPattern, recordMediaAsset,
-      recordMotionElement, recordChoreography, recordSkeletonPlaceholder,
+      recordMotionElement, recordMotionBeat, recordAnchor, recordChoreography, recordSkeletonPlaceholder,
       finalize,
     };
   }
@@ -1457,6 +1784,7 @@
     const overlapViolations = [];
     const replayViolations = [];
     const cameraSwayViolations = [];
+    const gratuitousCameraViolations = [];
     const prematureRevealViolations = [];
     const infoOverwriteViolations = [];
     const floatingPropViolations = [];
@@ -1473,6 +1801,8 @@
     const mediaByScene = new Map();
     const mergedMediaOrder = [];
     const motionByScene = new Map();
+    const livenessByScene = new Map();
+    const anchorsByScene = new Map();
     const cameraByScene = new Map();
     const cameraSummary = [];
     let progressBarMeta = null;
@@ -1497,6 +1827,7 @@
       if (Array.isArray(a.text_actor_overlap_violations)) overlapViolations.push(...a.text_actor_overlap_violations);
       if (Array.isArray(a.scene_replay_violations)) replayViolations.push(...a.scene_replay_violations);
       if (Array.isArray(a.camera_sway_violations)) cameraSwayViolations.push(...a.camera_sway_violations);
+      if (Array.isArray(a.gratuitous_camera_motion_violations)) gratuitousCameraViolations.push(...a.gratuitous_camera_motion_violations);
       if (Array.isArray(a.premature_reveal_violations)) prematureRevealViolations.push(...a.premature_reveal_violations);
       if (Array.isArray(a.info_overwrite_violations)) infoOverwriteViolations.push(...a.info_overwrite_violations);
       if (Array.isArray(a.floating_prop_violations)) floatingPropViolations.push(...a.floating_prop_violations);
@@ -1600,9 +1931,45 @@
               prev.zoom_span = Number(Math.max(Number(prev.zoom_span || 0), Number(c.zoom_span || 0)).toFixed(4));
             }
             prev.direction_reversals = Number(prev.direction_reversals || 0) + Number(c.direction_reversals || 0);
+            prev.continuous_drift_frames = Number(prev.continuous_drift_frames || 0) + Number(c.continuous_drift_frames || 0);
+            prev.max_consec_move = Math.max(Number(prev.max_consec_move || 0), Number(c.max_consec_move || 0));
+            prev.shot_cut_count = Number(prev.shot_cut_count || 0) + Number(c.shot_cut_count || 0);
             prev.moving_ratio = sumF > 0
               ? Number(((Number(prev.moving_ratio || 0) * prevF + Number(c.moving_ratio || 0) * curF) / sumF).toFixed(3))
               : Number(prev.moving_ratio || 0);
+          }
+        }
+      }
+      if (Array.isArray(a.liveness_summary)) {
+        for (const lv of a.liveness_summary) {
+          if (!lv || !lv.scene_id) continue;
+          let acc = livenessByScene.get(lv.scene_id);
+          if (!acc) {
+            acc = {
+              scene_id: lv.scene_id,
+              layout_kind: lv.layout_kind || 'kinetic_metaphor',
+              frames: 0,
+              beats: new Set(),
+              activeBeats: new Set(),
+              actorMotionFrames: 0,
+              explicitMotionBeats: 0,
+            };
+            livenessByScene.set(lv.scene_id, acc);
+          }
+          acc.frames += Number(lv.frames || 0);
+          for (const b of (lv.beats || [])) acc.beats.add(b);
+          for (const b of (lv.active_beats || [])) acc.activeBeats.add(b);
+          acc.actorMotionFrames += Number(lv.actor_motion_frames || 0);
+          acc.explicitMotionBeats += Number(lv.explicit_motion_beats || 0);
+        }
+      }
+      if (Array.isArray(a.anchor_summary)) {
+        for (const rec of a.anchor_summary) {
+          if (!rec || !rec.scene_id) continue;
+          let m = anchorsByScene.get(rec.scene_id);
+          if (!m) { m = new Map(); anchorsByScene.set(rec.scene_id, m); }
+          for (const anc of (rec.anchors || [])) {
+            if (anc && anc.token) m.set(anc.token, { ...anc });
           }
         }
       }
@@ -1652,6 +2019,22 @@
       summarizeSceneMotion(acc.scene_id, acc.layout_kind, acc.choreography, Array.from(acc.elements.values()))
     );
     const staticPptGridViolations = evaluateStaticPptGridViolations(mergedMotionSummary, cameraSummary);
+    const mergedLivenessSummary = Array.from(livenessByScene.values()).map(lv => ({
+      scene_id: lv.scene_id,
+      layout_kind: lv.layout_kind,
+      frames: lv.frames,
+      beats: Array.from(lv.beats),
+      active_beats: Array.from(lv.activeBeats),
+      total_beats: lv.beats.size,
+      active_beat_count: lv.activeBeats.size,
+      actor_motion_frames: lv.actorMotionFrames,
+      explicit_motion_beats: lv.explicitMotionBeats,
+    }));
+    const sceneLivenessViolations = evaluateSceneLivenessViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary);
+    const mergedAnchorSummary = Array.from(anchorsByScene.entries()).map(([sid, m]) => ({
+      scene_id: sid,
+      anchors: Array.from(m.values()),
+    }));
 
     return {
       schema: 'kgxc-director-audit/1',
@@ -1666,6 +2049,8 @@
       text_actor_overlap_violations: overlapViolations,
       scene_replay_violations: replayViolations,
       camera_sway_violations: cameraSwayViolations,
+      gratuitous_camera_motion_violations: gratuitousCameraViolations,
+      scene_liveness_violations: sceneLivenessViolations,
       premature_reveal_violations: prematureRevealViolations,
       info_overwrite_violations: infoOverwriteViolations,
       floating_prop_violations: floatingPropViolations,
@@ -1683,6 +2068,8 @@
       visual_pattern_violations: visualPatternViolations,
       visual_pattern_summary: mergedPatternSummary,
       motion_summary: mergedMotionSummary,
+      liveness_summary: mergedLivenessSummary,
+      anchor_summary: mergedAnchorSummary,
       progress_bar_summary: progressBarMeta ? {
         ...progressBarMeta,
         visited_segments: visitedSorted.length || fallbackVisitedMax,
@@ -1693,11 +2080,16 @@
   }
 
   /**
-   * v9.0.1+: Default semantic SFX mapping for editorial scene transitions (course-editorial-v1).
-   * Routine `slide` defaults to silent (`none`) to avoid ear fatigue; opt in to `studio_forward` per scene.
+   * v9.4.0: Default semantic SFX & frame windows for continuous stage handoffs and editorial transitions.
+   * Continuous modes (`shared_anchor`, `shared_canvas_morph`, `actor_carry`) keep backdrop rock-steady
+   * while elements morph/reposition across scenes instead of PPT-style full-page sliding.
    */
   const TRANSITION_SFX_DEFAULTS = Object.freeze({
     cut: 'none',
+    shot_cut: 'none',
+    shared_anchor: 'none',
+    shared_canvas_morph: 'none',
+    actor_carry: 'none',
     slide: 'none',
     paper_slide: 'paper_slide',
     card_flip: 'page_turn',
@@ -1706,8 +2098,15 @@
     zoom_through: 'zen_wake',
   });
 
+  const TRANSITION_FRAME_DEFAULTS = Object.freeze({
+    shared_anchor: { pre: 10, post: 6 },
+    shared_canvas_morph: { pre: 8, post: 6 },
+    actor_carry: { pre: 6, post: 4 },
+  });
+
   const VALID_TRANSITION_TYPES = new Set([
-    'cut', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
+    'cut', 'shot_cut', 'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
   ]);
 
   function normalizeTransitionSpec(raw) {
@@ -1715,6 +2114,7 @@
     if (typeof raw === 'string') {
       const t = raw.trim().toLowerCase();
       if (!t || t === 'none' || t === 'cut') return { type: 'cut', sfx: 'none' };
+      if (t === 'shot_cut') return { type: 'shot_cut', sfx: 'none' };
       return VALID_TRANSITION_TYPES.has(t)
         ? { type: t, sfx: TRANSITION_SFX_DEFAULTS[t] || 'none' }
         : null;
@@ -1722,12 +2122,14 @@
     if (typeof raw === 'object') {
       const t = String(raw.type || '').trim().toLowerCase();
       if (!t || t === 'none' || t === 'cut') return { type: 'cut', sfx: 'none' };
+      if (t === 'shot_cut') return { type: 'shot_cut', sfx: 'none' };
       if (!VALID_TRANSITION_TYPES.has(t)) return null;
       const spec = {
         type: t,
         sfx: raw.sfx != null ? String(raw.sfx).trim().toLowerCase() : (TRANSITION_SFX_DEFAULTS[t] || 'none'),
       };
       if (raw.dir != null) spec.dir = raw.dir;
+      if (raw.anchor != null) spec.anchor = String(raw.anchor);
       if (raw.x != null && Number.isFinite(Number(raw.x))) spec.x = Number(raw.x);
       if (raw.y != null && Number.isFinite(Number(raw.y))) spec.y = Number(raw.y);
       if (Array.isArray(raw.cols) && raw.cols.length) spec.cols = raw.cols.slice(0, 3);
@@ -1752,17 +2154,15 @@
         sfx: TRANSITION_SFX_DEFAULTS.wipe,
       };
     }
-    if (nextSeg.layout_kind === 'summary_board') {
+    if (prevStore && nextStore) {
       return {
-        type: 'paper_slide',
-        dir: 'left',
-        sfx: TRANSITION_SFX_DEFAULTS.paper_slide,
+        type: 'actor_carry',
+        sfx: TRANSITION_SFX_DEFAULTS.actor_carry,
       };
     }
     return {
-      type: 'slide',
-      dir: 'left',
-      sfx: TRANSITION_SFX_DEFAULTS.slide,
+      type: 'shared_canvas_morph',
+      sfx: TRANSITION_SFX_DEFAULTS.shared_canvas_morph,
     };
   }
 
@@ -1805,10 +2205,11 @@
         const spec = hasExplicit
           ? normalizeTransitionSpec(specMap.get(nextSeg.scene_id))
           : (auto ? inferSceneTransition(prevSeg, nextSeg) : null);
-        if (!spec || spec.type === 'cut') continue;
+        if (!spec || spec.type === 'cut' || spec.type === 'shot_cut') continue;
 
-        let pre = spec.preFrames != null ? spec.preFrames : defaultPre;
-        let post = spec.postFrames != null ? spec.postFrames : defaultPost;
+        const typeDef = TRANSITION_FRAME_DEFAULTS[spec.type];
+        let pre = spec.preFrames != null ? spec.preFrames : (typeDef ? typeDef.pre : defaultPre);
+        let post = spec.postFrames != null ? spec.postFrames : (typeDef ? typeDef.post : defaultPost);
         const maxPre = Math.floor(prevSeg.frameCount * 0.25);
         const maxPost = Math.floor(nextSeg.frameCount * 0.25);
         pre = Math.min(pre, maxPre);
@@ -2323,12 +2724,16 @@
   }
 
   global.DirectorStage = {
-    VERSION: '9.3.1',
+    VERSION: '9.4.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,
     phraseTime,
     steadyCamera,
+    evalShotCuts,
+    evalTransformChain,
+    evalSceneExit,
+    evalSharedAnchor,
     evalCamera,
     buildFocusCamera,
     CHOREOGRAPHY_MODES,
@@ -2342,6 +2747,7 @@
     mergeFrameAudits,
     overlapArea,
     TRANSITION_SFX_DEFAULTS,
+    TRANSITION_FRAME_DEFAULTS,
     normalizeTransitionSpec,
     inferSceneTransition,
     planSceneTransitions,

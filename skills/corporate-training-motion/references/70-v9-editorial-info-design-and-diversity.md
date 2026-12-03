@@ -1,6 +1,6 @@
-# 9.0.0 杂志级信息层级、定制信息图与反套路视觉多样性规范
+# 9.4.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范
 
-> **适用范围**：本规范与 [电影级导演引擎、强契约与交付硬门禁](60-v8-cinematic-director-and-gates.md) 共同构成 `9.0.0` 唯一权威规范。它确立了 **「杂志/Keynote 极简去框排版 + Vox/Kurzgesagt 定制信息图」融合标准（Plan C）**，专门根治 AI 在制课中的四大退化问题：**左右信息重复、双标题叠罗汉、随机漂浮胶囊贴纸、以及反复复用少量内置柱状图做排列组合（最小路径执行）**。
+> **适用范围**：本规范与 [9.4.0 元素驱动导演引擎、强契约与交付硬门禁](60-v8-cinematic-director-and-gates.md) 共同构成 `9.4.0` 唯一权威规范。它确立了 **「全片锁定机位 + 分镜切景 + 元素物理演变 + 跨场连续动画 + 杂志极简排版与定制信息图」** 融合标准，根治 AI 制课中的六大顽疾：**靠缓慢推进/左右晃动运镜偷懒冒充动画、场景切分过碎导致 PPT 翻页割裂、左右信息重复、双标题叠罗汉、随机漂浮胶囊贴纸、以及反复复用少量内置柱状图做排列组合**。
 
 ---
 
@@ -23,7 +23,7 @@
      - **开场主角入坞（`DS.evalHeroToHeader`）**：主标题与核心标志第 1 秒即以 `1.2–1.3×` 居中撑满舞台，讲到步骤拆解时再平滑缩小并上移停靠，杜绝开场 5–6 秒空等填空；
      - **FLIP 动态重排（`DS.evalReflowCards`）**：`center_grow_row`（1 卡居中大特写 → 2 卡并列 → 3/4 卡自动收缩平铺）、`hero_to_dock`（当前讲到的步骤卡占大号主角舞台，已讲步骤平滑缩小停靠到左侧/顶部步骤轨，最后整排舒展对齐）、`accordion_stack`（竖向洞察卡片：当前项自动撑高放大居中，已讲项紧凑折叠上移，零虚线空框）；
      - **全幅主视觉转分屏（`DS.evalStageSplit`）**：天平、漏斗、机理图等核心隐喻先去外框居中满幅演完核心动作，讲到文字洞察时再平滑缩移停靠到侧栏让位；
-     - **焦点跟随运镜（`DS.buildFocusCamera`）**：打破千篇一律的 `0.985→1.022` 打卡微推，按节拍真实完成“总览 → 推近特写（`zoom 1.12–1.24`）→ 拉回全景”。
+     - **锁定机位 + 分镜切景 + 多阶段元素变形链（`DS.steadyCamera` / `DS.evalShotCuts` / `DS.evalTransformChain` / `DS.evalSceneExit` / `DS.evalSharedAnchor`，v9.4.0）**：彻底淘汰缓慢推进（Ken Burns）与左右摇晃运镜；画面推进全部由元素位移、形变、路径生长、重排、跨场共享元素魔术移动（Magic Move）及干脆的分镜切景（如全景切人物手持道具特写）完成。
 4. **1080p 清晰可读底线、实景实底隔离与零装饰英文（Readability & Pure-Chinese Hygiene）**：
    - **最小清晰字号底线（1920×1080 画布）**：需要学员主动阅读的卡片/清单核心条目正文 **≥ 22px**（推荐 `24–26px`），副文/眉标/分组标签 **≥ 18px**（推荐 `20px`），禁止 `15–17px` 蚂蚁字；单侧空间宁可精简条数、不靠缩字硬塞。**必要小字豁免**：数据来源/口径表注（`footnote`）、图表坐标刻度（`axis`）、缩微道具屏内 UI（`prop_ui`）、圆点序号角标（`badge`）、底部分段进度条（`progress_bar`）与微缩注记（`micro`）按实际比例缩放，不触发字号拦截。
    - **实景叠卡必须 100% 实底，退阶绝不靠整卡降透明**：盖在门店实景、货架或纹理背景上的信息卡，底板强制实色不透明（禁 `rgba(..., <1)`）；做聚光灯退阶或非焦点弱化时，**严禁对带底板的卡片整体降低 `ctx.globalAlpha`**（会导致后面货架与色块直接透出糊住文字），而应保持实底、仅将内部文字与描边切换为实色中灰；门店实景里避免左右同时挂复述卡片挤压空间，并优先避开杂乱货架区。
@@ -48,8 +48,8 @@
 | **静谧顶栏与 L1 标题** | `VM.drawQuietTopBar(ctx, logoImg, epLabel, epTitle, pal, opts)`<br>`VM.drawEditorialHeadline(ctx, x, y, kicker, headline, pal, opts)` | 静谧品牌眉栏 + 每屏唯一无框 L1 观点大标题（纯中文眉标，支持关键词柔光底衬） |
 | **指向与归因 Callout** | `VM.drawLeaderLine(ctx, x1, y1, x2, y2, opts)`<br>`VM.drawGroupingBracket(ctx, x, yTop, yBot, targetX, opts)` | 将主图特定条目或分组直接连接到体感翻译/核心归因区（不限左右方位） |
 | **低套路信息图（可选）** | `VM.drawSpotlightHorizontalBars(ctx, x, y, w, items, pal, opts)`<br>`VM.drawPictogramGrid(ctx, x, y, w, h, pal, opts)`<br>`VM.drawJourneyFunnel(ctx, x, y, w, steps, pal, opts)`<br>`VM.drawEditorialChecklist(ctx, x, y, w, items, pal, opts)` | 分别对应「分组水平排序 + 聚光灯」「人像/设备点阵」「横向旅程断点」「无框清单 + 防剧透骨架槽」（内置清晰字号与实底非透色退阶）；与业务定制 `custom:*` 图形搭配使用 |
-| **编辑部语义转场（可选）** | `VM.drawSceneTransition(ctx, bufA, bufB, p, spec, pal)`<br>`DS.planSceneTransitions(segments, opts)` | 提供 6 种低认知负荷去卡通化转场（`slide` / `paper_slide` / `card_flip` / `wipe` / `iris` / `zoom_through`），默认前重后轻 9 帧窗口 `[F_cut - 7, F_cut + 2)`（`0.375s`），配合 `stageOnly`/`chromeOnly` 分层令顶栏、字幕与进度条全程静置锚定；桥接微片段独立缓存，不破坏主体场景增量命中 |
-| **空间编舞与差异化舞台（v9.1.1）** | `DS.evalPhaseSwap` / `DS.evalHeroToHeader` / `DS.evalStageSplit`<br>`DS.evalReflowCards` / `DS.buildFocusCamera`<br>`VM.drawMaskedTextReveal` / `VM.drawRadialCycleStage` / `VM.drawEditorialStrip` / `VM.drawTimelineSpotlightStage` / `VM.drawChoreoCard` / `VM.drawConnectorFlow` | 消灭“静态 PPT 网格 + 虚线占位槽 + 千篇一律白圆角框”：提供严格先出后进防文字叠压（`evalPhaseSwap`）、环形闭环轨道（无白卡）、无框杂志标尺条、顶部时间轴+巨幅数字非对称舞台、3 种连续 FLIP 重排与焦点运镜 |
+| **连续舞台衔接与魔术移动（v9.4.0）** | `VM.drawSceneTransition(ctx, bufA, bufB, p, spec, pal)`<br>`DS.planSceneTransitions(segments, opts)`<br>`DS.evalSharedAnchor` / `DS.evalSceneExit`<br>`window.renderHandoffBridge` | 默认提供 4 种去 PPT 割裂感的连续衔接（`shared_anchor` / `shared_canvas_morph` / `actor_carry` / `shot_cut`，桥接窗 10–16 帧、底幕与顶栏/字幕/进度条全程静置锚定）；整页翻页（`slide` / `paper_slide` / `card_flip` / `wipe`）仅作大章节切换（占比 ≤ 25%）；桥接微片段独立缓存，不破坏增量命中 |
+| **元素运动物理与形态变形（v9.4.0）** | `DS.steadyCamera` / `DS.evalShotCuts`<br>`DS.evalTransformChain` / `DS.evalPhaseSwap` / `DS.evalHeroToHeader` / `DS.evalStageSplit` / `DS.evalReflowCards`<br>`VM.drawMorphShape` / `VM.drawContinuousConnector` / `VM.drawMaskedTextReveal` / `VM.drawConnectorFlow` | 消灭“慢推/晃镜冒充动画 + 静态 PPT 网格 + 虚线占位槽”：全片锁稳机位（实景道具特写用 `evalShotCuts` 离散切景），用 `evalTransformChain`、`drawMorphShape`、`drawContinuousConnector` 与 FLIP 重排让元素自己连续演变 |
 
 ---
 
@@ -77,10 +77,13 @@ python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json> --ma
    - 单集非实景场景 ≥ 4 个时，任何单一版式骨架占比 **≤ 50%**，防止整集陷入机械分栏；
 4. **必须包含业务现场定制图形**：当单集非实景信息场景 ≥ 4 个时，至少包含 **1 个 `custom:*` 业务定制视觉**，禁止整集纯靠内置原语排列组合；
 5. **漂浮胶囊克制与纯中文洁净**：禁止 `floating_pill_wall`，单场景漂浮胶囊 `capsule_count <= 2`；标题与眉标禁止出现无业务意义的装饰性英文；
-6. **低认知负荷转场白名单与 9.3.1 默认强制覆盖率**：仅允许 `cut / slide / paper_slide / card_flip / wipe / iris / zoom_through`（禁用故障风、像素化、百叶窗等高干扰特效），相邻两场禁止连续复用同一种高强调转场；`version: "9.3.1"` 蓝图要求除首场外非 `cut` 转场覆盖率 **≥ 60%**，`render_director_incremental.mjs` 默认启用自动语义转场（`--no-transitions` 可关闭）；
-7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` / `"9.3.1"` 蓝图必检）**：
+6. **9.4.0 跨场连续动画衔接与定机位/分镜切景硬门禁（`version: "9.4.0"` 蓝图必检）**：
+   - **机位策略（`camera_policy`）**：仅允许 `"locked"`（默认定机位）或 `"shot_cuts"`（离散分镜切景，如全景切手持道具特写），禁用 `"camera_tour"` 及任何“缓慢推进 / 左右摇晃 / 镜头漂移”；
+   - **跨场承接链条（`continuity_link`）**：除首场外每场必填 `{ "mode": "shared_anchor | shared_canvas_morph | actor_carry | shot_cut | chapter_break", "carry_element": "具体承接对象" }`（`shared_anchor` 须写明具体承接元素 ≥ 4 字），非大章节切幕的连续承接占比 **≥ 75%**；
+   - **严控 PPT 整页翻页**：整页翻页式转场（`slide / paper_slide / card_flip / wipe`）仅用于大章节切换，全集占比 **≤ 25%** 且**禁止连续出现 3 场**；日常场景切换一律采用 `shared_anchor` / `shared_canvas_morph` / `actor_carry` / `shot_cut`，`render_director_incremental.mjs` 默认启用连续桥接渲染并支持 `window.renderHandoffBridge` 元素级魔术移动。
+7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` / `"9.4.0"` 蓝图必检）**：
    - **只复用运动物理，绝不套画面模板**：`radial_cycle / timeline_spotlight / editorial_strip / hero_to_dock / center_grow_row` 等任何现成舞台原语**单集最多出现 1 次**，鼓励绝大多数信息场按本课真实业务意象使用 `bespoke_metaphor` / `custom_choreo` + `custom:*` 原创绘制（单集 `custom:*` 占比 **≥ 50%**）；
-   - **每场必填动作演变剧本（`motion_beat_plan`）**：在写代码前强制用 2–4 个具体演变阶段写清本场画面如何随口播物理变形（例如 `["全幅天平居中登场", "左倾失衡并缩移左侧，右侧展红条", "右倾回正，红条压扁上移绿条展开"]`），严禁填写“原地淡入 / 静态展示 / 套模板 / 虚线占位”；
+   - **每场必填动作演变剧本（`motion_beat_plan`）**：在写代码前强制用 2–4 个具体演变阶段写清本场画面如何随口播物理变形及结尾交给下一场的元素（例如 `["全幅天平居中登场", "左倾失衡并缩移左侧，右侧展红条", "右倾回正，天平中心徽章留作下场标题锚点"]`），严禁填写“原地淡入 / 静态展示 / 套模板 / 虚线占位 / 缓慢推进 / 左右晃动”；
    - **禁止虚线空槽**：默认禁止 `use_skeleton_placeholders: true`（仅真实待填表单/打卡练习豁免）；
 8. **9.3.1 实拍/截图防复用、场景驻留与缺字白洞硬门禁**：
    - 蓝图与运行期遥测（`auditor.recordMediaAsset`）联合拦截：相邻场景禁连贴同一底图/截图、单图全集出现上限 **≤ 3 次**、小图（原生 `< 640px`）拉伸 `> 2.2x` 糊图直接报错；截图类主视觉必须在 `motion_beat_plan` 中声明局部放大特写、高亮标注或高清重绘 UI；

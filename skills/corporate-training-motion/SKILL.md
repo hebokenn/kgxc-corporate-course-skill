@@ -1,13 +1,13 @@
 ---
 name: corporate-training-motion
-description: 酷果星创课程设计与制作统一入口（9.3.0 杂志级信息层级、定制信息图、视觉多样性蓝图、分场景增量并行渲染与交付硬门禁）。先确认教学方案与逐字稿，再交付独立课件或按内容母版定调、全集视觉多样性蓝图、三段有声小样、共用 DirectorStage 导演内核的完整系列视频与配套讲义/题库/作业。
+description: 酷果星创课程设计与制作统一入口（9.4.0 全片锁定机位+分镜切换、元素物理驱动、跨场连续动画、杂志级信息层级与交付硬门禁）。先确认教学方案与逐字稿，再交付独立课件或按内容母版定调、全集视觉多样性与连续性蓝图、三段有声小样、共用 DirectorStage 导演内核的完整系列视频与配套讲义/题库/作业。
 ---
 
-# 酷果星创课程共创与制作（9.3.0）
+# 酷果星创课程共创与制作（9.4.0）
 
-以**你我对话 + 独立生成的富排版 HTML / MP4 审阅成品**为核心协作方式；视频制作统一采用 **9.3.0 电影级导演引擎（`DirectorStage` + `CourseActorsCute` + `VisualMetaphors` 杂志排版与定制信息图底座 + 全集视觉多样性蓝图 + 分场景增量并行渲染器）** 与 **强制交付硬门禁**。
+以**你我对话 + 独立生成的富排版 HTML / MP4 审阅成品**为核心协作方式；视频制作统一采用 **9.4.0 元素驱动连续导演引擎（`DirectorStage` + `CourseActorsCute` + `VisualMetaphors` 杂志排版、跨场魔术移动与定制信息图底座 + 全集视觉多样性与连续性蓝图 + 分场景增量并行渲染器）** 与 **强制交付硬门禁**。
 
-> **唯一权威规则**：先读 [9.3.0 杂志级信息层级、定制信息图与反套路视觉多样性规范](references/70-v9-editorial-info-design-and-diversity.md)、[9.3.0 电影级导演引擎、强契约与交付硬门禁](references/60-v8-cinematic-director-and-gates.md) 与同目录的 `../elearning-course-design/SKILL.md`。当历史 6.x / 7.0.0 / 8.x 文档与 9.3.0 冲突时，**一律以 9.3.0 为准**。
+> **唯一权威规则**：先读 [9.4.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范](references/70-v9-editorial-info-design-and-diversity.md)、[9.4.0 元素驱动导演引擎、强契约与交付硬门禁](references/60-v8-cinematic-director-and-gates.md) 与同目录的 `../elearning-course-design/SKILL.md`。当历史 6.x / 7.0.0 / 8.x / 9.3 文档与 9.4.0 冲突时，**一律以 9.4.0 为准**。
 
 ## 1. 主流程总览（统一批次，小样即正片引擎原型）
 
@@ -34,22 +34,25 @@ description: 酷果星创课程设计与制作统一入口（9.3.0 杂志级信�
    - **唯一 L1 标题 + 12 栏多样构图骨架**：非实景信息页对齐 `VM.GRID_12`（`x = 120..1800`），每屏仅保留 **1 套 L1 观点大标题**（优先 `VM.drawQuietTopBar` + `VM.drawEditorialHeadline`），严禁双标题叠罗汉与无指向漂浮胶囊贴纸墙（单场景漂浮胶囊 ≤ 2）；按内容在居中留白（`center_focus`）、全宽横向流程（`full_journey`）、上下分层（`top_hero_bottom_takeaway`）、左右分工交替（`grid_7_5` / `grid_5_7`）与实景画布间切换，**同一非实景骨架禁止连续 > 2 场或单集占比 > 50%**。
    - **三通道分工与零同屏数据复述（Mayer 冗余原则）**：旁白讲故事与因果，主图展比例与结构，文字仅作极简锚点；**严禁双载体重复列出同一组数字**——辅助区要么留白让主图居中放大，要么提供更高一维的洞察、体感翻译或归因结论（不限左右方位，配 `VM.drawLeaderLine` / `VM.drawGroupingBracket`）。
    - **清晰字号、实底不透背景与零装饰英文**：1080p 画布下主阅读正文/卡片条目 **≥ 22px**、副文/眉标 **≥ 18px**（来源注 `footnote`/刻度 `axis`/缩微屏内 `prop_ui`/角标 `badge` 等必要小字豁免）；实景门店叠放卡片必须 **100% 实底不透明**，退阶降噪严禁对整张带底板的卡片调低 `globalAlpha`（避免透出背后货架糊住文字），也不在实景左右同时挂复述卡片；中文课程仅拦无业务意义的全大写英文装饰短语与模板套话（如 `TRANSPARENCY KEYS`、`ROOT CAUSE`、`DRILL 01`、`PILLAR 01`），正常产品/功能名与技术业务缩写（如 `True Tone`、`Find My`、`Genius Bar`、`OLED`、`HDMI`、`AppleCare+`、`NPS`、`WOW`）均放行。
-   - **防 AI 偷懒与内容驱动编排铁律：只复用运动物理，绝不套画面模板（v9.1.2）**：
-     - **底层可复用（只管运动与防翻车，不规定画面外观）**：用 `DS.evalPhaseSwap`（先出后进彻底防文字叠压）、`DS.evalHeroToHeader`（开场主标居中入坞）、`DS.evalStageSplit`（全幅隐喻转分屏）、`DS.evalReflowCards`（FLIP 连续坐标计算）、`DS.buildFocusCamera`（焦点推拉运镜）、`VM.drawMaskedTextReveal` 与 `VM.drawConnectorFlow` 驱动物理运动。
-     - **画面必须按每场内容现长（禁止套现成卡片/舞台模子）**：`drawRadialCycleStage`、`drawTimelineSpotlightStage`、`drawEditorialStrip`、`drawChoreoCard` 仅为**低频可选积木（单集同形态上限 ≤ 1 次，绝非默认套用模子）**；非实景信息页默认禁止“虚线灰条骨架占位槽”与原地静态淡入，必须在 `visual-blueprint.json`（`"version": "9.1.0"`）中为每场非实景动态场景写明专属 `custom:*` 业务意象（如环形闭环、天平、冰山剖面、墙面海报、遗忘曲线、实物账本等，单集 `custom:*` ≥ 50%）与具体的 **`motion_beat_plan`（开场谁在 C 位 → 讲到哪句怎么缩放/移动/变形 → 怎么收束）**，由蓝图校验与门禁 A 双重强拦。
+   - **防 AI 偷懒与内容驱动编排铁律：只复用运动物理，绝不套画面模板（v9.4.0 升级）**：
+     - **底层可复用（只管元素物理与跨场连续，严禁靠运镜凑动态）**：用 `DS.evalTransformChain`（任意元素多阶段连续位移/缩放/变形）、`DS.evalPhaseSwap`（先出后进彻底防文字叠压）、`DS.evalHeroToHeader`（开场主标居中入坞）、`DS.evalStageSplit`（全幅隐喻转分屏）、`DS.evalReflowCards`（FLIP 连续坐标计算）、`DS.evalSceneExit`（场末收束退场）、`DS.evalSharedAnchor`（跨场共享元素魔术移动）、`VM.drawMorphShape` / `VM.drawContinuousConnector` / `VM.drawMaskedTextReveal` / `VM.drawConnectorFlow` 驱动真实元素动画。
+     - **画面必须按每场内容现长（禁止套现成卡片/舞台模子）**：`drawRadialCycleStage`、`drawTimelineSpotlightStage`、`drawEditorialStrip`、`drawChoreoCard` 仅为**低频可选积木（单集同形态上限 ≤ 1 次，绝非默认套用模子）**；非实景信息页默认禁止“虚线灰条骨架占位槽”与原地静态淡入，必须在 `visual-blueprint.json`（`"version": "9.4.0"`）中为每场声明 `camera_policy`（默认 `"locked"`，或 `"shot_cuts"`）、`continuity_link`（跨场承接模式与承接元素）、专属 `custom:*` 业务意象（单集 `custom:*` ≥ 50%）与具体的 **`motion_beat_plan`（入场谁在 C 位 → 讲到哪句怎么移动/变形/生长 → 结尾留什么交给下一场；严禁写“慢推/摇晃运镜”）**，由蓝图校验与门禁 A 双重强拦。
    - **并列有效条目严禁变灰/失活，且单卡替换必须满足 ≥ 3 秒阅读停留底线**：对于“三问 / 三实据 / 三原则 / 四步骤”等并列累积的有效要点，讲到下一条时**禁止把已讲条目的图标、竖条、眉标或文字变成灰色失活态**（变灰仅用于被明确否决的错误做法）；主次区分应通过当前条目的轻微放大、浅彩底提亮、加粗色柱与阴影完成，已讲条目始终保持本色与清晰可读（实景叠卡同样坚持 100% 实底不降整卡 `globalAlpha`）。同时，**当一句口播快速串讲多个要点、单项时长 < 3.0 秒时，严禁使用“整屏替换式主角舞台”把前一项直接删掉换下一项**，必须采用**累进保留 + FLIP 动态让位重排**，确保每项可读停留充裕。
    - **基础能力 + 低套路可选原语 + 业务现场定制（反最小路径排列组合）**：流程与方法论高度复用，但每集必须按具体业务现场定制原生 Canvas/SVG 图形（`custom:*`），搭配可选低套路原语（`drawSpotlightHorizontalBars`、`drawPictogramGrid`、`drawJourneyFunnel`、`drawEditorialChecklist`）；**同集内置单一图表原语最多出现 1 次**，旧版 `drawSculptureBar` / `drawKpiRail` / `drawCumulativeStack` / `drawFloatingTag` 已降级为按需可选工具，不再作为强制套用模子。
 2. **三库齐载，人物与实景道具物理接地**：
    - 渲染器同时加载 `workbench/motion/actors_v3_cute.js`（`CourseActorsCute`）、`workbench/motion/visual_metaphors.js`（`VisualMetaphors`）与 `workbench/motion/director_stage.js`（`DirectorStage`）。
    - **唯一人物引擎 `CourseActorsCute`**：禁止整张静态 PNG 人物。行走必须传入 `walkState`（来自 `computeGroundedWalk` / `computeMoodWalk`），严禁传 `walkPhase`/`strideAmp`；`mood`、`gesture` 与 `heldProp`（`phone`/`qr_card`/`card`）仅接受规范枚举；对话气泡必须调用 `VM.drawSmartSpeakerBubble` 避开人物与背景 Logo。
-   - **有目的电影运镜 + 反快闪 PPT 红线 + 实景道具物理接地**：实景与开放画布用 `DirectorStage.evalCamera` 编排推拉摇移，知识板书到达落点必须用 `hold`/`holdUntil` 停稳；一屏要点总结卡、讲义收尾页统一使用 `layout_kind: "summary_board"` 与 `DS.steadyCamera()` 定机位零晃动（占比 ≤ 22%）；`card_box` 占比 **≤ 25%** 且连续 ≤ 2 句，严禁大面积卡片每 2–4 秒快闪翻页；`cinematic_store` 实景门店禁止无互动悬空 `draw3DPhoneProp`，产品范围限定 Apple。
+   - **全片锁定机位 + 分镜切景 + 元素动画驱动（9.4.0 硬红线，废除强制慢推运镜）**：
+     - **禁止缓慢推进（Ken Burns）、平移漂移与左右摇晃运镜**：所有场景（含 `cinematic_store` 实景门店、`kinetic_metaphor`、`data_sculpture`、`summary_board`、`card_box`）默认使用 `DS.steadyCamera()` **锁定机位**，画面推进完全由元素的位移、变形、生长、重排与人物动作驱动；
+     - **允许干脆的分镜切换（`DS.evalShotCuts`）**：实景门店（如人物拿起手机/资料时从全景直接切近景或道具特写，再切回中景）或细节拆解可使用离散分镜切景，**每一镜内部完全锁稳、零慢推零晃动**；
+     - **反快闪 PPT 红线与实景道具物理接地**：`summary_board` 占比 ≤ 22%，`card_box` 占比 **≤ 25%** 且连续 ≤ 2 句，严禁大面积卡片每 2–4 秒快闪翻页；`cinematic_store` 实景门店禁止无互动悬空 `draw3DPhoneProp`，产品范围限定 Apple。
    - **支持联网检索合规素材**：可用宿主联网检索或 `scripts/web_asset_search.py` 缓存无水印开放许可素材至 `COURSE/project/assets/web/` 后接入。
    - 黑衣 KG 店长与蓝衣 KG 店员绑定 `assets/profiles/kgxc/kg-original.png` 胸标；Coach 保留 MyCoach；顾客穿便装且 `showKG: false`，严禁与背景顺色；同场人物有清晰外貌区分。
 3. **精选明亮通透浅色色板、品牌包装与分段进度导航**：
    - 从 `workbench/course-palettes.json` 中 `random_eligible: true` 的 16 套浅色色板（无绿色）随机抽取；深色仅用户明确指定时启用。
    - 酷果片头/片尾使用 `scripts/bookends.py`（R5/R8 母版，`3.72s–4.34s` 浮现标题）；封面、顶栏与总结卡等比加载原版透明 `assets/brand/kgxc/kgxc-logo.png`；封面默认仅第 0 帧显示并写入 `attached_pic`。
    - **底部分段章节进度条（默认「融合进度胶囊」方案 A，高 `48px`，禁止单根总进度条）**：正片调用 `DirectorStage.buildNavSegments` 与 `VisualMetaphors.drawSegmentedProgressBar` 渲染三态并记录 `auditor.recordProgressBar(navInfo)`；单行字幕位于 `y = 988` 独立避让。
-   - **低认知负荷编辑部转场与扩充实录音效（9.3.1 默认强制启用）**：在 `visual-blueprint.json`（`"version": "9.3.1"`）中为各场景按语义声明 `transition_in`（白名单：`slide` / `paper_slide` / `card_flip` / `wipe` / `iris` / `zoom_through`，禁用故障风/马赛克/百叶窗，禁止相邻连用同种高强调转场，且全集非 `cut` 转场覆盖率 **≥ 60%**）；`render_director_incremental.mjs` 默认启用自动语义转场（`--no-transitions` 可显式关闭），配合 `window.__STAGE_CHROME_SPLIT__ = true` 区分 `stageOnly` / `chromeOnly` 让顶栏、字幕与底部进度条全程锚定不动。音效在保留 `teaching-native-v1` 基础上，支持 `assets/sfx/course-editorial-v1/` 并在切点句间静音缝自动避让。
+   - **跨场连续动画衔接与去 PPT 翻页感（9.4.0 默认强制启用）**：在 `visual-blueprint.json`（`"version": "9.4.0"`）中优先将同主题连续讲解合并为连贯演进大幕，相邻切场须声明 `continuity_link` 与 `transition_in`：**主力使用 `shared_anchor`（共享元素魔术移动，可配合 `window.renderHandoffBridge`）、`shared_canvas_morph`（共享静置底幕上旧元素收束、新元素生长）、`actor_carry`（同一人物连续带入）或 `shot_cut`（干脆切景）**，非大章节切幕连续承接占比 **≥ 75%**；整页翻页式转场（`slide` / `paper_slide` / `card_flip` / `wipe`）仅用于大章节切换（占比 **≤ 25%** 且禁连用 3 场）。`render_director_incremental.mjs` 默认启用连续桥接渲染，配合 `window.__STAGE_CHROME_SPLIT__ = true` 让顶栏、字幕与底部进度条全程锚定不动；音效在句间静音缝自动避让。
    - **实拍/截图素材防复用、场景稳定驻留与零缺字白洞（9.3.1 新增硬门禁）**：① 主教学场景按完整微主题组织（建议 **12–30 秒/场**，靠场内累进与动态编排推进，门禁 A 拦截连续 ≥ 3 场均 `< 6s` 或中位停留 `< 8s` 的快闪换屏）；② 强依赖真实门店照/后台截图的课程须在蓝图声明 `media_assets` 并在渲染期调用 `auditor.recordMediaAsset`，**禁止相邻场景连贴同一底图、禁止单张照片/截图全集复用 > 3 次、禁止小图硬拉糊图（`> 2.2x`）或拦腰裁字**，截图类主视觉须以局部放大特写/高亮标注/高清重绘 UI 呈现，绝不做“左店图+右蓝块提词器”；③ 字幕与画面严禁出现缺字白洞（`missing_glyph_violations` / SRT 汉字异常夹空格自动拦截）。
 
 ## 3. 双层时间轴、音画同步与防重播铁律
@@ -68,7 +71,7 @@ description: 酷果星创课程设计与制作统一入口（9.3.0 杂志级信�
    ```bash
    python3 SKILL_DIR/scripts/verify_delivery.py <video.mp4> --srt <sub.srt> --cover <cover.png> --timeline <timeline.json> --render-audit <render_audit.json> --visual-blueprint <visual-blueprint.json> --strict-ppt-guard --require-attached-pic
    ```
-   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/骨架连用超限与相邻构图克隆（`visual_pattern`）、实拍/截图高频复贴或低清拉伸糊图（`media_reuse`）、中文缺字白洞（`missing_glyph` / SRT 异常夹空格）、场景切分过碎快闪换屏（连续 ≥ 3 场 `< 6s`）、无意义装饰英文（`decorative_english`）、1080p 过小字号（`small_font`）、实景半透明叠卡透底（`translucent_overlay`）、静态 PPT 网格原地淡入（`static_ppt_grid`）与虚线骨架占位槽（`skeleton_placeholder`）**、实景无互动悬空道具、快闪 PPT、总结板书晃动、PPT 框体 > 25%、动态场景无真实运镜、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
+   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**禁止的缓慢推进/平移漂移/左右晃动运镜（`gratuitous_camera_motion` / `camera_sway`，允许全片锁定机位与 `DS.evalShotCuts` 分镜切景）、动态场景缺乏持续元素演进（`scene_liveness`）、静态 PPT 网格原地淡入（`static_ppt_grid`，运镜不再豁免）**、同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/骨架连用超限与相邻构图克隆（`visual_pattern`）、实拍/截图高频复贴或低清拉伸糊图（`media_reuse`）、中文缺字白洞（`missing_glyph` / SRT 异常夹空格）、场景切分过碎快闪换屏（连续 ≥ 3 场 `< 6s`）、无意义装饰英文（`decorative_english`）、1080p 过小字号（`small_font`）、实景半透明叠卡透底（`translucent_overlay`）与虚线骨架占位槽（`skeleton_placeholder`）、实景无互动悬空道具、快闪 PPT、PPT 框体 > 25%、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
 2. **门禁 B（实际抽帧目视核验 + 眯眼测试）**：
    - 从最终编码 MP4 抽取并实际查看：人物迈步中段帧、对话气泡高峰帧、非门店信息图/定制隐喻帧、关键结论与总结卡“触发前 0.2s vs 触发后 0.4s”对照帧、首帧封面与第 1 帧片头；
    - **9.3.0 眯眼测试（Squint Test）与清晰度否决**：① 1 秒看清唯一 L1 标题与唯一视觉主角；② 无左右重复展示同一组数据、无随机漂浮胶囊墙；③ 整集构图节奏多样（非满篇左图右文）且图形语言贴合业务不套模子；④ 卡片/清单字号清晰（正文 ≥ 22px）、实景卡片实底不透背后货架、无莫名其妙的英文装饰词。

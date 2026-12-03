@@ -1,5 +1,5 @@
 {
-  "version": "9.3.1",
+  "version": "9.4.0",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -11,8 +11,8 @@
   ],
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "9.3.1",
+    "corporate-training-motion": "9.4.0",
     "elearning-course-design": "2.1.2"
   },
-  "release_status": "9.3.1 upgrades the director engine to content-first spatial choreography (retiring static PPT grids and default dashed skeleton placeholders, adding strict exit-then-enter swaps, FLIP card reflow, no-grey-out parallel retention, and >= 3s reading-dwell guards), introduces 6 chrome-locked semantic scene transitions with bridge caching and the curated course-editorial-v1 acoustic SFX pack (preserving native ding/dudong), enforces layout rhythm, 1080p readability, opaque store overlays, and zero decorative English, and fixes default cropped KGXC logo auto-injection with fail-loud asset resolution"
+  "release_status": "9.4.0 upgrades the director engine to content-first spatial choreography (retiring static PPT grids and default dashed skeleton placeholders, adding strict exit-then-enter swaps, FLIP card reflow, no-grey-out parallel retention, and >= 3s reading-dwell guards), introduces 6 chrome-locked semantic scene transitions with bridge caching and the curated course-editorial-v1 acoustic SFX pack (preserving native ding/dudong), enforces layout rhythm, 1080p readability, opaque store overlays, and zero decorative English, and fixes default cropped KGXC logo auto-injection with fail-loud asset resolution"
 }

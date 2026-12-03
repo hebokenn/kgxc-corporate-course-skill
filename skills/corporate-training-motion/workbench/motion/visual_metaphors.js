@@ -2185,21 +2185,22 @@
   }
 
   // ===========================================================================
-  // v9.0.2 EDITORIAL SCENE TRANSITIONS (Low-Cognitive-Load Keynote Transitions)
+  // v9.4.0 CONTINUOUS STAGE HANDOFFS & EDITORIAL SCENE TRANSITIONS
   // ===========================================================================
   const SCENE_TRANSITION_TYPES = Object.freeze([
-    'cut', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
+    'cut', 'shot_cut', 'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
   ]);
 
   /**
-   * Deterministic 1920x1080 Canvas 2D editorial transition compositor.
+   * Deterministic 1920x1080 Canvas 2D transition compositor.
    * Boundary contract: p <= 0 renders exact canvasA, p >= 1 renders exact canvasB.
    * Designed to composite stage-only buffers before painting fixed chrome (top bar, caption, progress bar).
    */
   function drawSceneTransition(ctx, canvasA, canvasB, p, spec = {}, pal = {}) {
     const W = ctx.canvas ? ctx.canvas.width : 1920;
     const H = ctx.canvas ? ctx.canvas.height : 1080;
-    const type = String(spec?.type || 'slide').trim().toLowerCase();
+    const type = String(spec?.type || 'shared_canvas_morph').trim().toLowerCase();
     const t = clamp(Number(p) || 0, 0, 1);
 
     if (t <= 0 || !canvasB) {
@@ -2210,7 +2211,7 @@
       if (canvasB) ctx.drawImage(canvasB, 0, 0, W, H);
       return;
     }
-    if (type === 'cut' || type === 'none') {
+    if (type === 'cut' || type === 'none' || type === 'shot_cut') {
       ctx.drawImage(t < 0.5 ? canvasA : canvasB, 0, 0, W, H);
       return;
     }
@@ -2220,6 +2221,34 @@
     const gold = pal.gold || '#D98A2B';
     const lineStrong = pal.lineStrong || '#CFC8BA';
     const e = easeInOut(t);
+
+    if (type === 'shared_canvas_morph' || type === 'shared_anchor' || type === 'actor_carry') {
+      // v9.4.0: Rock-steady shared canvas handoff — outgoing elements retract softly while incoming
+      // elements emerge in place (no whole-page PPT slide). For per-element Magic Move, implement
+      // `window.renderHandoffBridge` in the director HTML.
+      const exitP = easeInOutQuart(clamp(t / 0.58));
+      const enterP = easeOutQuint(clamp((t - 0.34) / 0.66));
+      const shiftY = type === 'actor_carry' ? 0 : 18;
+      ctx.save();
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+      if (exitP < 1) {
+        ctx.save();
+        ctx.globalAlpha = clamp(1 - exitP);
+        ctx.translate(0, -shiftY * exitP);
+        ctx.drawImage(canvasA, 0, 0, W, H);
+        ctx.restore();
+      }
+      if (enterP > 0) {
+        ctx.save();
+        ctx.globalAlpha = clamp(enterP);
+        ctx.translate(0, shiftY * (1 - enterP));
+        ctx.drawImage(canvasB, 0, 0, W, H);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
 
     if (type === 'slide') {
       const dir = spec.dir || 'left';
@@ -3327,6 +3356,92 @@
     return results;
   }
 
+  /**
+   * v9.4.0: Morph a rounded container/pill/bar smoothly from shapeA { x, y, w, h, r? } to shapeB.
+   * Ideal for turning a hero card into a timeline bar, column into badge, or carrying a shared anchor.
+   */
+  function drawMorphShape(ctx, shapeA, shapeB, p, opts = {}) {
+    const u = easeInOutQuart(clamp(Number(p) || 0));
+    const a = shapeA || shapeB || { x: 0, y: 0, w: 0, h: 0, r: 12 };
+    const b = shapeB || a;
+    const x = lerp(Number(a.x || 0), Number(b.x || 0), u);
+    const y = lerp(Number(a.y || 0), Number(b.y || 0), u);
+    const w = lerp(Number(a.w || 0), Number(b.w || 0), u);
+    const h = lerp(Number(a.h || 0), Number(b.h || 0), u);
+    const r = lerp(Number(a.r ?? 14), Number(b.r ?? 14), u);
+    if (w <= 0.5 || h <= 0.5) return { x, y, w, h, r };
+    roundRect(
+      ctx, x, y, w, h, Math.min(r, w / 2, h / 2),
+      opts.fill ?? '#FFFFFF',
+      opts.stroke ?? null,
+      opts.lineWidth ?? 2,
+      Boolean(opts.shadow)
+    );
+    return { x, y, w, h, r };
+  }
+
+  /**
+   * v9.4.0: Draw a continuous multi-point path/connector that grows progressively along polyline `pts`
+   * to visually guide the learner's eye from one concept/phase to the next without moving the camera.
+   */
+  function drawContinuousConnector(ctx, pts = [], p = 1, opts = {}) {
+    if (!Array.isArray(pts) || pts.length < 2) return null;
+    const u = easeOutQuint(clamp(Number(p) || 0));
+    if (u <= 0.005) return null;
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segLens.push(len);
+      totalLen += len;
+    }
+    if (totalLen <= 0.5) return null;
+    let rem = totalLen * u;
+    let tip = pts[0];
+    let prevTip = pts[0];
+    ctx.save();
+    ctx.strokeStyle = opts.color || '#254C99';
+    ctx.lineWidth = Number(opts.lineWidth ?? 3);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (Array.isArray(opts.dash)) ctx.setLineDash(opts.dash);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < segLens.length; i++) {
+      const len = segLens[i];
+      if (rem >= len) {
+        ctx.lineTo(pts[i + 1].x, pts[i + 1].y);
+        prevTip = pts[i];
+        tip = pts[i + 1];
+        rem -= len;
+      } else {
+        const frac = len > 0 ? rem / len : 0;
+        prevTip = pts[i];
+        tip = {
+          x: lerp(pts[i].x, pts[i + 1].x, frac),
+          y: lerp(pts[i].y, pts[i + 1].y, frac),
+        };
+        ctx.lineTo(tip.x, tip.y);
+        break;
+      }
+    }
+    ctx.stroke();
+    if (opts.arrow !== false && u > 0.12) {
+      const ang = Math.atan2(tip.y - prevTip.y, tip.x - prevTip.x);
+      const sz = Number(opts.arrowSize ?? 11);
+      ctx.setLineDash([]);
+      ctx.fillStyle = opts.color || '#254C99';
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(tip.x - Math.cos(ang - 0.45) * sz, tip.y - Math.sin(ang - 0.45) * sz);
+      ctx.lineTo(tip.x - Math.cos(ang + 0.45) * sz, tip.y - Math.sin(ang + 0.45) * sz);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    return { tip, progress: u };
+  }
+
   global.VisualMetaphors = {
     clamp, easeOut, easeInOut, easeOutExpo, easeOutQuint, easeInOutQuart, easeOutBack, spring, win, lerp,
     roundRect, drawDocumentSheet, drawStrikeThrough,
@@ -3346,5 +3461,7 @@
     drawMaskedTextReveal, drawChoreoCard, drawConnectorFlow,
     // v9.1.1 High-Variety Stage Archetypes (Radial Cycle, Frameless Editorial Strip, Timeline Spotlight)
     drawEditorialStrip, drawRadialCycleStage, drawTimelineSpotlightStage,
+    // v9.4.0 Continuous Element Morphing & Guided Connector Primitives
+    drawMorphShape, drawContinuousConnector,
   };
 })(window);

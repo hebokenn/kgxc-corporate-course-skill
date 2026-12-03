@@ -19,8 +19,16 @@ BUILTIN_SINGLE_USE_CHARTS = {
 }
 
 ALLOWED_TRANSITION_TYPES = {
-    'cut', 'none', 'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
+    'cut', 'none', 'shot_cut',
+    'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
 }
+CONTINUOUS_CONTINUITY_MODES = {
+    'shared_anchor', 'shared_canvas_morph', 'actor_carry', 'shot_cut',
+}
+ALLOWED_CONTINUITY_MODES = CONTINUOUS_CONTINUITY_MODES | {'chapter_break'}
+PPT_PAGE_FLIP_TRANSITIONS = {'slide', 'paper_slide', 'card_flip', 'wipe'}
+ALLOWED_CAMERA_POLICIES = {'locked', 'shot_cuts'}
 HIGH_EMPHASIS_TRANSITIONS = {'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through'}
 ALLOWED_TRANSITION_SFX = {
     'none', 'page_turn', 'paper_slide', 'wind_swoosh', 'studio_forward', 'zen_wake',
@@ -36,7 +44,7 @@ BUILTIN_SINGLE_USE_STAGES = {
     'hero_to_dock', 'center_grow_row',
 }
 LAZY_MOTION_PLAN_RE = re.compile(
-    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder)',
+    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns)',
     re.IGNORECASE,
 )
 
@@ -123,18 +131,26 @@ def validate_blueprint(data) -> dict:
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
     strict_v91 = (
-        bp_version.startswith(('9.1', '9.2', '9.3'))
+        bp_version.startswith(('9.1', '9.2', '9.3', '9.4'))
         or (isinstance(data, dict) and data.get('require_motion_plan') is True)
     )
     strict_v93 = (
-        bp_version.startswith('9.3')
+        bp_version.startswith(('9.3', '9.4'))
         or (isinstance(data, dict) and data.get('require_transitions') is True)
+    )
+    strict_v94 = (
+        bp_version.startswith('9.4')
+        or (isinstance(data, dict) and data.get('require_continuity') is True)
     )
     media_asset_scenes = {}
     prev_media_assets = set()
     prev_media_scene = None
     non_cut_transition_count = 0
     transition_eligible_count = 0
+    continuous_link_count = 0
+    non_chapter_link_count = 0
+    ppt_flip_count = 0
+    consec_ppt_flips = []
 
     for idx, sc in enumerate(scenes):
         if not isinstance(sc, dict):
@@ -266,6 +282,49 @@ def validate_blueprint(data) -> dict:
             transition_eligible_count += 1
             if tr_type and tr_type not in ('cut', 'none'):
                 non_cut_transition_count += 1
+            if tr_type in PPT_PAGE_FLIP_TRANSITIONS:
+                ppt_flip_count += 1
+                consec_ppt_flips.append(sid)
+                if strict_v94 and len(consec_ppt_flips) == 3:
+                    errors.append(
+                        f'连续 3 场使用整页翻页式转场（{", ".join(consec_ppt_flips)}），易产生 PPT 割裂感，请改用 shared_anchor / shared_canvas_morph / actor_carry 连续衔接'
+                    )
+            else:
+                consec_ppt_flips = []
+
+        # v9.4.0: Locked camera / discrete shot-cuts policy + cross-scene continuity link
+        cam_policy = _norm(sc.get('camera_policy'))
+        if strict_v94:
+            if cam_policy and cam_policy not in ALLOWED_CAMERA_POLICIES:
+                errors.append(
+                    f'{sid}: camera_policy "{cam_policy}" 不合法（v9.4.0 仅允许 locked 定机位 或 shot_cuts 分镜切换，禁止慢推/摇晃运镜）'
+                )
+            if choreo == 'camera_tour':
+                errors.append(
+                    f'{sid}: v9.4.0 禁用靠运镜游走的 motion_choreography "camera_tour"，请改用元素位移/形变/重排或分镜切景'
+                )
+            if idx > 0:
+                cl = sc.get('continuity_link')
+                if not isinstance(cl, dict):
+                    errors.append(
+                        f'{sid}: v9.4.0 要求除首场外必填 continuity_link（写明 mode: shared_anchor/shared_canvas_morph/actor_carry/shot_cut/chapter_break 与 carry_element）'
+                    )
+                else:
+                    cl_mode = _norm(cl.get('mode'))
+                    carry = str(cl.get('carry_element') or '').strip()
+                    if cl_mode not in ALLOWED_CONTINUITY_MODES:
+                        errors.append(
+                            f'{sid}: continuity_link.mode "{cl_mode}" 无效（允许：{", ".join(sorted(ALLOWED_CONTINUITY_MODES))}）'
+                        )
+                    else:
+                        if cl_mode == 'shared_anchor' and len(carry) < 4:
+                            errors.append(
+                                f'{sid}: continuity_link.mode=shared_anchor 必须写清具体承接元素 carry_element（≥ 4 字）'
+                            )
+                        if cl_mode != 'chapter_break':
+                            non_chapter_link_count += 1
+                            if cl_mode in CONTINUOUS_CONTINUITY_MODES:
+                                continuous_link_count += 1
 
         # v9.3.1: Real photo / screenshot asset anti-recycling & readability check
         raw_assets = sc.get('media_assets')
@@ -366,7 +425,20 @@ def validate_blueprint(data) -> dict:
         tr_ratio = non_cut_transition_count / transition_eligible_count
         if tr_ratio < 0.6:
             errors.append(
-                f'v9.3 跨场景低认知负荷转场覆盖率过低（{non_cut_transition_count}/{transition_eligible_count} = {tr_ratio:.0%} < 60%），请为场景切换配置 slide/paper_slide/wipe/card_flip/iris/zoom_through'
+                f'v9.3+ 跨场景连续衔接/转场覆盖率过低（{non_cut_transition_count}/{transition_eligible_count} = {tr_ratio:.0%} < 60%），请为场景切换配置 shared_anchor/shared_canvas_morph/actor_carry/shot_cut 等连续过渡'
+            )
+
+    if strict_v94 and transition_eligible_count >= 4:
+        ppt_ratio = ppt_flip_count / transition_eligible_count
+        if ppt_ratio > 0.25:
+            errors.append(
+                f'v9.4.0 整页翻页式转场（slide/paper_slide/card_flip/wipe）占比过高（{ppt_flip_count}/{transition_eligible_count} = {ppt_ratio:.0%} > 25%），仅大章节切换使用，日常推进请改用 shared_anchor / shared_canvas_morph / actor_carry / shot_cut'
+            )
+    if strict_v94 and non_chapter_link_count >= 2:
+        cont_ratio = continuous_link_count / non_chapter_link_count
+        if cont_ratio < 0.75:
+            errors.append(
+                f'v9.4.0 非大章节切换的连续承接占比过低（{continuous_link_count}/{non_chapter_link_count} = {cont_ratio:.0%} < 75%）'
             )
 
     return {
@@ -378,6 +450,8 @@ def validate_blueprint(data) -> dict:
         'pattern_counts': {k: len(v) for k, v in pattern_scenes.items()},
         'media_asset_counts': {k: len(v) for k, v in media_asset_scenes.items()},
         'transition_coverage': round(non_cut_transition_count / transition_eligible_count, 3) if transition_eligible_count else 1.0,
+        'continuity_coverage': round(continuous_link_count / non_chapter_link_count, 3) if non_chapter_link_count else 1.0,
+        'ppt_flip_ratio': round(ppt_flip_count / transition_eligible_count, 3) if transition_eligible_count else 0.0,
         'errors': errors,
         'warnings': warnings,
     }

@@ -200,7 +200,7 @@ console.log('JS_V8_OK');
             self.assertFalse(res['ok'], res)
             self.assertTrue(any('重播' in e for e in res['errors']), res['errors'])
 
-            # Test render_audit hard gate blocking floating walk, text overlap, PPT >25%, dead camera
+            # Test render_audit hard gate blocking floating walk, text overlap, PPT >25%, gratuitous camera drift & low liveness
             bad_audit = p / 'bad_audit.json'
             bad_audit.write_text(json.dumps({
                 'schema': 'kgxc-director-audit/1',
@@ -211,13 +211,14 @@ console.log('JS_V8_OK');
                 'floating_walk_violations': [{'beat_id': 'b1', 'actor': 'staff', 'dx': 18.2}],
                 'text_actor_overlap_violations': [{'beat_id': 'b2', 'text_id': 'danmaku', 'actor': 'cust'}],
                 'scene_replay_violations': [{'scene_id': 's1', 'beat_id': 'b3'}],
-                'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.01, 'pan_span_px': 12}],
+                'gratuitous_camera_motion_violations': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'continuous_drift_frames': 90, 'zoom_span': 0.045, 'pan_span_px': 36}],
+                'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.045, 'pan_span_px': 36, 'continuous_drift_frames': 90}],
             }), encoding='utf-8')
             bad_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=bad_audit)
             self.assertFalse(bad_res['ok'])
             self.assertEqual(len(bad_res['errors']), 6, bad_res['errors'])
 
-            # Clean render_audit must pass
+            # Clean render_audit with locked camera + discrete shot cuts must pass
             good_audit = p / 'good_audit.json'
             good_audit.write_text(json.dumps({
                 'schema': 'kgxc-director-audit/1',
@@ -228,7 +229,9 @@ console.log('JS_V8_OK');
                 'floating_walk_violations': [],
                 'text_actor_overlap_violations': [],
                 'scene_replay_violations': [],
-                'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.14, 'pan_span_px': 72}],
+                'gratuitous_camera_motion_violations': [],
+                'scene_liveness_violations': [],
+                'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.45, 'pan_span_px': 120, 'continuous_drift_frames': 0, 'shot_cut_count': 2}],
             }), encoding='utf-8')
             good_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=good_audit)
             self.assertTrue(good_res['ok'], good_res)
@@ -521,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.1');
+assert.equal(DS.VERSION, '9.4.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -837,19 +840,22 @@ window.initAudit = () => { AUDITOR = DS.createFrameAuditor(); };
 window.finalizeAudit = () => AUDITOR ? AUDITOR.finalize() : null;
 window.renderCover = () => { ctx.fillStyle = '#254C99'; ctx.fillRect(0, 0, 1920, 1080); };
 function renderSc01(ctx, st) {
-  const cam = DS.evalCamera([{at:0,x:-30,y:0,zoom:0.98},{at:1.2,x:20,y:0,zoom:1.05,holdUntil:2.0}], st.sceneT, st.t);
+  const cam = DS.steadyCamera();
   ctx.fillStyle = '#254C99';
   ctx.fillRect(200 + st.sceneT * 180, 260, 420, 240);
   return cam;
 }
 function renderSc02(ctx, st) {
-  const cam = DS.evalCamera([{at:0,x:30,y:0,zoom:0.98},{at:1.2,x:-20,y:0,zoom:1.05,holdUntil:2.0}], st.sceneT, st.t);
+  const cam = DS.steadyCamera();
   ctx.fillStyle = '#C4313D';
   ctx.fillRect(300 + st.sceneT * 200, 320, 480, 220);
   return cam;
 }
 function renderSc03(ctx, st) {
-  const cam = DS.evalCamera([{at:0,x:-20,y:0,zoom:0.99},{at:1.4,x:24,y:0,zoom:1.06,holdUntil:2.0}], st.sceneT, st.t);
+  const cam = DS.evalShotCuts([
+    { at: 0.0, id: 'wide', x: 0, y: 0, zoom: 1.0 },
+    { at: 1.0, id: 'prop_cu', focusX: 600, focusY: 400, zoom: 1.35 },
+  ], st.sceneT);
   ctx.fillStyle = '#18794E';
   ctx.fillRect(360, 260, 180 + Math.round(st.sceneT * 260), 260);
   return cam;
@@ -925,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.1');
+assert.equal(DS.VERSION, '9.4.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1395,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.1');
+assert.equal(DS.VERSION, '9.4.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1711,6 +1717,230 @@ console.log(JSON.stringify({{
             self.assertEqual(chk['media_reuse_count'], 1)
             self.assertTrue(any('缺字白洞' in e for e in chk['errors']))
             self.assertTrue(any('实拍/截图素材高频重复' in e for e in chk['errors']))
+
+    def test_v940_locked_camera_shot_cuts_element_liveness_and_continuity(self):
+        """v9.4.0: ban slow push/sway camera cheats, allow locked+shot_cuts, enforce element liveness & cross-scene continuity."""
+        import check_visual_blueprint
+        js_code = f"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+global.window = global;
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'visual_metaphors.js'))}, 'utf8'));
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'));
+const VM = window.VisualMetaphors;
+const DS = window.DirectorStage;
+
+// 1. evalShotCuts switches cleanly with zero interpolation
+const shots = [
+  {{ at: 0.0, id: 'wide', x: 0, y: 0, zoom: 1.0 }},
+  {{ at: 2.0, id: 'prop_cu', focusX: 1260, focusY: 500, zoom: 1.45 }},
+  {{ at: 4.0, id: 'medium', x: 0, y: 0, zoom: 1.0 }},
+];
+assert.equal(DS.evalShotCuts(shots, 1.99).shotId, 'wide');
+assert.equal(DS.evalShotCuts(shots, 1.99).zoom, 1.0);
+const cu = DS.evalShotCuts(shots, 2.0);
+assert.equal(cu.shotId, 'prop_cu');
+assert.equal(cu.zoom, 1.45);
+assert.ok(cu.x > 0, 'close-up focuses right toward prop');
+
+// 2. evalTransformChain, evalSceneExit, evalSharedAnchor, drawMorphShape, drawContinuousConnector
+const tc0 = DS.evalTransformChain([
+  {{ at: 0, x: 960, y: 480, w: 600, h: 200, scale: 1.1, holdUntil: 2.0 }},
+  {{ at: 2.6, x: 160, y: 200, w: 360, h: 110, scale: 0.9 }},
+], 1.5);
+const tc1 = DS.evalTransformChain([
+  {{ at: 0, x: 960, y: 480, w: 600, h: 200, scale: 1.1, holdUntil: 2.0 }},
+  {{ at: 2.6, x: 160, y: 200, w: 360, h: 110, scale: 0.9 }},
+], 2.8);
+assert.equal(tc0.x, 960);
+assert.equal(tc1.x, 160);
+assert.equal(DS.evalSceneExit(9.0, 10.0).exiting, false);
+assert.equal(DS.evalSceneExit(9.8, 10.0).exiting, true);
+const midAnc = DS.evalSharedAnchor({{ x: 100, y: 200, w: 400, h: 160 }}, {{ x: 900, y: 400, w: 200, h: 80 }}, 0.5);
+assert.ok(midAnc.x > 400 && midAnc.x < 600);
+
+const noop = () => {{}};
+const mockCtx = new Proxy({{
+  canvas: {{ width: 1920, height: 1080 }},
+  measureText: s => ({{ width: String(s).length * 20 }}),
+  createLinearGradient: () => ({{ addColorStop: noop }}),
+}}, {{ get: (t, p) => (p in t ? t[p] : noop), set: () => true }});
+const ms = VM.drawMorphShape(mockCtx, {{ x: 100, y: 100, w: 400, h: 200 }}, {{ x: 300, y: 200, w: 200, h: 80 }}, 0.5, {{ fill: '#fff' }});
+assert.ok(ms.w > 250 && ms.w < 350);
+const cc = VM.drawContinuousConnector(mockCtx, [{{ x: 100, y: 200 }}, {{ x: 500, y: 200 }}, {{ x: 500, y: 500 }}], 0.6, {{ color: '#254C99' }});
+assert.ok(cc && cc.tip && cc.tip.x >= 490);
+
+// 3. Continuous transitions & bridge planning
+const segLines = [
+  {{ id: 'b1', scene_id: 's1', layout_kind: 'kinetic_metaphor', start: 0, end: 5 }},
+  {{ id: 'b2', scene_id: 's2', layout_kind: 'data_sculpture', start: 5, end: 10 }},
+  {{ id: 'b3', scene_id: 's3', layout_kind: 'cinematic_store', start: 10, end: 15 }},
+  {{ id: 'b4', scene_id: 's4', layout_kind: 'cinematic_store', start: 15, end: 20 }},
+];
+const part = DS.partitionSceneFrames(segLines, 20, 24);
+const plan = DS.planSceneTransitions(part.segments, {{
+  transitions: {{ s2: 'shared_anchor', s3: 'shared_canvas_morph', s4: 'shot_cut' }},
+}});
+assert.equal(plan.bridges.length, 2, 'shot_cut stays crisp 0-frame cut while shared_anchor & shared_canvas_morph build bridges');
+assert.equal(plan.bridges[0].frameCount, 16);
+assert.equal(plan.bridges[1].frameCount, 14);
+const autoPlan = DS.planSceneTransitions(part.segments, {{ auto: true }});
+assert.equal(autoPlan.bridges[0].spec.type, 'shared_canvas_morph');
+assert.equal(autoPlan.bridges[2].spec.type, 'actor_carry');
+
+// 4. Auditor catches slow Ken Burns push-in, lateral sway, camera-excused static PPT, and frozen-after-beat-1 liveness;
+//    passes locked camera + element animation AND discrete shot_cuts!
+const lines = [
+  {{ id: 'b1', scene_id: 'sc_slow_push', layout_kind: 'kinetic_metaphor', start: 0, end: 4 }},
+  {{ id: 'b2', scene_id: 'sc_sway_static', layout_kind: 'kinetic_metaphor', start: 4, end: 8 }},
+  {{ id: 'b3', scene_id: 'sc_dead_tail', layout_kind: 'kinetic_metaphor', start: 8, end: 10 }},
+  {{ id: 'b4', scene_id: 'sc_dead_tail', layout_kind: 'kinetic_metaphor', start: 10, end: 12 }},
+  {{ id: 'b5', scene_id: 'sc_dead_tail', layout_kind: 'kinetic_metaphor', start: 12, end: 14 }},
+  {{ id: 'b6', scene_id: 'sc_good_locked', layout_kind: 'kinetic_metaphor', start: 14, end: 16 }},
+  {{ id: 'b7', scene_id: 'sc_good_locked', layout_kind: 'kinetic_metaphor', start: 16, end: 18 }},
+  {{ id: 'b8', scene_id: 'sc_good_locked', layout_kind: 'kinetic_metaphor', start: 18, end: 20 }},
+  {{ id: 'b9', scene_id: 'sc_good_cuts', layout_kind: 'cinematic_store', start: 20, end: 25 }},
+];
+const aud = DS.createFrameAuditor();
+for (let f = 0; f < 600; f++) {{
+  const t = f / 24;
+  const st = DS.resolveTimeline(lines, t);
+  const sT = st.sceneT;
+  if (st.sceneId === 'sc_slow_push') {{
+    // Exact DeepSeek v2 cheat: tiny linear push 1.0 -> 1.045 over 4s
+    aud.beginFrame(f, t, st, st.layoutKind, {{ x: 0, y: 0, zoom: 1.0 + (sT / 4) * 0.045 }});
+    aud.recordMotionBeat('anim');
+  }} else if (st.sceneId === 'sc_sway_static') {{
+    // Exact DeepSeek v1 cheat: alternating left/right sway + big zoom on 3 static cards
+    aud.beginFrame(f, t, st, st.layoutKind, {{ x: Math.sin(sT * 3) * 55, y: 0, zoom: 1.0 + (sT / 4) * 0.12 }});
+    aud.recordMotionElement('k1', {{ x: 120, y: 300, w: 400, h: 200 }});
+    aud.recordMotionElement('k2', {{ x: 560, y: 300, w: 400, h: 200 }});
+    aud.recordMotionElement('k3', {{ x: 1000, y: 300, w: 400, h: 200 }});
+  }} else if (st.sceneId === 'sc_dead_tail') {{
+    // Moves briefly on beat 1 (b3), then completely frozen on b4 & b5
+    aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+    const x = sT < 0.5 ? (100 + sT * 120) : 160;
+    aud.recordMotionElement('d1', {{ x, y: 300, w: 400, h: 200 }});
+  }} else if (st.sceneId === 'sc_good_locked') {{
+    // Locked camera + real element animation across beats
+    aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+    const pos = DS.evalTransformChain([
+      {{ at: 0.0, x: 600, y: 360, w: 720, h: 260 }},
+      {{ at: 2.2, x: 120, y: 240, w: 480, h: 220 }},
+      {{ at: 4.4, x: 120, y: 180, w: 1200, h: 160 }},
+    ], sT);
+    aud.recordMotionElement('hero', pos, {{ scale: pos.scale }});
+    aud.recordAnchor('smb_hero', pos, {{ side: 'out' }});
+  }} else {{
+    // Discrete shot cuts on cinematic_store: wide -> close-up on held prop -> medium
+    const cam = DS.evalShotCuts([
+      {{ at: 0.0, id: 'wide', x: 0, y: 0, zoom: 1.0 }},
+      {{ at: 1.5, id: 'prop_cu', focusX: 1200, focusY: 480, zoom: 1.45 }},
+      {{ at: 3.5, id: 'medium', x: 0, y: 0, zoom: 1.0 }},
+    ], sT);
+    aud.beginFrame(f, t, st, st.layoutKind, cam);
+  }}
+}}
+const rep = aud.finalize();
+const gIds = rep.gratuitous_camera_motion_violations.map(v => v.scene_id).sort();
+assert.deepEqual(gIds, ['sc_slow_push', 'sc_sway_static'], 'must block slow push & sway, allow locked & shot_cuts: ' + JSON.stringify(gIds));
+assert.ok(rep.camera_sway_violations.some(v => v.scene_id === 'sc_sway_static'), 'must catch lateral sway');
+assert.ok(rep.static_ppt_grid_violations.some(v => v.scene_id === 'sc_sway_static'), 'camera motion must NOT excuse static cards');
+assert.ok(rep.scene_liveness_violations.some(v => v.scene_id === 'sc_dead_tail'), 'must catch frozen tail beats');
+assert.ok(!rep.scene_liveness_violations.some(v => v.scene_id === 'sc_good_locked' || v.scene_id === 'sc_good_cuts'));
+const cutsCam = rep.camera_summary.find(c => c.scene_id === 'sc_good_cuts');
+assert.equal(cutsCam.continuous_drift_frames, 0);
+assert.equal(cutsCam.shot_cut_count, 2);
+console.log('JS_V940_OK');
+"""
+        proc = subprocess.run(['node', '-e', js_code], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertIn('JS_V940_OK', proc.stdout)
+
+        # Blueprint v9.4.0 validator blocks bad camera_policy, missing continuity_link, lazy slow-push plan & >25% PPT flips
+        bad_v94_bp = {
+            'version': '9.4',
+            'episode': 'ep_v94_bad',
+            'scenes': [
+                {
+                    'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '开场主题', 'primary_visual': 'custom:smb_intro', 'secondary_role': 'none',
+                    'camera_policy': 'slow_push', 'motion_choreography': 'camera_tour',
+                    'motion_beat_plan': ['镜头缓慢推进展示标题', '再左右晃动切到下一步'],
+                },
+                {
+                    'scene_id': 's2', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'full_journey',
+                    'l1_headline': '第二步拆解', 'primary_visual': 'custom:smb_flow', 'secondary_role': 'none',
+                    'transition_in': 'slide',
+                    'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['顶部流程节点依次伸长', '主箭头延伸并留作下场起点'],
+                },
+                {
+                    'scene_id': 's3', 'layout_kind': 'data_sculpture', 'layout_skeleton': 'grid_7_5',
+                    'l1_headline': '优惠对比', 'primary_visual': 'custom:smb_calc', 'secondary_role': 'none',
+                    'transition_in': 'paper_slide',
+                    'continuity_link': {'mode': 'shared_anchor', 'carry_element': ''},
+                    'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['四类优惠条逐项生长展开', '总价徽章右移落位'],
+                },
+                {
+                    'scene_id': 's4', 'layout_kind': 'summary_board', 'layout_skeleton': 'top_hero_bottom_takeaway',
+                    'l1_headline': '行动收尾', 'primary_visual': 'custom:smb_summary', 'secondary_role': 'none',
+                    'transition_in': 'wipe',
+                    'continuity_link': {'mode': 'chapter_break', 'carry_element': '章末总结'},
+                    'motion_choreography': 'steady_board',
+                },
+            ],
+        }
+        bad_res = check_visual_blueprint.validate_blueprint(bad_v94_bp)
+        self.assertFalse(bad_res['ok'])
+        joined = '\n'.join(bad_res['errors'])
+        self.assertIn('camera_policy', joined)
+        self.assertIn('camera_tour', joined)
+        self.assertIn('惰性静态/套模板描述', joined)
+        self.assertIn('必填 continuity_link', joined)
+        self.assertIn('carry_element', joined)
+        self.assertIn('连续 3 场使用整页翻页式转场', joined)
+
+        # Clean v9.4.0 blueprint passes with 100% continuity & locked/shot_cuts camera
+        good_v94_bp = {
+            'version': '9.4',
+            'episode': 'ep_v94_good',
+            'scenes': [
+                {
+                    'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '看懂企业购核心价值', 'primary_visual': 'custom:smb_prism', 'secondary_role': 'none',
+                    'camera_policy': 'locked', 'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['主棱镜居中展开三大权益', '右上企业徽章缩移留作下场承接锚点'],
+                },
+                {
+                    'scene_id': 's2', 'layout_kind': 'data_sculpture', 'layout_skeleton': 'full_journey',
+                    'l1_headline': '四类优惠怎么算最省', 'primary_visual': 'custom:smb_ledger', 'secondary_role': 'none',
+                    'camera_policy': 'locked', 'transition_in': 'shared_anchor',
+                    'continuity_link': {'mode': 'shared_anchor', 'carry_element': '企业徽章落位成账本抬标'},
+                    'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['承接企业徽章展开四列算账条', '合计省额徽章变形为引导箭头'],
+                },
+                {
+                    'scene_id': 's3', 'layout_kind': 'cinematic_store', 'layout_skeleton': 'store_wide',
+                    'primary_visual': 'custom:store_demo_prop', 'secondary_role': 'none',
+                    'camera_policy': 'shot_cuts', 'transition_in': 'shared_canvas_morph',
+                    'continuity_link': {'mode': 'actor_carry', 'carry_element': '店员手持企微卡走入全景后切特写'},
+                    'motion_choreography': 'actor_staging',
+                },
+                {
+                    'scene_id': 's4', 'layout_kind': 'summary_board', 'layout_skeleton': 'top_hero_bottom_takeaway',
+                    'l1_headline': '回店三步立刻上手', 'primary_visual': 'custom:smb_action_board', 'secondary_role': 'none',
+                    'camera_policy': 'locked', 'transition_in': 'shared_canvas_morph',
+                    'continuity_link': {'mode': 'shared_canvas_morph', 'carry_element': '同底幕收束门店前景并展开三步清单'},
+                    'motion_choreography': 'steady_board',
+                },
+            ],
+        }
+        good_res = check_visual_blueprint.validate_blueprint(good_v94_bp)
+        self.assertTrue(good_res['ok'], good_res['errors'])
+        self.assertEqual(good_res['continuity_coverage'], 1.0)
+        self.assertEqual(good_res['ppt_flip_ratio'], 0.0)
 
 
 if __name__ == '__main__':

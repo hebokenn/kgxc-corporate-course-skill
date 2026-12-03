@@ -748,7 +748,7 @@ const BRIDGE_HELPER_JS = `(() => {
     ctxB.clearRect(0, 0, W, H);
     ctxB.drawImage(main, 0, 0, W, H);
 
-    // 4. Composite transition on full stage
+    // 4. Composite transition or custom per-element Magic Move handoff on full stage
     const DS = window.DirectorStage;
     const VM = window.VisualMetaphors;
     const p = DS && typeof DS.bridgeProgress === 'function'
@@ -756,10 +756,16 @@ const BRIDGE_HELPER_JS = `(() => {
       : (frameIdx - bridge.startFrame + 1) / (bridge.frameCount + 1);
     const pal = window.__COURSE_PAL__ || (data && data.epMeta && data.epMeta.pal) || {};
     ctx.clearRect(0, 0, W, H);
-    if (VM && typeof VM.drawSceneTransition === 'function') {
-      VM.drawSceneTransition(ctx, bufA, bufB, p, bridge.spec || {}, pal);
-    } else {
-      ctx.drawImage(p < 0.5 ? bufA : bufB, 0, 0, W, H);
+    let customHandled = false;
+    if (typeof window.renderHandoffBridge === 'function') {
+      customHandled = Boolean(window.renderHandoffBridge(ctx, bridge, p, fps, data, { bufA, bufB, splitChrome, pal }));
+    }
+    if (!customHandled) {
+      if (VM && typeof VM.drawSceneTransition === 'function') {
+        VM.drawSceneTransition(ctx, bufA, bufB, p, bridge.spec || {}, pal);
+      } else {
+        ctx.drawImage(p < 0.5 ? bufA : bufB, 0, 0, W, H);
+      }
     }
 
     // 5. Overlay fixed chrome (top bar, current subtitle, segmented progress bar) on top

@@ -272,6 +272,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     overlaps = data.get('text_actor_overlap_violations') or []
     replays = data.get('scene_replay_violations') or []
     sways = data.get('camera_sway_violations') or []
+    gratuitous_cams = data.get('gratuitous_camera_motion_violations') or []
+    liveness_violations = data.get('scene_liveness_violations') or []
     premature = data.get('premature_reveal_violations') or []
     info_overwrites = data.get('info_overwrite_violations') or []
     floating_props = data.get('floating_prop_violations') or []
@@ -310,6 +312,16 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         sample = sways[0]
         errors.append(
             f'检测到 {len(sways)} 个场景存在无意义镜头晃动/漂移（如 {sample.get("scene_id")} {sample.get("layout_kind")}: {sample.get("reason")}）'
+        )
+    if gratuitous_cams:
+        sample = gratuitous_cams[0]
+        errors.append(
+            f'检测到 {len(gratuitous_cams)} 个场景存在禁止的缓慢推进/平移漂移运镜（如 {sample.get("scene_id")} 连续漂移 {sample.get("continuous_drift_frames")} 帧, zoom={sample.get("zoom_span")}, pan={sample.get("pan_span_px")}px），请全片锁定机位（DS.steadyCamera）或使用分镜切景（DS.evalShotCuts），靠元素动画推进画面'
+        )
+    if liveness_violations:
+        sample = liveness_violations[0]
+        errors.append(
+            f'检测到 {len(liveness_violations)} 个动态场景缺乏持续元素演进（{sample.get("reason") or sample.get("scene_id")}），请用元素位移/变形/生长/重排或分镜切景驱动画面'
         )
     if premature:
         sample = premature[0]
@@ -393,18 +405,17 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'连续出现 {max_consec} 个 PPT 框体 Beat（上限 {max_consecutive_card_box} 个），禁止连续卡片翻页'
         )
-    dead_cams = [
-        c for c in cams
-        if c.get('layout_kind') in ('cinematic_store', 'kinetic_metaphor', 'data_sculpture')
-        and int(c.get('frames', 0)) >= 48
-        and float(c.get('zoom_span', 0.0)) < 0.035
-        and float(c.get('pan_span_px', 0.0)) < 26.0
-    ]
-    if dead_cams:
-        ids = ', '.join(str(c.get('scene_id')) for c in dead_cams[:5])
-        errors.append(
-            f'{len(dead_cams)} 个动态场景缺少真实电影级运镜（zoom_span<0.035 且 pan<26px）: {ids}'
-        )
+    # v9.4.0: Mandatory camera motion (dead_cams) is retired. All scenes default to locked framing
+    # (`DS.steadyCamera()` or discrete `DS.evalShotCuts()`); motion is enforced via element liveness
+    # (`scene_liveness_violations` + `static_ppt_grid_violations`) and anti-drift (`gratuitous_camera_motion_violations`).
+    for c in cams:
+        if int(c.get('continuous_drift_frames', 0)) >= 4 and (
+            float(c.get('zoom_span', 0.0)) > 0.008 or float(c.get('pan_span_px', 0.0)) > 6.0
+        ) and not gratuitous_cams:
+            errors.append(
+                f'检测到场景 {c.get("scene_id")} 存在缓慢推进/平移漂移运镜（连续漂移 {c.get("continuous_drift_frames")} 帧），请改为锁定机位或分镜切景'
+            )
+            break
 
     pb = data.get('progress_bar_summary')
     total_beats = int(data.get('total_beats', 0))
@@ -418,7 +429,19 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
                 f'分段进度条未随时间轴正常切换（仅激活 {pb.get("visited_segments", 0)}/{pb.get("segment_count", 0)} 段），请检查 buildNavSegments 场景绑定'
             )
 
-    steady_scenes = [c.get('scene_id') for c in cams if c.get('layout_kind') == 'summary_board' and c.get('scene_id')]
+    steady_scenes = [
+        c.get('scene_id') for c in cams
+        if c.get('scene_id') and (
+            c.get('layout_kind') == 'summary_board'
+            or (
+                int(c.get('continuous_drift_frames', 0)) == 0
+                and (
+                    int(c.get('shot_cut_count', 0)) > 0
+                    or (float(c.get('zoom_span', 0.0)) <= 0.008 and float(c.get('pan_span_px', 0.0)) <= 6.0)
+                )
+            )
+        )
+    ]
     return {
         'total_frames': data.get('total_frames', 0),
         'total_beats': total_beats,
@@ -429,6 +452,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'text_actor_overlap_count': len(overlaps),
         'scene_replay_count': len(replays),
         'camera_sway_count': len(sways),
+        'gratuitous_camera_motion_count': len(gratuitous_cams),
+        'scene_liveness_count': len(liveness_violations),
         'premature_reveal_count': len(premature),
         'info_overwrite_count': len(info_overwrites),
         'floating_prop_count': len(floating_props),
@@ -445,7 +470,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'visual_pattern_violation_count': len(visual_patterns),
         'progress_bar': pb,
         'steady_scenes': steady_scenes,
-        'dead_camera_scenes': [c.get('scene_id') for c in dead_cams],
+        'dead_camera_scenes': [],
         'errors': errors,
     }
 
