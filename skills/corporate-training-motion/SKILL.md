@@ -49,7 +49,8 @@ description: 酷果星创课程设计与制作统一入口（9.3.0 杂志级信�
    - 从 `workbench/course-palettes.json` 中 `random_eligible: true` 的 16 套浅色色板（无绿色）随机抽取；深色仅用户明确指定时启用。
    - 酷果片头/片尾使用 `scripts/bookends.py`（R5/R8 母版，`3.72s–4.34s` 浮现标题）；封面、顶栏与总结卡等比加载原版透明 `assets/brand/kgxc/kgxc-logo.png`；封面默认仅第 0 帧显示并写入 `attached_pic`。
    - **底部分段章节进度条（默认「融合进度胶囊」方案 A，高 `48px`，禁止单根总进度条）**：正片调用 `DirectorStage.buildNavSegments` 与 `VisualMetaphors.drawSegmentedProgressBar` 渲染三态并记录 `auditor.recordProgressBar(navInfo)`；单行字幕位于 `y = 988` 独立避让。
-   - **低认知负荷编辑部转场与扩充实录音效（可选接入）**：在 `visual-blueprint.json` 中为各场景按语义声明 `transition_in`（白名单：`slide` / `paper_slide` / `card_flip` / `wipe` / `iris` / `zoom_through`，禁用故障风/马赛克/百叶窗，禁止相邻连用同种高强调转场）；导演页声明 `window.__STAGE_CHROME_SPLIT__ = true` 并区分 `stageOnly` / `chromeOnly` 时，转场仅切换舞台层，顶栏、字幕与底部进度条全程锚定不动。音效在完整保留 `teaching-native-v1`（`ding` / `dudong`）的基础上，新增可选精选包 `assets/sfx/course-editorial-v1/`（含 5 枚转场音 `page_turn / paper_slide / wind_swoosh / studio_forward / zen_wake` 与 4 枚要点弹出/提示音 `glass_snap / organic_focus / studio_step / minimal_notif`），转场音自动落入切点前句间静音缝并与句首 `ding/dudong` 互斥避让。
+   - **低认知负荷编辑部转场与扩充实录音效（9.3.1 默认强制启用）**：在 `visual-blueprint.json`（`"version": "9.3.1"`）中为各场景按语义声明 `transition_in`（白名单：`slide` / `paper_slide` / `card_flip` / `wipe` / `iris` / `zoom_through`，禁用故障风/马赛克/百叶窗，禁止相邻连用同种高强调转场，且全集非 `cut` 转场覆盖率 **≥ 60%**）；`render_director_incremental.mjs` 默认启用自动语义转场（`--no-transitions` 可显式关闭），配合 `window.__STAGE_CHROME_SPLIT__ = true` 区分 `stageOnly` / `chromeOnly` 让顶栏、字幕与底部进度条全程锚定不动。音效在保留 `teaching-native-v1` 基础上，支持 `assets/sfx/course-editorial-v1/` 并在切点句间静音缝自动避让。
+   - **实拍/截图素材防复用、场景稳定驻留与零缺字白洞（9.3.1 新增硬门禁）**：① 主教学场景按完整微主题组织（建议 **12–30 秒/场**，靠场内累进与动态编排推进，门禁 A 拦截连续 ≥ 3 场均 `< 6s` 或中位停留 `< 8s` 的快闪换屏）；② 强依赖真实门店照/后台截图的课程须在蓝图声明 `media_assets` 并在渲染期调用 `auditor.recordMediaAsset`，**禁止相邻场景连贴同一底图、禁止单张照片/截图全集复用 > 3 次、禁止小图硬拉糊图（`> 2.2x`）或拦腰裁字**，截图类主视觉须以局部放大特写/高亮标注/高清重绘 UI 呈现，绝不做“左店图+右蓝块提词器”；③ 字幕与画面严禁出现缺字白洞（`missing_glyph_violations` / SRT 汉字异常夹空格自动拦截）。
 
 ## 3. 双层时间轴、音画同步与防重播铁律
 
@@ -67,7 +68,7 @@ description: 酷果星创课程设计与制作统一入口（9.3.0 杂志级信�
    ```bash
    python3 SKILL_DIR/scripts/verify_delivery.py <video.mp4> --srt <sub.srt> --cover <cover.png> --timeline <timeline.json> --render-audit <render_audit.json> --visual-blueprint <visual-blueprint.json> --strict-ppt-guard --require-attached-pic
    ```
-   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/骨架连用超限与相邻构图克隆（`visual_pattern`）、无意义装饰英文（`decorative_english`）、1080p 过小字号（`small_font`）、实景半透明叠卡透底（`translucent_overlay`）、静态 PPT 网格原地淡入（`static_ppt_grid`）与虚线骨架占位槽（`skeleton_placeholder`）**、实景无互动悬空道具、快闪 PPT、总结板书晃动、PPT 框体 > 25%、动态场景无真实运镜、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
+   强拦截：走路飘移、文字压人物/压字幕区、同场景动画归零重播、画面抢先旁白剧透（>80ms）、并列指标原地覆盖（`info_overwrite`）、**同屏双载体复述同一组数据（`redundant_data`）、同屏叠双 L1 标题（`double_headline`）、同集内置图表/骨架连用超限与相邻构图克隆（`visual_pattern`）、实拍/截图高频复贴或低清拉伸糊图（`media_reuse`）、中文缺字白洞（`missing_glyph` / SRT 异常夹空格）、场景切分过碎快闪换屏（连续 ≥ 3 场 `< 6s`）、无意义装饰英文（`decorative_english`）、1080p 过小字号（`small_font`）、实景半透明叠卡透底（`translucent_overlay`）、静态 PPT 网格原地淡入（`static_ppt_grid`）与虚线骨架占位槽（`skeleton_placeholder`）**、实景无互动悬空道具、快闪 PPT、总结板书晃动、PPT 框体 > 25%、动态场景无真实运镜、SRT 与时间轴脱节、音画/封面/字幕/尾音缺陷。
 2. **门禁 B（实际抽帧目视核验 + 眯眼测试）**：
    - 从最终编码 MP4 抽取并实际查看：人物迈步中段帧、对话气泡高峰帧、非门店信息图/定制隐喻帧、关键结论与总结卡“触发前 0.2s vs 触发后 0.4s”对照帧、首帧封面与第 1 帧片头；
    - **9.3.0 眯眼测试（Squint Test）与清晰度否决**：① 1 秒看清唯一 L1 标题与唯一视觉主角；② 无左右重复展示同一组数据、无随机漂浮胶囊墙；③ 整集构图节奏多样（非满篇左图右文）且图形语言贴合业务不套模子；④ 卡片/清单字号清晰（正文 ≥ 22px）、实景卡片实底不透背后货架、无莫名其妙的英文装饰词。

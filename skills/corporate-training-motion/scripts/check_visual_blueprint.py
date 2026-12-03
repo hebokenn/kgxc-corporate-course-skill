@@ -122,7 +122,19 @@ def validate_blueprint(data) -> dict:
     seen_ids = set()
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
-    strict_v91 = bp_version.startswith('9.1') or (isinstance(data, dict) and data.get('require_motion_plan') is True)
+    strict_v91 = (
+        bp_version.startswith(('9.1', '9.2', '9.3'))
+        or (isinstance(data, dict) and data.get('require_motion_plan') is True)
+    )
+    strict_v93 = (
+        bp_version.startswith('9.3')
+        or (isinstance(data, dict) and data.get('require_transitions') is True)
+    )
+    media_asset_scenes = {}
+    prev_media_assets = set()
+    prev_media_scene = None
+    non_cut_transition_count = 0
+    transition_eligible_count = 0
 
     for idx, sc in enumerate(scenes):
         if not isinstance(sc, dict):
@@ -250,6 +262,36 @@ def validate_blueprint(data) -> dict:
                 )
         prev_transition_type = tr_type
         prev_transition_scene = sid
+        if idx > 0:
+            transition_eligible_count += 1
+            if tr_type and tr_type not in ('cut', 'none'):
+                non_cut_transition_count += 1
+
+        # v9.3.1: Real photo / screenshot asset anti-recycling & readability check
+        raw_assets = sc.get('media_assets')
+        cur_assets = set()
+        if isinstance(raw_assets, list):
+            for a in raw_assets:
+                aid = _norm(a)
+                if not aid:
+                    continue
+                cur_assets.add(aid)
+                media_asset_scenes.setdefault(aid, []).append(sid)
+            if cur_assets and prev_media_assets:
+                shared = sorted(cur_assets & prev_media_assets)
+                if shared and prev_media_scene:
+                    errors.append(
+                        f'{sid}: 与前一场景 {prev_media_scene} 连续复用同一实拍/截图素材（{", ".join(shared)}），请切换画面素材或改用原创信息图/情境演绎'
+                    )
+        prev_media_assets = cur_assets
+        prev_media_scene = sid if cur_assets else None
+
+        if strict_v93 and ('screenshot' in primary or 'capture' in primary):
+            plan_str = ' '.join(str(x) for x in raw_plan) if isinstance(raw_plan, list) else str(raw_plan or '')
+            if not re.search(r'(放大|特写|高亮|聚焦|重绘|标注|聚光|拆解|zoom|callout|highlight|redraw)', plan_str, re.IGNORECASE):
+                errors.append(
+                    f'{sid}: 截图类主视觉 ({primary}) 的 motion_beat_plan 须写明局部放大特写、高亮标注或高清重绘交互，禁止整张原图静态缩贴'
+                )
 
         is_custom = primary.startswith('custom:') or primary.startswith('custom_') or _norm(secondary).startswith('custom:')
         if is_custom:
@@ -314,6 +356,19 @@ def validate_blueprint(data) -> dict:
             f'v9.1 反套模板要求单集业务定制图形 (custom:*) 占比 ≥ 50%（当前 {custom_visual_count}/{non_store_count}），请按每场内容语义原创视觉意象'
         )
 
+    for aid, sids in sorted(media_asset_scenes.items()):
+        if len(sids) > 3:
+            errors.append(
+                f'同一实拍/截图素材 "{aid}" 在本集重复出现 {len(sids)} 次（上限 3 次）：{", ".join(sids)}；禁止拿少量门店照/截图循环当墙纸'
+            )
+
+    if strict_v93 and transition_eligible_count >= 2:
+        tr_ratio = non_cut_transition_count / transition_eligible_count
+        if tr_ratio < 0.6:
+            errors.append(
+                f'v9.3 跨场景低认知负荷转场覆盖率过低（{non_cut_transition_count}/{transition_eligible_count} = {tr_ratio:.0%} < 60%），请为场景切换配置 slide/paper_slide/wipe/card_flip/iris/zoom_through'
+            )
+
     return {
         'ok': not errors,
         'episode': episode,
@@ -321,6 +376,8 @@ def validate_blueprint(data) -> dict:
         'non_store_scene_count': non_store_count,
         'custom_visual_count': custom_visual_count,
         'pattern_counts': {k: len(v) for k, v in pattern_scenes.items()},
+        'media_asset_counts': {k: len(v) for k, v in media_asset_scenes.items()},
+        'transition_coverage': round(non_cut_transition_count / transition_eligible_count, 3) if transition_eligible_count else 1.0,
         'errors': errors,
         'warnings': warnings,
     }

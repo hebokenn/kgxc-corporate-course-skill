@@ -213,11 +213,51 @@ def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_d
             if not changed_single:
                 issues.append(f'Beat {b.get("id")} 时长 {dur_b:.1f}s 且首尾主画面变化过小，建议拆句或补强视觉演进')
 
+    # v9.3.1: Scene dwell-time anti-flash-PPT check (prevents 3-second hyper-fragmented slide flipping)
+    scene_runs = []
+    for b in beats:
+        sid = str(b.get('scene_id') or b.get('id') or '')
+        s_t = float(b.get('start', 0.0))
+        e_t = float(b.get('end', s_t))
+        if scene_runs and scene_runs[-1]['scene_id'] == sid:
+            scene_runs[-1]['end'] = max(scene_runs[-1]['end'], e_t)
+            scene_runs[-1]['beats'] += 1
+        else:
+            scene_runs.append({'scene_id': sid, 'start': s_t, 'end': e_t, 'beats': 1})
+    scene_durs = [round(max(0.0, r['end'] - r['start']), 2) for r in scene_runs]
+    scene_dwell_stats = {
+        'scene_count': len(scene_runs),
+        'min_sec': min(scene_durs) if scene_durs else 0.0,
+        'median_sec': sorted(scene_durs)[len(scene_durs) // 2] if scene_durs else 0.0,
+        'short_scene_count': sum(1 for d in scene_durs if d < 6.0),
+    }
+    if total_dur >= 30.0 and len(scene_runs) >= 6:
+        short_run = []
+        max_short_run = []
+        for r, d in zip(scene_runs, scene_durs):
+            if d < 6.0:
+                short_run.append((r['scene_id'], d))
+                if len(short_run) > len(max_short_run):
+                    max_short_run = list(short_run)
+            else:
+                short_run = []
+        if len(max_short_run) >= 3:
+            seq = ', '.join(f'{sid}({d:.1f}s)' for sid, d in max_short_run[:5])
+            issues.append(
+                f'连续 {len(max_short_run)} 个场景停留均 <6.0s（{seq}），存在 3 秒快闪换屏风险，请合并为完整微主题场景并在场内累进演进'
+            )
+        short_ratio = scene_dwell_stats['short_scene_count'] / len(scene_runs)
+        if scene_dwell_stats['median_sec'] < 8.0 and short_ratio > 0.35:
+            issues.append(
+                f'全集场景切分过碎（中位停留 {scene_dwell_stats["median_sec"]:.1f}s < 8.0s，短场占比 {short_ratio:.0%} > 35%），请保持主教学场景 12–30s 稳定演进'
+            )
+
     return {
         'beats_checked': len(beats),
         'transitions': transitions,
         'stagnant_spans': stagnant_spans,
         'replay_pairs': replay_pairs,
+        'scene_dwell': scene_dwell_stats,
         'issues': issues,
     }
 
@@ -242,6 +282,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     small_fonts = data.get('small_font_violations') or []
     translucent_overlays = data.get('translucent_overlay_violations') or []
     skeleton_placeholders = data.get('skeleton_placeholder_violations') or []
+    missing_glyphs = data.get('missing_glyph_violations') or []
+    media_reuses = data.get('media_reuse_violations') or []
     static_ppt_grids = data.get('static_ppt_grid_violations') or []
     visual_patterns = data.get('visual_pattern_violations') or []
     card_ratio = float(data.get('card_box_ratio', 0.0))
@@ -319,6 +361,16 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(skeleton_placeholders)} 处信息页使用虚线灰条骨架占位槽（如 {sample.get("scene_id")}/{sample.get("placeholder_id")}），请改用 DS.evalReflowCards 动态重排或主角入坞'
         )
+    if missing_glyphs:
+        sample = missing_glyphs[0]
+        errors.append(
+            f'检测到 {len(missing_glyphs)} 处画面文字疑似缺字白洞/乱码（如 {sample.get("scene_id")}/{sample.get("text_id")}: {sample.get("text")}），请核查字体字形覆盖与文案'
+        )
+    if media_reuses:
+        sample = media_reuses[0]
+        errors.append(
+            f'检测到 {len(media_reuses)} 处实拍/截图素材高频重复或低清拉伸糊图（{sample.get("reason") or sample.get("asset_id")}），请减少贴图复用或改用高清局部特写/原创图示'
+        )
     if static_ppt_grids:
         sample = static_ppt_grids[0]
         errors.append(
@@ -387,6 +439,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'small_font_count': len(small_fonts),
         'translucent_overlay_count': len(translucent_overlays),
         'skeleton_placeholder_count': len(skeleton_placeholders),
+        'missing_glyph_count': len(missing_glyphs),
+        'media_reuse_count': len(media_reuses),
         'static_ppt_grid_count': len(static_ppt_grids),
         'visual_pattern_violation_count': len(visual_patterns),
         'progress_bar': pb,
@@ -496,6 +550,9 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
                     warnings.append(f'字幕第 {i + 1} 条较长 ({len(c["text"])} 字): {c["text"]}')
                 if strict_no_punctuation and any(unicodedata.category(ch).startswith('P') for ch in c['text']):
                     errors.append(f'字幕第 {i + 1} 条含标点: {c["text"]}')
+                    break
+                if re.search(r'[\uFFFD\u25A1\u25AF]|[\u4e00-\u9fff][ \u3000]+[\u4e00-\u9fff]', c['text']):
+                    errors.append(f'字幕第 {i + 1} 条检测到缺字白洞或中文异常空格: {c["text"]}')
                     break
                 if i > 0 and cues[i - 1]['end'] > c['start'] + 0.002:
                     errors.append(f'字幕第 {i} 与 {i + 1} 条时间重叠')

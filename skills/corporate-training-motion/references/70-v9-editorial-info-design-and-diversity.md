@@ -77,11 +77,15 @@ python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json> --ma
    - 单集非实景场景 ≥ 4 个时，任何单一版式骨架占比 **≤ 50%**，防止整集陷入机械分栏；
 4. **必须包含业务现场定制图形**：当单集非实景信息场景 ≥ 4 个时，至少包含 **1 个 `custom:*` 业务定制视觉**，禁止整集纯靠内置原语排列组合；
 5. **漂浮胶囊克制与纯中文洁净**：禁止 `floating_pill_wall`，单场景漂浮胶囊 `capsule_count <= 2`；标题与眉标禁止出现无业务意义的装饰性英文；
-6. **低认知负荷转场白名单（填写 `transition_in` 时校验）**：仅允许 `cut / slide / paper_slide / card_flip / wipe / iris / zoom_through`（禁用故障风、像素化、百叶窗等高干扰特效），且相邻两场禁止连续复用同一种高强调转场（`paper_slide / card_flip / wipe / iris / zoom_through`）；
-7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` 蓝图必检）**：
+6. **低认知负荷转场白名单与 9.3.1 默认强制覆盖率**：仅允许 `cut / slide / paper_slide / card_flip / wipe / iris / zoom_through`（禁用故障风、像素化、百叶窗等高干扰特效），相邻两场禁止连续复用同一种高强调转场；`version: "9.3.1"` 蓝图要求除首场外非 `cut` 转场覆盖率 **≥ 60%**，`render_director_incremental.mjs` 默认启用自动语义转场（`--no-transitions` 可关闭）；
+7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` / `"9.3.1"` 蓝图必检）**：
    - **只复用运动物理，绝不套画面模板**：`radial_cycle / timeline_spotlight / editorial_strip / hero_to_dock / center_grow_row` 等任何现成舞台原语**单集最多出现 1 次**，鼓励绝大多数信息场按本课真实业务意象使用 `bespoke_metaphor` / `custom_choreo` + `custom:*` 原创绘制（单集 `custom:*` 占比 **≥ 50%**）；
    - **每场必填动作演变剧本（`motion_beat_plan`）**：在写代码前强制用 2–4 个具体演变阶段写清本场画面如何随口播物理变形（例如 `["全幅天平居中登场", "左倾失衡并缩移左侧，右侧展红条", "右倾回正，红条压扁上移绿条展开"]`），严禁填写“原地淡入 / 静态展示 / 套模板 / 虚线占位”；
-   - **禁止虚线空槽**：默认禁止 `use_skeleton_placeholders: true`（仅真实待填表单/打卡练习豁免）。
+   - **禁止虚线空槽**：默认禁止 `use_skeleton_placeholders: true`（仅真实待填表单/打卡练习豁免）；
+8. **9.3.1 实拍/截图防复用、场景驻留与缺字白洞硬门禁**：
+   - 蓝图与运行期遥测（`auditor.recordMediaAsset`）联合拦截：相邻场景禁连贴同一底图/截图、单图全集出现上限 **≤ 3 次**、小图（原生 `< 640px`）拉伸 `> 2.2x` 糊图直接报错；截图类主视觉必须在 `motion_beat_plan` 中声明局部放大特写、高亮标注或高清重绘 UI；
+   - 门禁 A 拦截 3 秒快闪换屏（长片连续 ≥ 3 场 `< 6s` 或中位停留 `< 8s` 且短场 `> 35%`），要求主教学场景按完整微主题组织（12–30 秒/场）并在场内累进推进；
+   - 字幕 SRT 与渲染文本联合拦截缺字替换符与中文正文异常夹空格白洞（`missing_glyph_violations`）。
 
 ---
 

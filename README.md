@@ -6,7 +6,7 @@
 
 源自酷果星创门店培训的真实制课实践，教学设计与制作流程可替换为自有品牌复用。
 
-[![Skill Version](https://img.shields.io/badge/Skill-v9.3.0-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v9.3.0)
+[![Skill Version](https://img.shields.io/badge/Skill-v9.3.1-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v9.3.1)
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-234B9A?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Verified-macOS_Apple_Silicon-595E6A?style=flat-square)](docs/DEPENDENCIES.md)
 [![Agents](https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex_%7C_Cursor-1A7454?style=flat-square)](#安装与使用)
@@ -14,7 +14,7 @@
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v71/kgxc-v71-promo-poster.jpg" width="760" alt="69 秒演示片封面"></a><br>
 <sub>69 秒演示片由 Antigravity 调用本套件实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v71/kgxc-v71-promo.mp4">下载 1080p MP4</a> · <a href="docs/media/v71/kgxc-v71-promo.srt">下载 SRT 字幕</a> · <a href="docs/media/v71/kgxc-v71-promo-cover.png">查看第 0 帧封面</a></sub>
 
-[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v9.3.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.0/kgxc-course-suite-v9.3.0.zip)
+[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v9.3.1](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.1/kgxc-course-suite-v9.3.1.zip)
 
 </div>
 
@@ -80,8 +80,9 @@ Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source i
 | **小字发糊、卡片透出背景或乱加英文装饰** | 1080p 画面正文与卡片条目保持清晰大字号，门店实景叠加的卡片采用实底不透背景、退阶不靠整卡变半透明，且中文课不塞无业务意义的英文装饰词 |
 | **AI 偷懒用同一套柱图和版式凑数** | 写渲染代码前先检查全集视觉多样化排期，限制同一内置图表与现成舞台反复套用，要求大部分信息场景按业务现场原创定制图形并先写出本场的动态演变剧本 |
 | **留空等填空、原地淡入像静态 PPT** | 淘汰默认虚线灰条占位槽与原地静态淡入；改用按内容语义生长的空间编舞（开场大字居中再入坞顶部、全幅隐喻演完再平滑缩移分屏、先出后进防叠字、卡片动态缩放重排与焦点推拉镜头），有效并列要点保留清晰原色不灰化，快节奏列举采用累进重排避免未读完就被删卡，并通过门禁自动拦截静态网格页 |
-| **小样好看、正片水准掉档，或动画抢跑剧透** | 试听小样与全集正片共用同一套导演内核；画面随旁白开口时刻逐项浮现，不提前剧透，总结页保持机位稳定不晃动，也不做几秒一翻页的快闪大卡片 |
-| **场景之间只有生硬硬切、节奏单调** | 内置 6 种克制的课程语义转场（顺向平推、纸卡滑入、翻面破误区、品牌斜带跨章、圆孔聚焦与穿屏缩放），切换中间舞台时顶部品牌栏、单行字幕与底部分段进度条保持静止不动；转场音效自动藏进句间停顿并与教学提示音互斥避让 |
+| **小样好看、正片水准掉档，或几秒一换屏像快闪 PPT** | 试听小样与全集正片共用同一套导演内核；画面随旁白开口时刻逐项浮现，主教学场景按完整微主题从容推进，自动拦截连续数秒高频换屏、大卡片快闪翻页与总结页晃动 |
+| **场景之间只有生硬硬切、节奏单调** | 跨场景默认启用 6 种克制的课程语义转场（顺向平推、纸卡滑入、翻面破误区、品牌斜带跨章、圆孔聚焦与穿屏缩放），蓝图阶段校验转场覆盖率；切换中间舞台时顶部品牌栏、单行字幕与底部分段进度条保持静止不动，转场音效自动藏进句间停顿并与教学提示音互斥避让 |
+| **强依赖门店照或后台截图的实操课被贴成循环糊图** | 当课程需要使用真实照片、评价或后台界面截图时，提前限制单张底图在全集中的重复次数并拦截相邻连贴与低清小图过度拉伸；截图类主画面须配合局部放大特写、高亮标注或清晰重绘，避免整张糊图缩贴与文字裁断 |
 | **人物僵硬滑步、道具悬空、展机歪斜或挡住字幕** | 可动矢量角色按剧情区分闲逛、迎宾、快步、离场等接地步态并带自然口型；手机、名片等道具遵循桌面展示、手持与递交交互，放在柜台上的检测机与展机保持垂直端正落在底座中央，气泡与花字自动避让人物与标志 |
 | **长视频找不到当前章节、品牌标徽缺失或配色发灰** | 画面底部按各章真实音频时长生成三态分段进度胶囊与独立单行无标点字幕，搭配 16 套高对比浅色画布；渲染器自动注入紧裁高清品牌 Logo 并在缺图时直接报错拦截，确保封面、页眉与实景灯箱清晰一致 |
 | **改一两个画面就要整集重渲** | 自动按场景主体与交界短转场分别切片并做内容指纹缓存，颗粒度细化到“每个场景实际调用了哪些公共绘制代码”：只改封面或只调某个转场样式时正片场景全部复用，只改某个公用画法（如桌面展机）时仅重渲真正用到它的那几个场景，局部调整时未改动片段直接无损复用并在数秒内拼回成片 |
@@ -157,7 +158,7 @@ Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source i
 | **云端配音泄密或句尾吞字** | 本地运行 `Qwen3-TTS`（内置获授权的 **didi 男声**、**pipi 女声**，支持克隆获授权讲师声音），无需外部 TTS API Key；内建防吞尾字补丁与双窗口尾音检测，尾音被裁时自动换种子重配 |
 | **英文缩写读不准、字幕和口播不同步** | 自动实测每句真实开口时刻与词锚点，生成单行无标点 `.srt` 字幕；支持字幕与读音分离（如 `WOW` 读“哇哦”、章节号不读前导 0，且可逐句自定义读音），在保留原库“叮/嘟咚”提示音的基础上补充实录翻页、微风转场与要点弹出轻提示音 |
 | **同一份资料要适配视频和面授** | 一套资料可输出多集 1080p 系列视频套件（视频 + 字幕 + 封面 + 讲义 + 题库 + 作业）、单支重点视频或独立 HTML / PPTX / PDF / DOCX 课件；过程文件默认保留 |
-| **AI 出片常见硬伤漏过验收** | [`verify_delivery.py`](skills/corporate-training-motion/scripts/verify_delivery.py) 自动检查步态滑步、压字、抢跑、原地覆盖、同屏复述、双标题、图表与构图骨架重复、无意义英文装饰、过小字号、实景半透明叠卡、悬空道具、快闪翻页与结尾晃动，并配合抽帧目视核验；仅微调读音且落入原槽位时支持无损热替换 |
+| **AI 出片常见硬伤漏过验收** | [`verify_delivery.py`](skills/corporate-training-motion/scripts/verify_delivery.py) 自动检查步态滑步、压字、抢跑、原地覆盖、同屏复述、双标题、图表与构图骨架重复、照片/截图高频复贴与低清拉伸、场景过碎快闪、中文缺字白洞、无意义英文装饰、过小字号、实景半透明叠卡、悬空道具、快闪翻页与结尾晃动，并配合抽帧目视核验；仅微调读音且落入原槽位时支持无损热替换 |
 
 | 内置授权音色 | 典型适用位置 | 实声试听 |
 | --- | --- | --- |
@@ -433,12 +434,12 @@ flowchart TD
 <details>
 <summary>手动安装 / 环境体检（doctor）/ 校验清单</summary>
 
-1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v9.3.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.0/kgxc-course-suite-v9.3.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
+1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v9.3.1.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.1/kgxc-course-suite-v9.3.1.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
 2. **命令行体检（核验 FFmpeg / Chromium / 本地 Qwen3-TTS）**：
    ```sh
    "$HOME/.local/bin/kgxc-course" doctor
    ```
-3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.0/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
+3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.3.1/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
 
 </details>
 
@@ -509,6 +510,12 @@ flowchart TD
 ---
 
 ## 版本更新
+
+### 9.3.1 · 2026-12-03 · 默认转场、防快闪与素材防复贴
+
+- **跨场景默认开启语义转场**：增量渲染默认接入低认知负荷语义转场并补强蓝图转场覆盖校验，同时修复旧版导演页在转场桥接帧中触发的误报问题，让成片切换更连贯顺滑。
+- **拦截 3 秒快闪换屏与素材高频复贴**：新增场景驻留节奏校验（避免每两三秒整屏换图却缺少场内演进），并针对门店照、评价和后台截图类课程增加相邻禁连贴、单图复贴上限、低清小图禁过度拉伸与截图须放大高亮的校验。
+- **新增中文缺字白洞自动检查**：对单行字幕与画面正文自动检测缺字替换符及异常空格白洞，在出片前拦截因字体缺字或误删字导致的漏字问题。
 
 ### 9.3.0 · 2026-12-02 · 空间动态编舞、语义转场与默认标徽
 

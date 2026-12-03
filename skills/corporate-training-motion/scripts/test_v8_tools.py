@@ -521,7 +521,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.0');
+assert.equal(DS.VERSION, '9.3.1');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -925,7 +925,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.0');
+assert.equal(DS.VERSION, '9.3.1');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1395,7 +1395,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.3.0');
+assert.equal(DS.VERSION, '9.3.1');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1597,6 +1597,120 @@ console.log('JS_V9_1_CHOREO_OK');
             self.assertEqual(chk['skeleton_placeholder_count'], 1)
             self.assertTrue(any('静态 PPT 网格原地淡入' in e for e in chk['errors']))
             self.assertTrue(any('虚线灰条骨架占位槽' in e for e in chk['errors']))
+
+    def test_v931_anti_flash_media_reuse_transition_and_glyph_gates(self):
+        """v9.3.1: enforce transition coverage, media asset anti-recycling, missing-glyph check, and scene dwell guard."""
+        import check_visual_blueprint
+        # 1. Blueprint v9.3.1 catches low transition coverage, adjacent/excess media reuse, and raw screenshot without zoom/callout
+        bad_bp = {
+            'version': '9.3.0',
+            'episode': 'v931-bad',
+            'scenes': [
+                {
+                    'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '评价价值', 'primary_visual': 'custom:store_radar', 'secondary_role': 'none',
+                    'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['雷达居中展开三维度', '讲到信任时高亮口碑节点'],
+                    'media_assets': ['store_wide.jpg'],
+                },
+                {
+                    'scene_id': 's2', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'full_journey',
+                    'l1_headline': '后台截图', 'primary_visual': 'custom:backend_screenshot', 'secondary_role': 'none',
+                    'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['直接把页面放出来', '旁白讲完切下一句'],
+                    'transition_in': 'cut',
+                    'media_assets': ['store_wide.jpg'],
+                },
+                {
+                    'scene_id': 's3', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'split_compare',
+                    'l1_headline': '对比分析', 'primary_visual': 'custom:compare_board', 'secondary_role': 'none',
+                    'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['左栏展开自然到店流程', '右栏滑入团购履约对比'],
+                    'transition_in': 'cut',
+                    'media_assets': ['other.jpg'],
+                },
+                {
+                    'scene_id': 's4', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'top_hero_bottom_takeaway',
+                    'l1_headline': '门店检查', 'primary_visual': 'custom:inspect_map', 'secondary_role': 'none',
+                    'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['顶部平面图依次点亮区域', '底部弹出三项检查结论'],
+                    'transition_in': 'cut',
+                    'media_assets': ['store_wide.jpg'],
+                },
+                {
+                    'scene_id': 's5', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                    'l1_headline': '案例复盘', 'primary_visual': 'custom:case_replay', 'secondary_role': 'none',
+                    'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['左侧时间轴逐条推进', '右侧同步拉出归因箭头'],
+                    'transition_in': 'slide',
+                    'media_assets': ['store_wide.jpg'],
+                },
+                {
+                    'scene_id': 's6', 'layout_kind': 'summary_board', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '要点总结', 'primary_visual': 'custom:six_points', 'secondary_role': 'none',
+                    'motion_choreography': 'steady_board',
+                    'transition_in': 'cut',
+                    'media_assets': ['store_wide.jpg'],
+                },
+            ],
+        }
+        res_bad = check_visual_blueprint.validate_blueprint(bad_bp)
+        self.assertFalse(res_bad['ok'])
+        joined = '\n'.join(res_bad['errors'])
+        self.assertIn('连续复用同一实拍/截图素材', joined)
+        self.assertIn('重复出现', joined)
+        self.assertIn('局部放大特写', joined)
+        self.assertIn('转场覆盖率过低', joined)
+
+        # 2. JS DirectorStage auditor + mergeFrameAudits catch media reuse, blurry upscale, and Chinese missing-glyph holes
+        ds_path = Path(__file__).resolve().parent.parent / 'workbench' / 'motion' / 'director_stage.js'
+        js_code = f"""
+const fs = require('fs');
+const vm = require('vm');
+const sandbox = {{ window: {{}}, console }};
+vm.runInNewContext(fs.readFileSync({json.dumps(str(ds_path))}, 'utf8'), sandbox);
+const DS = sandbox.window.DirectorStage;
+function runOne(sceneId, text, assetId, natW, drawW) {{
+  const a = DS.createFrameAuditor();
+  a.beginFrame(0, 0.0, {{ sceneId, beatId: sceneId + '_b1', sceneT: 0, layoutKind: 'kinetic_metaphor' }}, 'kinetic_metaphor', DS.steadyCamera());
+  a.recordText('t1', {{ x: 120, y: 120, w: 600, h: 48 }}, 'headline', {{ text, fontSize: 36 }});
+  a.recordMediaAsset(assetId, {{ x: 120, y: 240, w: drawW, h: 400 }}, {{ naturalWidth: natW }});
+  return a.finalize();
+}}
+const a1 = runOne('s1', '有新的对应证据再考  重提', 'store_bg.jpg', 300, 900);
+const a2 = runOne('s2', '正常清晰的中文标题', 'store_bg.jpg', 1200, 800);
+const merged = DS.mergeFrameAudits([a1, a2]);
+console.log(JSON.stringify({{
+  glyphs: merged.missing_glyph_violations.length,
+  media: merged.media_reuse_violations.length,
+  reasons: merged.media_reuse_violations.map(x => x.reason),
+}}));
+"""
+        out = subprocess.check_output(['node', '-e', js_code], text=True).strip()
+        parsed = json.loads(out)
+        self.assertEqual(parsed['glyphs'], 1)
+        self.assertGreaterEqual(parsed['media'], 2)
+        self.assertTrue(any('糊图' in r for r in parsed['reasons']))
+        self.assertTrue(any('连续复用' in r for r in parsed['reasons']))
+
+        # 3. verify_delivery.check_render_audit fails on missing_glyph_violations & media_reuse_violations
+        with tempfile.TemporaryDirectory() as tmp:
+            audit_p = Path(tmp) / 'audit931.json'
+            audit_p.write_text(json.dumps({
+                'total_frames': 120,
+                'total_beats': 4,
+                'card_box_ratio': 0.0,
+                'summary_board_ratio': 0.0,
+                'max_consecutive_card_box': 0,
+                'missing_glyph_violations': [{'scene_id': 's1', 'text_id': 't1', 'text': '有新的证据再考  重提'}],
+                'media_reuse_violations': [{'asset_id': 'store_bg.jpg', 'reason': '连续复用同一实拍素材'}],
+                'camera_summary': [],
+            }, ensure_ascii=False), encoding='utf-8')
+            chk = verify_delivery.check_render_audit(audit_p)
+            self.assertEqual(chk['missing_glyph_count'], 1)
+            self.assertEqual(chk['media_reuse_count'], 1)
+            self.assertTrue(any('缺字白洞' in e for e in chk['errors']))
+            self.assertTrue(any('实拍/截图素材高频重复' in e for e in chk['errors']))
 
 
 if __name__ == '__main__':

@@ -342,6 +342,81 @@
   }
 
   /**
+   * v9.3.1: Detect missing-glyph tofu boxes or abnormal spaces inside Chinese clauses
+   * (e.g. "让 定的体验" / "再考  重提").
+   */
+  function detectMissingGlyphHole(text, allowCjkSpaces = false) {
+    const raw = String(text || '');
+    if (!raw) return null;
+    if (/[\uFFFD\u25A1\u25AF]/.test(raw)) {
+      return '检测到缺字替换符（/□），请检查字体字形覆盖或文本编码';
+    }
+    if (!allowCjkSpaces && /[\u4e00-\u9fff](?:[ ]{2,}|\u3000+)[\u4e00-\u9fff]/.test(raw)) {
+      const m = raw.match(/[\u4e00-\u9fff](?:[ ]{2,}|\u3000+)[\u4e00-\u9fff]/);
+      return `检测到中文词句中存在异常空格白洞（"${m ? m[0] : ''}"，疑似缺字形漏渲染）`;
+    }
+    return null;
+  }
+
+  /**
+   * v9.3.1: Shared episode-wide real-photo / screenshot reuse & low-res upscale evaluator.
+   */
+  function evaluateMediaReuseViolations(mediaEntries = []) {
+    const violations = [];
+    const scenesByAsset = new Map();
+    let prevScene = null;
+    let prevAssets = new Set();
+
+    for (const entry of mediaEntries) {
+      if (!entry || !entry.scene_id) continue;
+      const curAssets = new Set();
+      for (const a of (entry.assets || [])) {
+        if (!a || !a.asset_id) continue;
+        const aid = String(a.asset_id).trim().toLowerCase();
+        curAssets.add(aid);
+        const list = scenesByAsset.get(aid) || [];
+        if (!list.includes(entry.scene_id)) list.push(entry.scene_id);
+        scenesByAsset.set(aid, list);
+        if (a.nat_w > 0 && a.nat_w < 640 && a.draw_w > 0 && (a.draw_w / a.nat_w) > 2.2) {
+          violations.push({
+            scene_id: entry.scene_id,
+            asset_id: aid,
+            nat_w: a.nat_w,
+            draw_w: a.draw_w,
+            reason: `素材 "${aid}" 原生宽度仅 ${a.nat_w}px 却被拉伸至 ${a.draw_w}px（>2.2x 糊图），请改用高清原图或高保真重绘 UI`,
+          });
+        }
+      }
+      if (prevScene && curAssets.size && prevAssets.size) {
+        for (const aid of curAssets) {
+          if (prevAssets.has(aid)) {
+            violations.push({
+              scene_id: entry.scene_id,
+              prev_scene_id: prevScene,
+              asset_id: aid,
+              reason: `相邻场景 ${prevScene} → ${entry.scene_id} 连续复用同一实拍/截图素材 "${aid}"，请切换素材或改用原创信息图/情境演绎`,
+            });
+          }
+        }
+      }
+      prevScene = curAssets.size ? entry.scene_id : null;
+      prevAssets = curAssets;
+    }
+
+    for (const [aid, sids] of scenesByAsset.entries()) {
+      if (sids.length > 3) {
+        violations.push({
+          asset_id: aid,
+          count: sids.length,
+          scenes: sids,
+          reason: `同一实拍/截图素材 "${aid}" 在整集重复出现 ${sids.length} 次（上限 3 次：${sids.join(', ')}），禁止拿少量门店照/截图当循环墙纸`,
+        });
+      }
+    }
+    return violations;
+  }
+
+  /**
    * Shared episode-wide visual diversity & anti-rigidity evaluator (used by both finalize & mergeFrameAudits).
    */
   function evaluateVisualPatternViolations(patternEntries = []) {
@@ -521,6 +596,7 @@
     const smallFontViolations = [];
     const translucentOverlayViolations = [];
     const skeletonPlaceholderViolations = [];
+    const missingGlyphViolations = [];
     const seenPrematureKeys = new Set();
     const seenOverwriteKeys = new Set();
     const seenFloatingPropKeys = new Set();
@@ -530,10 +606,12 @@
     const seenSmallFontKeys = new Set();
     const seenTranslucentOverlayKeys = new Set();
     const seenSkeletonPlaceholderKeys = new Set();
+    const seenMissingGlyphKeys = new Set();
     const seenMetricSlotsByScene = new Map();
     const seenPersistentTextsByScene = new Map();
     const panelTimelineByScene = new Map();
     const visualPatternsByScene = new Map();
+    const mediaAssetsByScene = new Map();
     const motionElementsByScene = new Map();
     const choreographyByScene = new Map();
     const beatLayouts = new Map();
@@ -660,6 +738,7 @@
 
     function beginFrame(frameIndex, t, resolved, layoutKind, cam = null) {
       flushFrame();
+      if (typeof window !== 'undefined' && window.__BRIDGE_SKIP_AUDIT__) { cur = null; return; }
       totalFrames++;
       const sceneId = resolved.sceneId;
       const beatId = resolved.beatId;
@@ -781,6 +860,22 @@
                 tokens: badEn,
                 text: String(meta.text).slice(0, 80),
                 reason: `中文课程画面出现无业务意义的英文装饰词（${badEn.join(' / ')}），请改为清晰中文`,
+              });
+            }
+          }
+          const holeReason = detectMissingGlyphHole(meta.text, meta.allowCjkSpaces === true);
+          if (holeReason) {
+            const gKey = `${cur.sceneId}|glyph|${id}`;
+            if (!seenMissingGlyphKeys.has(gKey)) {
+              seenMissingGlyphKeys.add(gKey);
+              missingGlyphViolations.push({
+                frame: cur.frame,
+                t: Number(cur.t.toFixed(3)),
+                scene_id: cur.sceneId,
+                beat_id: cur.beatId,
+                text_id: String(id),
+                text: String(meta.text).slice(0, 80),
+                reason: holeReason,
               });
             }
           }
@@ -1027,6 +1122,30 @@
     }
 
     /**
+     * v9.3.1: Record external real-photo / screenshot media assets drawn in the current scene
+     * so Gate A catches wallpaper recycling (>3 scenes or adjacent repeat) and blurry upscaling.
+     */
+    function recordMediaAsset(assetId, rect = null, opts = {}) {
+      if (!cur || !assetId) return;
+      const sid = cur.sceneId;
+      const aid = String(assetId).trim().toLowerCase();
+      let rec = mediaAssetsByScene.get(sid);
+      if (!rec) {
+        rec = { scene_id: sid, assets: new Map() };
+        mediaAssetsByScene.set(sid, rec);
+      }
+      const drawW = rect ? Math.round(Number(rect.w || 0)) : Math.round(Number(opts.drawW || 0));
+      const natW = Math.round(Number(opts.naturalWidth || opts.natW || 0));
+      const prev = rec.assets.get(aid);
+      if (!prev) {
+        rec.assets.set(aid, { asset_id: aid, nat_w: natW, draw_w: drawW });
+      } else {
+        if (natW > 0) prev.nat_w = natW;
+        if (drawW > prev.draw_w) prev.draw_w = drawW;
+      }
+    }
+
+    /**
      * v9.1.0: Record a content card / diagram element's live bounds & scale so Gate A verifies
      * true spatial choreography (reflow, hero-to-dock, scale emphasis) rather than static PPT slots.
      */
@@ -1200,6 +1319,11 @@
 
       const visualPatternSummary = Array.from(visualPatternsByScene.values());
       const visualPatternViolations = evaluateVisualPatternViolations(visualPatternSummary);
+      const mediaAssetSummary = Array.from(mediaAssetsByScene.values()).map(r => ({
+        scene_id: r.scene_id,
+        assets: Array.from(r.assets.values()),
+      }));
+      const mediaReuseViolations = evaluateMediaReuseViolations(mediaAssetSummary);
 
       const motionSummary = [];
       for (const [sid, sData] of motionElementsByScene.entries()) {
@@ -1244,6 +1368,9 @@
         small_font_violations: smallFontViolations,
         translucent_overlay_violations: translucentOverlayViolations,
         skeleton_placeholder_violations: skeletonPlaceholderViolations,
+        missing_glyph_violations: missingGlyphViolations,
+        media_reuse_violations: mediaReuseViolations,
+        media_asset_summary: mediaAssetSummary,
         static_ppt_grid_violations: staticPptGridViolations,
         visual_pattern_violations: visualPatternViolations,
         visual_pattern_summary: visualPatternSummary,
@@ -1260,7 +1387,7 @@
     return {
       beginFrame, recordActor, recordText, recordReveal, recordProgressBar,
       recordMetricSlot, recordProp, recordPanel,
-      recordDataCarrier, recordHeadline, recordVisualPattern,
+      recordDataCarrier, recordHeadline, recordVisualPattern, recordMediaAsset,
       recordMotionElement, recordChoreography, recordSkeletonPlaceholder,
       finalize,
     };
@@ -1340,8 +1467,11 @@
     const smallFontViolations = [];
     const translucentOverlayViolations = [];
     const skeletonPlaceholderViolations = [];
+    const missingGlyphViolations = [];
     const seenPatternScenes = new Set();
     const mergedPatternSummary = [];
+    const mediaByScene = new Map();
+    const mergedMediaOrder = [];
     const motionByScene = new Map();
     const cameraByScene = new Map();
     const cameraSummary = [];
@@ -1377,6 +1507,28 @@
       if (Array.isArray(a.small_font_violations)) smallFontViolations.push(...a.small_font_violations);
       if (Array.isArray(a.translucent_overlay_violations)) translucentOverlayViolations.push(...a.translucent_overlay_violations);
       if (Array.isArray(a.skeleton_placeholder_violations)) skeletonPlaceholderViolations.push(...a.skeleton_placeholder_violations);
+      if (Array.isArray(a.missing_glyph_violations)) missingGlyphViolations.push(...a.missing_glyph_violations);
+      if (Array.isArray(a.media_asset_summary)) {
+        for (const ms of a.media_asset_summary) {
+          if (!ms || !ms.scene_id) continue;
+          let rec = mediaByScene.get(ms.scene_id);
+          if (!rec) {
+            rec = { scene_id: ms.scene_id, assets: new Map() };
+            mediaByScene.set(ms.scene_id, rec);
+            mergedMediaOrder.push(rec);
+          }
+          for (const item of (ms.assets || [])) {
+            if (!item || !item.asset_id) continue;
+            const prev = rec.assets.get(item.asset_id);
+            if (!prev) {
+              rec.assets.set(item.asset_id, { ...item });
+            } else {
+              if (item.nat_w > 0) prev.nat_w = item.nat_w;
+              if (item.draw_w > prev.draw_w) prev.draw_w = item.draw_w;
+            }
+          }
+        }
+      }
       if (Array.isArray(a.motion_summary)) {
         for (const ms of a.motion_summary) {
           if (!ms || !ms.scene_id) continue;
@@ -1491,6 +1643,11 @@
 
     // Recompute episode-wide visual pattern limits across all merged scenes (100% single-pass parity)
     const visualPatternViolations = evaluateVisualPatternViolations(mergedPatternSummary);
+    const mergedMediaSummary = mergedMediaOrder.map(r => ({
+      scene_id: r.scene_id,
+      assets: Array.from(r.assets.values()),
+    }));
+    const mediaReuseViolations = evaluateMediaReuseViolations(mergedMediaSummary);
     const mergedMotionSummary = Array.from(motionByScene.values()).map(acc =>
       summarizeSceneMotion(acc.scene_id, acc.layout_kind, acc.choreography, Array.from(acc.elements.values()))
     );
@@ -1519,6 +1676,9 @@
       small_font_violations: smallFontViolations,
       translucent_overlay_violations: translucentOverlayViolations,
       skeleton_placeholder_violations: skeletonPlaceholderViolations,
+      missing_glyph_violations: missingGlyphViolations,
+      media_reuse_violations: mediaReuseViolations,
+      media_asset_summary: mergedMediaSummary,
       static_ppt_grid_violations: staticPptGridViolations,
       visual_pattern_violations: visualPatternViolations,
       visual_pattern_summary: mergedPatternSummary,
@@ -2163,7 +2323,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '9.3.0',
+    VERSION: '9.3.1',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

@@ -4,6 +4,21 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 默认语义转场、场景防快闪驻留、素材防复贴与缺字白洞拦截：核心 9.3.1 · 2026-12-03
+
+- **跨场景低认知负荷语义转场默认启用与桥接审计防呆（`render_director_incremental.mjs` / `director_stage.js` / `check_visual_blueprint.py`）**：
+  - `render_director_incremental.mjs` 将 `autoTransitions` 默认值升级为 `true`（新增 `--no-transitions` 显式关闭开关），确保跨场景默认接入语义转场桥接而非退回全片硬切；`check_visual_blueprint.py` 在 `9.3` 及以上版本蓝图中校验跨场景非 `cut` 转场覆盖率 ≥ 60%。
+  - 修复桥接帧渲染辅助画布时旧版未实现 `opts.skipAudit` 的导演页可能触发 `sceneT` 回退误报的问题：在桥接辅助调用期间通过 `window.__BRIDGE_SKIP_AUDIT__` 挂起 `DirectorStage.createFrameAuditor` 计数，保证新旧导演页与转场桥接完全兼容。
+- **防 3 秒快闪换屏的场景驻留时长门禁（`verify_delivery.py`）**：
+  - 在 `check_beat_visual_pacing` 中新增按 `scene_id` 合并统计 `scene_dwell`（场景数、最短停留、中位停留与 `< 6.0s` 短场数），在长片（`total_dur >= 30s` 且场景数 ≥ 6）中硬拦截连续 ≥ 3 个场景均 `< 6.0s` 或中位停留 `< 8.0s` 且短场占比 `> 35%` 的快闪幻灯片式切分，推动主教学场景按完整微主题在场内累进演进。
+- **实拍照片 / 平台截图素材防复贴与低清拉伸拦截（`check_visual_blueprint.py` / `director_stage.js` / `verify_delivery.py`）**：
+  - 蓝图新增 `media_assets` 字段校验并在 `director_stage.js` 中新增 `auditor.recordMediaAsset(assetId, rect, opts)`（与 `mergeFrameAudits` 增量并行合并等价）：拦截相邻场景连贴同一底图、单张素材全集复用 > 3 次，以及原生宽 `< 640px` 小图拉伸 `> 2.2x` 糊图（`media_reuse_violations`）；截图类主视觉（`screenshot` / `capture`）在 `9.3` 蓝图中强制要求于 `motion_beat_plan` 写明局部放大特写、高亮标注或高清重绘交互。
+- **中文缺字白洞自动拦截（`director_stage.js` / `verify_delivery.py`）**：
+  - 在 `verify_delivery.py` 的 SRT 单行字幕检查中拦截替换符（`\uFFFD` / `□`）与汉字间异常夹空格（如 `让 定的服务体验`）；在 `director_stage.js` 的 `recordText` 中同步检测替换符与中文异常连续空格/全角空格白洞（`missing_glyph_violations`），并接入 `check_render_audit` 门禁 A 硬拦截。
+- **验证范围**：
+  - 真实课程《用好点评，做好口碑》（大众点评门店运营单集，9 章 14 场景 / 13 组编辑部语义转场 / 145 句多角色本地 Qwen3-TTS 配音 / 11,579 帧 / 493.375s）完成全量 9.3.1 实渲：场景最短停留 `19.74s`、中位停留 `37.3s`、短场 `0` 个，11 张高清原件零重复零拉伸糊图，门禁 A（`verify_delivery.py --strict-ppt-guard --require-attached-pic --visual-blueprint`）全项 `0` 错误 `0` 警告通过（首帧封面 MAE `1.73`、第 1 帧 `84.8`、`attached_pic: true`、尾音 150ms 峰值 `-25.15 dB`、SRT 尾差 `0.06s`）；门禁 B 抽帧目视核验首帧封面、酷果片头、人物接地步态与手持手机特写、3 种跨场景转场桥接帧、总结板触发前后对照及 macOS `qlmanage` 外部缩略图全部正常（未执行完整人工听审）。
+  - 新增 `test_v8_tools.py` 单元测试 `test_v931_anti_flash_media_reuse_transition_and_glyph_gates`（14/14 通过），同步通过 `scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`tests/test_streamlined_v700.py` 与 `scripts/build_release.py` 构建和 `SHA256SUMS` 校验。
+
 ## 空间动态编舞、克制语义转场、1080p 清晰度硬门槛与默认标徽修复：核心 9.3.0 · 2026-12-02
 
 - **按内容生长的空间动态编舞与反套模板硬门禁（`director_stage.js` / `visual_metaphors.js` / `check_visual_blueprint.py` / `verify_delivery.py`）**：

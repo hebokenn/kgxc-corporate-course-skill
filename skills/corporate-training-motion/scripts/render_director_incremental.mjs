@@ -652,22 +652,32 @@ const BRIDGE_HELPER_JS = `(() => {
     const splitChrome = Boolean(window.__STAGE_CHROME_SPLIT__) && bridge.spec && bridge.spec.preserveChrome !== false;
     const auditSide = frameIdx < bridge.cutFrame ? 'A' : 'B';
 
+    const runFrame = (f, tm, opts) => {
+      const prevSkip = Boolean(window.__BRIDGE_SKIP_AUDIT__);
+      window.__BRIDGE_SKIP_AUDIT__ = Boolean(opts && opts.skipAudit);
+      try {
+        return window.renderFrame(f, tm, data, opts);
+      } finally {
+        window.__BRIDGE_SKIP_AUDIT__ = prevSkip;
+      }
+    };
+
     // 1. Render outgoing stage A (live up to cutFrame - 1, then frozen on cutFrame - 1)
     const fA = Math.min(frameIdx, bridge.cutFrame - 1);
     const tA = fA / fps;
-    window.renderFrame(fA, tA, data, { stageOnly: splitChrome, skipAudit: auditSide !== 'A' });
+    runFrame(fA, tA, { stageOnly: splitChrome, skipAudit: auditSide !== 'A' });
     ctxA.clearRect(0, 0, W, H);
     ctxA.drawImage(main, 0, 0, W, H);
 
     // 2. If post-cut, record canonical single-canvas audit at real frameIdx before painting frozen settle frame B
     if (auditSide === 'B' && frameIdx !== bridge.freezeBFrame) {
-      window.renderFrame(frameIdx, t, data, { stageOnly: splitChrome, skipAudit: false });
+      runFrame(frameIdx, t, { stageOnly: splitChrome, skipAudit: false });
     }
 
     // 3. Render incoming settle frame B (exact first live frame of next body segment for zero stutter)
     const fB = bridge.freezeBFrame;
     const tB = fB / fps;
-    window.renderFrame(fB, tB, data, {
+    runFrame(fB, tB, {
       stageOnly: splitChrome,
       skipAudit: !(auditSide === 'B' && frameIdx === fB),
     });
@@ -690,7 +700,7 @@ const BRIDGE_HELPER_JS = `(() => {
 
     // 5. Overlay fixed chrome (top bar, current subtitle, segmented progress bar) on top
     if (splitChrome) {
-      window.renderFrame(frameIdx, t, data, { chromeOnly: true, skipAudit: true });
+      runFrame(frameIdx, t, { chromeOnly: true, skipAudit: true });
     }
     return true;
   };
@@ -798,7 +808,7 @@ export async function renderDirectorIncremental(options) {
     outroMp4 = null,
     blueprintPath = null,
     transitions = null,
-    autoTransitions = false,
+    autoTransitions = true,
     enableTransitionSfx = true,
     preserveChrome = true,
     fps = 24,
@@ -1328,6 +1338,7 @@ function parseCliArgs(argv) {
     else if (a === '--fps') opts.fps = parseInt(argv[++i], 10);
     else if (a === '--quality') opts.jpegQuality = parseInt(argv[++i], 10);
     else if (a === '--auto-transitions') opts.autoTransitions = true;
+    else if (a === '--no-transitions') opts.autoTransitions = false;
     else if (a === '--no-transition-sfx') opts.enableTransitionSfx = false;
     else if (a === '--no-preserve-chrome') opts.preserveChrome = false;
     else if (a === '--force') opts.force = true;
