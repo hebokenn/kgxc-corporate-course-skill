@@ -44,7 +44,7 @@ BUILTIN_SINGLE_USE_STAGES = {
     'hero_to_dock', 'center_grow_row',
 }
 LAZY_MOTION_PLAN_RE = re.compile(
-    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns)',
+    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns|开场画满|全屏画满|开场铺满|提前画出|逐步点亮|像素密度|铺满率)',
     re.IGNORECASE,
 )
 
@@ -131,15 +131,15 @@ def validate_blueprint(data) -> dict:
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
     strict_v91 = (
-        bp_version.startswith(('9.1', '9.2', '9.3', '9.4'))
+        bp_version.startswith(('9.1', '9.2', '9.3', '9.4', '9.5'))
         or (isinstance(data, dict) and data.get('require_motion_plan') is True)
     )
     strict_v93 = (
-        bp_version.startswith(('9.3', '9.4'))
+        bp_version.startswith(('9.3', '9.4', '9.5'))
         or (isinstance(data, dict) and data.get('require_transitions') is True)
     )
     strict_v94 = (
-        bp_version.startswith('9.4')
+        bp_version.startswith(('9.4', '9.5'))
         or (isinstance(data, dict) and data.get('require_continuity') is True)
     )
     media_asset_scenes = {}

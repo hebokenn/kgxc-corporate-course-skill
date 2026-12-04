@@ -274,6 +274,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     sways = data.get('camera_sway_violations') or []
     gratuitous_cams = data.get('gratuitous_camera_motion_violations') or []
     liveness_violations = data.get('scene_liveness_violations') or []
+    spoiler_dumps = data.get('opening_spoiler_dump_violations') or []
     premature = data.get('premature_reveal_violations') or []
     info_overwrites = data.get('info_overwrite_violations') or []
     floating_props = data.get('floating_prop_violations') or []
@@ -322,6 +323,11 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         sample = liveness_violations[0]
         errors.append(
             f'检测到 {len(liveness_violations)} 个动态场景缺乏持续元素演进（{sample.get("reason") or sample.get("scene_id")}），请用元素位移/变形/生长/重排或分镜切景驱动画面'
+        )
+    if spoiler_dumps:
+        sample = spoiler_dumps[0]
+        errors.append(
+            f'检测到 {len(spoiler_dumps)} 个场景存在开场全屏剧透/静态填满 PPT（{sample.get("reason") or sample.get("scene_id")}），严禁为凑像素密度在 Beat 0 提前画满后续结论'
         )
     if premature:
         sample = premature[0]
@@ -454,6 +460,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'camera_sway_count': len(sways),
         'gratuitous_camera_motion_count': len(gratuitous_cams),
         'scene_liveness_count': len(liveness_violations),
+        'opening_spoiler_dump_count': len(spoiler_dumps),
         'premature_reveal_count': len(premature),
         'info_overwrite_count': len(info_overwrites),
         'floating_prop_count': len(floating_props),
@@ -473,6 +480,77 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'dead_camera_scenes': [],
         'errors': errors,
     }
+
+
+def check_blueprint_render_parity(blueprint_path: Path, audit_path: Path) -> dict:
+    """v9.5.0: Cross-check visual-blueprint.json claims against actual render_audit.json telemetry.
+
+    Blocks blueprint-vs-code fakery where an AI post-processes JSON to pass check_visual_blueprint.py
+    (claiming `shot_cuts`, `shared_anchor`, or spatial choreography) without implementing it in JS.
+    """
+    bp_raw = json.loads(blueprint_path.read_text(encoding='utf-8'))
+    bp_scenes = bp_raw.get('scenes') if isinstance(bp_raw, dict) else bp_raw
+    audit = json.loads(audit_path.read_text(encoding='utf-8'))
+    if not isinstance(bp_scenes, list) or not isinstance(audit, dict):
+        return {'checked_scenes': 0, 'errors': []}
+
+    cam_by_scene = {c.get('scene_id'): c for c in (audit.get('camera_summary') or []) if c.get('scene_id')}
+    motion_by_scene = {m.get('scene_id'): m for m in (audit.get('motion_summary') or []) if m.get('scene_id')}
+    liveness_by_scene = {lv.get('scene_id'): lv for lv in (audit.get('liveness_summary') or []) if lv.get('scene_id')}
+    anchors_by_scene = {}
+    for rec in (audit.get('anchor_summary') or []):
+        sid = rec.get('scene_id')
+        if sid:
+            anchors_by_scene[sid] = {str(a.get('token')) for a in (rec.get('anchors') or []) if a and a.get('token')}
+
+    errors = []
+    checked = 0
+    for idx, sc in enumerate(bp_scenes):
+        if not isinstance(sc, dict):
+            continue
+        sid = str(sc.get('scene_id') or '').strip()
+        if not sid or sid not in cam_by_scene:
+            continue
+        checked += 1
+        cam = cam_by_scene[sid]
+        lk = str(sc.get('layout_kind') or cam.get('layout_kind') or '').strip().lower()
+        cam_policy = str(sc.get('camera_policy') or '').strip().lower()
+        frames = int(cam.get('frames', 0))
+        shot_cuts = int(cam.get('shot_cut_count', 0))
+
+        # 1. shot_cuts claimed in blueprint must actually cut in render telemetry
+        if cam_policy == 'shot_cuts' and frames >= 48 and shot_cuts < 1:
+            errors.append(
+                f'蓝图与实渲不符：{sid} 声明了 camera_policy="shot_cuts"，但实渲 shot_cut_count=0；请实际调用 DS.evalShotCuts 实现近景/特写切换，或将蓝图改为 locked'
+            )
+
+        # 2. shared_anchor claimed in blueprint must register matching anchor tokens in both adjacent scenes
+        cl = sc.get('continuity_link') if isinstance(sc.get('continuity_link'), dict) else {}
+        cl_mode = str(cl.get('mode') or '').strip().lower()
+        tr_raw = sc.get('transition_in')
+        tr_type = str(tr_raw.get('type') if isinstance(tr_raw, dict) else (tr_raw or '')).strip().lower()
+        if idx > 0 and (cl_mode == 'shared_anchor' or tr_type == 'shared_anchor'):
+            prev_sid = str(bp_scenes[idx - 1].get('scene_id') or '').strip() if isinstance(bp_scenes[idx - 1], dict) else ''
+            if prev_sid and prev_sid in cam_by_scene:
+                shared = anchors_by_scene.get(prev_sid, set()) & anchors_by_scene.get(sid, set())
+                if not shared:
+                    errors.append(
+                        f'蓝图与实渲不符：{prev_sid} → {sid} 声明了 shared_anchor 共享元素魔术移动，但实渲未在前后场景成对登记相同 token 的 auditor.recordAnchor()；严禁用后处理器刷假蓝图'
+                    )
+
+        # 3. Dynamic non-store scene must have genuine element motion telemetry when rendered >= 3s
+        if lk in ('kinetic_metaphor', 'data_sculpture') and frames >= 72:
+            ms = motion_by_scene.get(sid)
+            lv = liveness_by_scene.get(sid)
+            has_spatial = bool(ms and ms.get('has_spatial_motion'))
+            explicit_beats = int(lv.get('explicit_motion_beats', 0)) if lv else 0
+            actor_frames = int(lv.get('actor_motion_frames', 0)) if lv else 0
+            if not has_spatial and explicit_beats == 0 and actor_frames < 12 and shot_cuts == 0:
+                errors.append(
+                    f'蓝图与实渲不符：动态场景 {sid} 在实渲中既无元素空间位移/形变也无动效演进遥测，禁止以静态白框退化实现动态蓝图'
+                )
+
+    return {'checked_scenes': checked, 'errors': errors}
 
 
 def verify_video(video: Path, srt: Path = None, cover: Path = None,
@@ -641,6 +719,10 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
             bp = check_blueprint_file(visual_blueprint)
             report['checks']['visual_blueprint'] = bp
             errors.extend(bp.get('errors') or [])
+            if render_audit is not None and render_audit.is_file():
+                parity = check_blueprint_render_parity(visual_blueprint, render_audit)
+                report['checks']['blueprint_render_parity'] = parity
+                errors.extend(parity.get('errors') or [])
 
     report['checks'].update({
         'resolution': f'{v.get("width")}x{v.get("height")}',

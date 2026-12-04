@@ -1,6 +1,6 @@
-# 9.4.0 元素驱动导演引擎、强契约与交付硬门禁（唯一权威规范）
+# 9.5.0 元素驱动导演引擎、强契约与交付硬门禁（唯一权威规范）
 
-> **优先级声明**：本规范与 [9.4.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范](70-v9-editorial-info-design-and-diversity.md) 共同构成 `9.4.0` 视频制作、人物演出、信息层级、道具互动、定机位与分镜切换、避让、分场景增量并行渲染与验收的**最高权威规范**。当 `references/` 目录下的历史 6.x / 7.0.0 / 8.x / 9.3 文档与 9.4.0 冲突时，**一律以 9.4.0 为准**。
+> **优先级声明**：本规范与 [9.5.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范](70-v9-editorial-info-design-and-diversity.md) 共同构成 `9.5.0` 视频制作、人物演出、信息层级、道具互动、定机位与分镜切换、蓝图实渲对账、避让、分场景增量并行渲染与验收的**最高权威规范**。当 `references/` 目录下的历史 6.x / 7.0.0 / 8.x / 9.3 / 9.4 文档与 9.5.0 冲突时，**一律以 9.5.0 为准**。
 
 ---
 
@@ -186,7 +186,9 @@ python3 SKILL_DIR/scripts/verify_delivery.py <final.mp4> \
 - **任意 1 处 `cinematic_store` 实景门店出现无接地、无手部绑定、无互动的悬空道具（`floating_prop_violations > 0`）**
 - **任意 1 处 `kinetic_metaphor` / `data_sculpture` 场景内用巨幅卡片每 2–4 秒连续整屏翻页冒充动效（`rapid_card_flip_violations > 0`）**
 - **任意 1 个场景存在禁止的缓慢推进/平移漂移/左右摇晃运镜（`gratuitous_camera_motion_violations > 0` 或 `camera_sway_violations > 0`）**
-- **任意 1 个动态场景缺乏持续元素演进或仅开头短暂入场后半段静止（`scene_liveness_violations > 0` 或 `static_ppt_grid_violations > 0`，运镜不再豁免）**
+- **任意 1 个动态场景缺乏持续元素演进、故意漏报运动遥测或仅开头短暂入场后半段静止（`scene_liveness_violations > 0` 或 `static_ppt_grid_violations > 0`，`recordText(..., 'card')` 自动追踪且运镜不再豁免）**
+- **任意 1 个多节拍信息场景在 Beat 0 开场就一次性画满 85% 以上内容卡片且无空间重排（`opening_spoiler_dump_violations > 0`，禁止为凑像素密度提前剧透铺满静态白框）**
+- **蓝图与实渲交叉核验不通过（`blueprint_render_parity`：蓝图声明 `shot_cuts` 但 `shot_cut_count=0`、声明 `shared_anchor` 但前后场未成对登记 `auditor.recordAnchor(token, rect)`、或动态场景无真实元素运动遥测）**
 - **任意 1 处同屏双载体复述同一组数据（`redundant_data_violations > 0`）、同屏叠双 L1 标题（`double_headline_violations > 0`）、同集内置图表/骨架连用超限与相邻模板克隆（`visual_pattern_violations > 0`）**
 - **任意 1 处中文界面无意义装饰性英文（`decorative_english_violations > 0`）、1080p 过小字号（`small_font_violations > 0`）或实景门店半透明叠卡透底（`translucent_overlay_violations > 0`）**
 - 可选 `--visual-blueprint <visual-blueprint.json>` 蓝图未通过 9.4.0 定机位/分镜策略、跨场连续衔接、视觉多样性、骨架节奏、纯中文洁净与反冗余硬检

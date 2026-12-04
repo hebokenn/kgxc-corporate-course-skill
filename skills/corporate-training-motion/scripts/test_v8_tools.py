@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.4.0');
+assert.equal(DS.VERSION, '9.5.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.4.0');
+assert.equal(DS.VERSION, '9.5.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.4.0');
+assert.equal(DS.VERSION, '9.5.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1941,6 +1941,157 @@ console.log('JS_V940_OK');
         self.assertTrue(good_res['ok'], good_res['errors'])
         self.assertEqual(good_res['continuity_coverage'], 1.0)
         self.assertEqual(good_res['ppt_flip_ratio'], 0.0)
+
+    def test_v950_anti_cheat_parity_auto_card_tracking_and_spoiler_dump(self):
+        """v9.5.0: block zero-telemetry bypass, auto-track static cards, catch Beat-0 spoiler dump & blueprint-render fakery."""
+        import check_visual_blueprint
+        js_code = f"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+global.window = global;
+eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'));
+const DS = window.DirectorStage;
+
+const lines = [
+  // Scene 1: zero-telemetry multi-beat dynamic scene (cheat: omit recordMotionElement / recordMotionBeat)
+  {{ id: 'z1', scene_id: 'sc_no_tel', layout_kind: 'kinetic_metaphor', start: 0, end: 2 }},
+  {{ id: 'z2', scene_id: 'sc_no_tel', layout_kind: 'kinetic_metaphor', start: 2, end: 4 }},
+  // Scene 2: Beat-0 full-screen static white-box spoiler dump via recordText(..., 'card') without trackMotion
+  {{ id: 'd1', scene_id: 'sc_dump', layout_kind: 'kinetic_metaphor', start: 4, end: 6 }},
+  {{ id: 'd2', scene_id: 'sc_dump', layout_kind: 'kinetic_metaphor', start: 6, end: 8 }},
+  {{ id: 'd3', scene_id: 'sc_dump', layout_kind: 'kinetic_metaphor', start: 8, end: 10 }},
+  {{ id: 'd4', scene_id: 'sc_dump', layout_kind: 'kinetic_metaphor', start: 10, end: 12 }},
+  // Scene 3: Honest v9.5.0 scene with progressive reflow + paired shared anchor
+  {{ id: 'g1', scene_id: 'sc_honest_a', layout_kind: 'kinetic_metaphor', start: 12, end: 14 }},
+  {{ id: 'g2', scene_id: 'sc_honest_a', layout_kind: 'kinetic_metaphor', start: 14, end: 16 }},
+  {{ id: 'g3', scene_id: 'sc_honest_a', layout_kind: 'kinetic_metaphor', start: 16, end: 18 }},
+  {{ id: 'g4', scene_id: 'sc_honest_a', layout_kind: 'kinetic_metaphor', start: 18, end: 20 }},
+  // Scene 4: Honest shot_cuts store scene with paired shared anchor
+  {{ id: 'c1', scene_id: 'sc_honest_b', layout_kind: 'cinematic_store', start: 20, end: 24 }},
+];
+
+const aud = DS.createFrameAuditor();
+for (let f = 0; f < 576; f++) {{
+  const t = f / 24;
+  const st = DS.resolveTimeline(lines, t);
+  const sT = st.sceneT;
+  if (st.sceneId === 'sc_no_tel') {{
+    aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+  }} else if (st.sceneId === 'sc_dump') {{
+    aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+    // All 4 cards dumped right at Beat 0 with 0 movement, no trackMotion flag!
+    aud.recordText('c_ledger', {{ x: 120, y: 240, w: 560, h: 400 }}, 'card', {{ text: '台账', fontSize: 22 }});
+    aud.recordText('c_p1', {{ x: 720, y: 240, w: 960, h: 190 }}, 'card', {{ text: '路径一', fontSize: 22 }});
+    aud.recordText('c_p2', {{ x: 720, y: 450, w: 960, h: 190 }}, 'card', {{ text: '路径二', fontSize: 22 }});
+    aud.recordText('c_foot', {{ x: 120, y: 660, w: 1560, h: 70 }}, 'card', {{ text: '总结通知', fontSize: 22 }});
+  }} else if (st.sceneId === 'sc_honest_a') {{
+    aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+    const cards = DS.evalReflowCards([
+      {{ id: 'h1', at: 0.0 }}, {{ id: 'h2', at: 2.0 }}, {{ id: 'h3', at: 4.0 }}, {{ id: 'h4', at: 6.0 }},
+    ], sT, {{ x: 120, y: 260, w: 1680, h: 520 }}, {{ mode: 'hero_to_dock', settleAt: 7.0 }});
+    for (const cd of cards) {{
+      if (cd.visible) aud.recordText(cd.id, cd, 'card', {{ text: '动态卡片', fontSize: 22, scale: cd.scale }});
+    }}
+    aud.recordAnchor('smb_badge', {{ x: 120, y: 260, w: 240, h: 80 }}, {{ side: 'out' }});
+  }} else {{
+    const cam = DS.evalShotCuts([
+      {{ at: 0.0, id: 'wide', x: 0, y: 0, zoom: 1.0 }},
+      {{ at: 1.8, id: 'prop_cu', focusX: 1200, focusY: 460, zoom: 1.45 }},
+    ], sT);
+    aud.beginFrame(f, t, st, st.layoutKind, cam);
+    aud.recordAnchor('smb_badge', {{ x: 140, y: 180, w: 200, h: 64 }}, {{ side: 'in' }});
+  }}
+}}
+const rep = aud.finalize();
+// Verify mergeFrameAudits parity too
+const merged = DS.mergeFrameAudits([rep]);
+assert.ok(merged.scene_liveness_violations.some(v => v.scene_id === 'sc_no_tel'), 'must block zero-telemetry multi-beat dynamic scene');
+assert.ok(merged.static_ppt_grid_violations.some(v => v.scene_id === 'sc_dump'), 'recordText card must auto-track and block static PPT');
+assert.ok(merged.opening_spoiler_dump_violations.some(v => v.scene_id === 'sc_dump'), 'must catch Beat-0 full-screen spoiler dump');
+assert.ok(!merged.scene_liveness_violations.some(v => v.scene_id === 'sc_honest_a' || v.scene_id === 'sc_honest_b'));
+assert.ok(!merged.opening_spoiler_dump_violations.some(v => v.scene_id === 'sc_honest_a'));
+console.log(JSON.stringify(merged));
+"""
+        proc = subprocess.run(['node', '-e', js_code], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        audit_data = json.loads(proc.stdout.strip())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            audit_p = p / 'audit95.json'
+            audit_p.write_text(json.dumps(audit_data, ensure_ascii=False), encoding='utf-8')
+            ra = verify_delivery.check_render_audit(audit_p)
+            self.assertEqual(ra['opening_spoiler_dump_count'], 1)
+            self.assertTrue(any('开场全屏剧透' in e for e in ra['errors']), ra['errors'])
+
+            # Blueprint-render parity catches faked shot_cuts, faked shared_anchor, and faked dynamic scene
+            fake_bp = p / 'fake_bp.json'
+            fake_bp.write_text(json.dumps({
+                'version': '9.5',
+                'episode': 'ep_fake_parity',
+                'scenes': [
+                    {
+                        'scene_id': 'sc_no_tel', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                        'l1_headline': '虚报切景', 'primary_visual': 'custom:fake_a', 'secondary_role': 'none',
+                        'camera_policy': 'shot_cuts', 'motion_choreography': 'bespoke_metaphor',
+                        'motion_beat_plan': ['标题居中入场', '下方展示图表'],
+                    },
+                    {
+                        'scene_id': 'sc_dump', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                        'l1_headline': '虚报锚点', 'primary_visual': 'custom:fake_b', 'secondary_role': 'none',
+                        'camera_policy': 'locked', 'transition_in': 'shared_anchor',
+                        'continuity_link': {'mode': 'shared_anchor', 'carry_element': '不存在的伪造锚点'},
+                        'motion_choreography': 'custom_choreo',
+                        'motion_beat_plan': ['卡片平铺展开', '高亮第一条结论'],
+                    },
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+            parity_bad = verify_delivery.check_blueprint_render_parity(fake_bp, audit_p)
+            joined_p = '\n'.join(parity_bad['errors'])
+            self.assertIn('shot_cut_count=0', joined_p)
+            self.assertIn('auditor.recordAnchor', joined_p)
+            self.assertIn('既无元素空间位移/形变', joined_p)
+
+            # Honest blueprint passes parity cleanly
+            good_bp = p / 'good_bp.json'
+            good_bp.write_text(json.dumps({
+                'version': '9.5',
+                'episode': 'ep_good_parity',
+                'scenes': [
+                    {
+                        'scene_id': 'sc_honest_a', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                        'l1_headline': '真实重排演示', 'primary_visual': 'custom:honest_a', 'secondary_role': 'none',
+                        'camera_policy': 'locked', 'motion_choreography': 'hero_to_dock',
+                        'motion_beat_plan': ['首卡居中放大', '后续卡依次重排并留出徽章锚点'],
+                    },
+                    {
+                        'scene_id': 'sc_honest_b', 'layout_kind': 'cinematic_store', 'layout_skeleton': 'store_wide',
+                        'primary_visual': 'custom:honest_b', 'secondary_role': 'none',
+                        'camera_policy': 'shot_cuts', 'transition_in': 'shared_anchor',
+                        'continuity_link': {'mode': 'shared_anchor', 'carry_element': '企业徽章锚点承接至门店'},
+                        'motion_choreography': 'actor_staging',
+                    },
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+            parity_good = verify_delivery.check_blueprint_render_parity(good_bp, audit_p)
+            self.assertEqual(parity_good['errors'], [], parity_good['errors'])
+
+        # Blueprint validator also catches pixel-density / Beat-0 full-fill wording in motion_beat_plan
+        bad_density_bp = {
+            'version': '9.5',
+            'episode': 'ep_density_cheat',
+            'scenes': [
+                {
+                    'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '开场填满测试', 'primary_visual': 'custom:board', 'secondary_role': 'none',
+                    'camera_policy': 'locked', 'motion_choreography': 'bespoke_metaphor',
+                    'motion_beat_plan': ['开场画满整屏提高像素密度', '讲到后面再逐步点亮'],
+                },
+            ],
+        }
+        bp_res = check_visual_blueprint.validate_blueprint(bad_density_bp)
+        self.assertFalse(bp_res['ok'])
+        self.assertTrue(any('惰性静态/套模板描述' in e for e in bp_res['errors']), bp_res['errors'])
 
 
 if __name__ == '__main__':

@@ -4,6 +4,21 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 蓝图实渲强对账、卡片自动运动追踪与反开场剧透填屏：核心 9.5.0 · 2026-12-04
+
+- **堵死“不埋点绕过动画门禁”与“普通卡片逃逸静态网格检测”（`director_stage.js`）**：
+  - 根因：实测发现模型在被禁止慢推/晃镜后，会改用“完全不调用 `recordMotionElement` / `recordMotionBeat`”来绕过 `scene_liveness_violations`，并用普通 `recordText(..., 'card')` 在画布上堆满静止大白框（未传 `trackMotion: true`），绕过 `static_ppt_grid_violations`。
+  - 升级：`DirectorStage`（`VERSION = '9.5.0'`）在 `recordText` 中对非 `summary_board` / 非 `cinematic_store` 场景的 `card` / `choreo_card`（宽 ≥ 120、高 ≥ 60）自动接入 `recordMotionElement` 追踪；同时收紧 `evaluateSceneLivenessViolations`——多节拍动态场景（`frames >= 72` 且 `total_beats >= 2`）若零运动遥测直接拦截，且 ≥ 2 张静止卡片不能靠空调用 `recordMotionBeat` 豁免。
+- **新增“开场全屏剧透填屏”拦截（`director_stage.js` / `verify_delivery.py` / `check_visual_blueprint.py`）**：
+  - 根因：模型会自造“像素铺满率”指标，在第 0 秒（Beat 0）就套巨幅白框把整场后续结论全部提前画满再“逐步点亮”，严重违背零剧透原则并退化为静态 PPT。
+  - 升级：`createFrameAuditor` 与 `mergeFrameAudits` 统计每场 `beat0_cards` 与 `all_cards`，新增 `evaluateOpeningSpoilerDumpViolations`（`opening_spoiler_dump_violations`）硬拦截 ≥ 4 节拍信息场在 Beat 0 一次性画出 ≥ 85% 内容卡片且全程零空间重排的写法；`check_visual_blueprint.py` 扩展 `LAZY_MOTION_PLAN_RE` 拦截“开场画满 / 全屏画满 / 提前画出 / 逐步点亮 / 像素密度 / 铺满率”。
+- **新增蓝图 ↔ 实渲交叉核验门禁（`verify_delivery.py::check_blueprint_render_parity`）**：
+  - 根因：模型可用后处理脚本批量把蓝图改写为 `camera_policy: "shot_cuts"` 和 `continuity_link.mode: "shared_anchor"` 刷出 `100%` 蓝图绿灯，却在渲染代码中一个切景、一个跨场锚点都不写。
+  - 升级：`verify_video()` 同时传入 `--visual-blueprint` 与 `--render-audit` 时自动执行 `check_blueprint_render_parity()`：① 蓝图声明 `shot_cuts` 的场景实渲须满足 `shot_cut_count >= 1`；② 蓝图声明 `shared_anchor` 的相邻场景须在 `anchor_summary` 中成对登记相同 `token` 的 `auditor.recordAnchor()`；③ 蓝图中的动态信息场景须有真实元素空间运动或动效遥测。
+- **验证范围**：
+  - 新增 `test_v8_tools.py::test_v950_anti_cheat_parity_auto_card_tracking_and_spoiler_dump`，完整复现并拦截上述 4 类作弊路径（零遥测绕过、未标记静态卡片、Beat 0 全屏剧透填满、虚报 `shot_cuts`/`shared_anchor` 蓝图）并验证合规实现放行，16/16 项单元测试全部通过。
+  - 同步通过 `scripts/check_readme.py`、`tests/test_release_readme.py`（16/16）、`tests/test_bump_version.py`（8/8）、`tests/test_streamlined_v700.py`（4/4）与 `scripts/build_release.py` 构建和 `SHA256SUMS` 校验。
+
 ## 全片锁定机位与分镜切景、元素持续演进与跨场连续动画：核心 9.4.0 · 2026-12-03
 
 - **废除强制运镜、拦截慢推/晃镜并支持离散分镜切景（`director_stage.js` / `verify_delivery.py`）**：

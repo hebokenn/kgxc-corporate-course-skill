@@ -718,8 +718,9 @@
   }
 
   /**
-   * v9.4.0: Verify sustained element-level liveness across dynamic scenes (replaces dead_cams).
-   * Catches scenes with zero element motion or "only moves on beat 1, frozen for the rest".
+   * v9.5.0: Verify sustained element-level liveness across dynamic scenes (replaces dead_cams).
+   * Blocks: (1) omitting motion telemetry on multi-beat dynamic scenes, (2) static tracked elements
+   * (cannot be excused by fake recordMotionBeat or camera motion), and (3) "moves on beat 1, frozen rest".
    */
   function evaluateSceneLivenessViolations(livenessSummary = [], motionSummary = [], cameraSummary = []) {
     const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
@@ -742,16 +743,34 @@
       const shotCuts = Number((cam && cam.shot_cut_count) || 0);
       const hasAnyTelemetry = tracked > 0 || explicitMotionBeats > 0 || actorMotionFrames > 0 || activeBeats > 0 || shotCuts > 0;
 
-      if (tracked > 0 && !hasSpatial && actorMotionFrames === 0 && explicitMotionBeats === 0 && shotCuts === 0) {
+      if (totalBeats >= 2 && !hasAnyTelemetry) {
+        violations.push({
+          scene_id: lv.scene_id,
+          layout_kind: lk,
+          total_beats: totalBeats,
+          active_beat_count: 0,
+          tracked_elements: 0,
+          reason: `动态场景 ${lv.scene_id} 未上报任何元素动画/演进遥测（recordMotionElement / recordMotionBeat / 接地角色动作 / 分镜切景），严禁以不埋点或静态大白框绕过动画门禁`,
+        });
+      } else if (tracked >= 2 && !hasSpatial && actorMotionFrames < 12 && shotCuts === 0) {
         violations.push({
           scene_id: lv.scene_id,
           layout_kind: lk,
           total_beats: totalBeats,
           active_beat_count: activeBeats,
           tracked_elements: tracked,
-          reason: `动态场景 ${lv.scene_id} 的 ${tracked} 个元素全程无实质位移/形变/缩放，请用元素动画推进画面`,
+          reason: `动态场景 ${lv.scene_id} 的 ${tracked} 个内容卡片/元素全程无实质位移/形变/缩放，禁止静态白框原地铺满，请用 DS.evalTransformChain / DS.evalReflowCards / DS.evalStageSplit 驱动动画`,
         });
-      } else if (totalBeats >= 3 && hasAnyTelemetry && activeBeats < Math.ceil(totalBeats * 0.5) && actorMotionFrames < 12 && shotCuts === 0) {
+      } else if (tracked === 1 && !hasSpatial && actorMotionFrames === 0 && explicitMotionBeats === 0 && shotCuts === 0) {
+        violations.push({
+          scene_id: lv.scene_id,
+          layout_kind: lk,
+          total_beats: totalBeats,
+          active_beat_count: activeBeats,
+          tracked_elements: tracked,
+          reason: `动态场景 ${lv.scene_id} 的元素全程无实质位移/形变/缩放，请用元素动画推进画面`,
+        });
+      } else if (totalBeats >= 3 && activeBeats < Math.ceil(totalBeats * 0.5) && actorMotionFrames < 12 && shotCuts === 0) {
         violations.push({
           scene_id: lv.scene_id,
           layout_kind: lk,
@@ -759,6 +778,41 @@
           active_beat_count: activeBeats,
           active_ratio: Number((activeBeats / totalBeats).toFixed(2)),
           reason: `动态场景 ${lv.scene_id} 仅 ${activeBeats}/${totalBeats} 个节拍存在元素演进（< 50%），存在“开头动一下后半段静止”问题，请为后续节拍安排元素重排/变形/生长或分镜切景`,
+        });
+      }
+    }
+    return violations;
+  }
+
+  /**
+   * v9.5.0: Block "opening full-screen spoiler dump" where an AI pre-draws >= 85% of a multi-beat
+   * scene's content cards on Beat 0 with zero spatial reflow just to inflate pixel fill density.
+   */
+  function evaluateOpeningSpoilerDumpViolations(livenessSummary = [], motionSummary = [], cameraSummary = []) {
+    const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
+    const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const violations = [];
+    for (const lv of (livenessSummary || [])) {
+      if (!lv || !lv.scene_id) continue;
+      const lk = lv.layout_kind || 'kinetic_metaphor';
+      if (lk !== 'kinetic_metaphor' && lk !== 'data_sculpture') continue;
+      const cam = camByScene.get(lv.scene_id);
+      const frames = Number(lv.frames || (cam && cam.frames) || 0);
+      const totalBeats = Number(lv.total_beats || 0);
+      if (frames < 144 || totalBeats < 4) continue;
+      const totalCards = Number(lv.all_card_count || 0);
+      const b0Cards = Number(lv.beat0_card_count || 0);
+      const ms = motionByScene.get(lv.scene_id);
+      const hasSpatial = Boolean(ms && ms.has_spatial_motion);
+      if (totalCards >= 3 && (b0Cards / totalCards) >= 0.85 && !hasSpatial) {
+        violations.push({
+          scene_id: lv.scene_id,
+          layout_kind: lk,
+          total_beats: totalBeats,
+          beat0_card_count: b0Cards,
+          all_card_count: totalCards,
+          ratio: Number((b0Cards / totalCards).toFixed(2)),
+          reason: `场景 ${lv.scene_id} 在第 1 句（Beat 0）就一次性画出了 ${b0Cards}/${totalCards} 张内容卡片且全程零空间重排，属开场全屏剧透/为凑像素密度硬塞静态 PPT；请改为开场单主角居中（DS.evalHeroToHeader / DS.evalStageSplit / DS.evalReflowCards），讲到哪句再重排展开`,
         });
       }
     }
@@ -825,8 +879,11 @@
           scene_id: sceneId,
           layout_kind: layoutKind || 'kinetic_metaphor',
           frames: 0,
+          firstBeatId: null,
           beats: new Set(),
           activeBeats: new Set(),
+          beat0Cards: new Set(),
+          allCards: new Set(),
           actorMotionFrames: 0,
           explicitMotionBeats: 0,
         };
@@ -976,6 +1033,7 @@
 
       const lv = ensureLiveness(sceneId, lk);
       lv.frames++;
+      if (!lv.firstBeatId) lv.firstBeatId = beatId;
       lv.beats.add(beatId);
 
       if (cam) {
@@ -1157,8 +1215,20 @@
           }
         }
       }
-      if (meta && typeof meta === 'object' && (kind === 'choreo_card' || meta.trackMotion)) {
-        recordMotionElement(id, rect, { scale: meta.scale ?? 1 });
+      // v9.5.0: Auto-track content cards on info scenes so static white-box PPTs cannot bypass motion gates
+      const isContentCard = (kind === 'card' || kind === 'choreo_card')
+        && cur.layoutKind !== 'summary_board'
+        && cur.layoutKind !== 'cinematic_store'
+        && Number(rect.w || 0) >= 120
+        && Number(rect.h || 0) >= 60;
+      if (isContentCard || (meta && typeof meta === 'object' && meta.trackMotion)) {
+        recordMotionElement(id, rect, { scale: (meta && typeof meta === 'object' ? meta.scale : null) ?? 1 });
+      }
+      if (kind === 'card' || kind === 'choreo_card' || kind === 'kpi' || kind === 'evidence') {
+        const lvCard = ensureLiveness(cur.sceneId, cur.layoutKind);
+        if (!lvCard.firstBeatId) lvCard.firstBeatId = cur.beatId;
+        lvCard.allCards.add(String(id));
+        if (cur.beatId === lvCard.firstBeatId) lvCard.beat0Cards.add(String(id));
       }
       // v8.2.0: detect distinct kpi/evidence items overwriting the exact same screen slot inside one scene
       if (kind === 'kpi' || kind === 'evidence') {
@@ -1655,14 +1725,20 @@
         scene_id: lv.scene_id,
         layout_kind: lv.layout_kind,
         frames: lv.frames,
+        first_beat_id: lv.firstBeatId || null,
         beats: Array.from(lv.beats),
         active_beats: Array.from(lv.activeBeats),
+        beat0_cards: Array.from(lv.beat0Cards),
+        all_cards: Array.from(lv.allCards),
+        beat0_card_count: lv.beat0Cards.size,
+        all_card_count: lv.allCards.size,
         total_beats: lv.beats.size,
         active_beat_count: lv.activeBeats.size,
         actor_motion_frames: lv.actorMotionFrames,
         explicit_motion_beats: lv.explicitMotionBeats,
       }));
       const sceneLivenessViolations = evaluateSceneLivenessViolations(livenessSummary, motionSummary, cameraSummary);
+      const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(livenessSummary, motionSummary, cameraSummary);
       const anchorSummary = Array.from(anchorsByScene.entries()).map(([sid, aMap]) => ({
         scene_id: sid,
         anchors: Array.from(aMap.values()),
@@ -1683,6 +1759,7 @@
         camera_sway_violations: cameraSwayViolations,
         gratuitous_camera_motion_violations: gratuitousCameraViolations,
         scene_liveness_violations: sceneLivenessViolations,
+        opening_spoiler_dump_violations: openingSpoilerDumpViolations,
         premature_reveal_violations: prematureRevealViolations,
         info_overwrite_violations: infoOverwriteViolations,
         floating_prop_violations: floatingPropViolations,
@@ -1949,16 +2026,24 @@
               scene_id: lv.scene_id,
               layout_kind: lv.layout_kind || 'kinetic_metaphor',
               frames: 0,
+              firstBeatId: lv.first_beat_id || null,
               beats: new Set(),
               activeBeats: new Set(),
+              beat0Cards: new Set(),
+              allCards: new Set(),
               actorMotionFrames: 0,
               explicitMotionBeats: 0,
             };
             livenessByScene.set(lv.scene_id, acc);
           }
           acc.frames += Number(lv.frames || 0);
+          if (!acc.firstBeatId && lv.first_beat_id) acc.firstBeatId = lv.first_beat_id;
           for (const b of (lv.beats || [])) acc.beats.add(b);
           for (const b of (lv.active_beats || [])) acc.activeBeats.add(b);
+          for (const c of (lv.all_cards || [])) acc.allCards.add(c);
+          if (!lv.first_beat_id || lv.first_beat_id === acc.firstBeatId) {
+            for (const c of (lv.beat0_cards || [])) acc.beat0Cards.add(c);
+          }
           acc.actorMotionFrames += Number(lv.actor_motion_frames || 0);
           acc.explicitMotionBeats += Number(lv.explicit_motion_beats || 0);
         }
@@ -2023,14 +2108,20 @@
       scene_id: lv.scene_id,
       layout_kind: lv.layout_kind,
       frames: lv.frames,
+      first_beat_id: lv.firstBeatId || null,
       beats: Array.from(lv.beats),
       active_beats: Array.from(lv.activeBeats),
+      beat0_cards: Array.from(lv.beat0Cards),
+      all_cards: Array.from(lv.allCards),
+      beat0_card_count: lv.beat0Cards.size,
+      all_card_count: lv.allCards.size,
       total_beats: lv.beats.size,
       active_beat_count: lv.activeBeats.size,
       actor_motion_frames: lv.actorMotionFrames,
       explicit_motion_beats: lv.explicitMotionBeats,
     }));
     const sceneLivenessViolations = evaluateSceneLivenessViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary);
+    const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary);
     const mergedAnchorSummary = Array.from(anchorsByScene.entries()).map(([sid, m]) => ({
       scene_id: sid,
       anchors: Array.from(m.values()),
@@ -2051,6 +2142,7 @@
       camera_sway_violations: cameraSwayViolations,
       gratuitous_camera_motion_violations: gratuitousCameraViolations,
       scene_liveness_violations: sceneLivenessViolations,
+      opening_spoiler_dump_violations: openingSpoilerDumpViolations,
       premature_reveal_violations: prematureRevealViolations,
       info_overwrite_violations: infoOverwriteViolations,
       floating_prop_violations: floatingPropViolations,
@@ -2724,7 +2816,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '9.4.0',
+    VERSION: '9.5.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

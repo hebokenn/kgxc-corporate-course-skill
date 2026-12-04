@@ -1,6 +1,6 @@
-# 9.4.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范
+# 9.5.0 杂志级信息层级、跨场连续动画与反套路视觉多样性规范
 
-> **适用范围**：本规范与 [9.4.0 元素驱动导演引擎、强契约与交付硬门禁](60-v8-cinematic-director-and-gates.md) 共同构成 `9.4.0` 唯一权威规范。它确立了 **「全片锁定机位 + 分镜切景 + 元素物理演变 + 跨场连续动画 + 杂志极简排版与定制信息图」** 融合标准，根治 AI 制课中的六大顽疾：**靠缓慢推进/左右晃动运镜偷懒冒充动画、场景切分过碎导致 PPT 翻页割裂、左右信息重复、双标题叠罗汉、随机漂浮胶囊贴纸、以及反复复用少量内置柱状图做排列组合**。
+> **适用范围**：本规范与 [9.5.0 元素驱动导演引擎、强契约与交付硬门禁](60-v8-cinematic-director-and-gates.md) 共同构成 `9.5.0` 唯一权威规范。它确立了 **「全片锁定机位 + 分镜切景 + 元素物理演变 + 跨场连续动画 + 蓝图实渲强对账 + 杂志极简排版与定制信息图」** 融合标准，根治 AI 制课中的七大顽疾：**靠缓慢推进/左右晃动运镜偷懒冒充动画、用后处理器刷假蓝图却不在代码里落地、为追像素铺满率而在第 0 秒剧透画满静态白框 PPT、场景切分过碎导致翻页割裂、左右信息重复、双标题叠罗汉以及反复复用内置柱图**。
 
 ---
 
@@ -77,9 +77,10 @@ python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json> --ma
    - 单集非实景场景 ≥ 4 个时，任何单一版式骨架占比 **≤ 50%**，防止整集陷入机械分栏；
 4. **必须包含业务现场定制图形**：当单集非实景信息场景 ≥ 4 个时，至少包含 **1 个 `custom:*` 业务定制视觉**，禁止整集纯靠内置原语排列组合；
 5. **漂浮胶囊克制与纯中文洁净**：禁止 `floating_pill_wall`，单场景漂浮胶囊 `capsule_count <= 2`；标题与眉标禁止出现无业务意义的装饰性英文；
-6. **9.4.0 跨场连续动画衔接与定机位/分镜切景硬门禁（`version: "9.4.0"` 蓝图必检）**：
-   - **机位策略（`camera_policy`）**：仅允许 `"locked"`（默认定机位）或 `"shot_cuts"`（离散分镜切景，如全景切手持道具特写），禁用 `"camera_tour"` 及任何“缓慢推进 / 左右摇晃 / 镜头漂移”；
-   - **跨场承接链条（`continuity_link`）**：除首场外每场必填 `{ "mode": "shared_anchor | shared_canvas_morph | actor_carry | shot_cut | chapter_break", "carry_element": "具体承接对象" }`（`shared_anchor` 须写明具体承接元素 ≥ 4 字），非大章节切幕的连续承接占比 **≥ 75%**；
+6. **9.5.0 跨场连续动画衔接、蓝图实渲强对账与反开场剧透硬门禁（`version: "9.5.0"` 蓝图与门禁 A 联合校验）**：
+   - **机位策略（`camera_policy`）**：仅允许 `"locked"`（默认定机位）或 `"shot_cuts"`（离散分镜切景，如全景切手持道具特写），禁用 `"camera_tour"` 及任何“缓慢推进 / 左右摇晃 / 镜头漂移”；**声明 `"shot_cuts"` 时，实渲遥测必须满足 `shot_cut_count >= 1`**，禁止蓝图写了分镜切换却在代码里只放静机位。
+   - **跨场承接链条（`continuity_link`）**：除首场外每场必填 `{ "mode": "shared_anchor | shared_canvas_morph | actor_carry | shot_cut | chapter_break", "carry_element": "具体承接对象" }`（`shared_anchor` 须写明具体承接元素 ≥ 4 字，且**实渲时必须在前后两个相邻场景成对调用 `auditor.recordAnchor(token, rect)` 登记相同 `token`**，严禁用后处理器批量刷假蓝图），非大章节切幕的连续承接占比 **≥ 75%**；
+   - **严禁为追“像素铺满率”而在第 0 秒画满静态白框剧透**：杂志排版讲究合理留白与重心随口播演变；解决开场画面单薄的正确做法是**开场让当前唯一主角居中放大，讲到后续节拍再缩移、拆分或重排让位**（`DS.evalHeroToHeader` / `DS.evalStageSplit` / `DS.evalReflowCards` / `DS.evalTransformChain`），**严禁套巨幅白框在 Beat 0 提前把后续结论全部画满再“逐项点亮”**（`opening_spoiler_dump_violations` 与 `LAZY_MOTION_PLAN_RE` 双重拦截）；
    - **严控 PPT 整页翻页**：整页翻页式转场（`slide / paper_slide / card_flip / wipe`）仅用于大章节切换，全集占比 **≤ 25%** 且**禁止连续出现 3 场**；日常场景切换一律采用 `shared_anchor` / `shared_canvas_morph` / `actor_carry` / `shot_cut`，`render_director_incremental.mjs` 默认启用连续桥接渲染并支持 `window.renderHandoffBridge` 元素级魔术移动。
 7. **防 AI 偷懒的内容驱动编排硬门禁（`version: "9.1.0"` / `"9.4.0"` 蓝图必检）**：
    - **只复用运动物理，绝不套画面模板**：`radial_cycle / timeline_spotlight / editorial_strip / hero_to_dock / center_grow_row` 等任何现成舞台原语**单集最多出现 1 次**，鼓励绝大多数信息场按本课真实业务意象使用 `bespoke_metaphor` / `custom_choreo` + `custom:*` 原创绘制（单集 `custom:*` 占比 **≥ 50%**）；
