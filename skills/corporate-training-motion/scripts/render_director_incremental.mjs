@@ -523,7 +523,7 @@ class CDPClient {
 
 async function launchChrome(chromePath, port, userDir) {
   fs.mkdirSync(userDir, { recursive: true });
-  const proc = spawn(chromePath, [
+  const args = [
     '--headless=new',
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${userDir}`,
@@ -536,9 +536,18 @@ async function launchChrome(chromePath, port, userDir) {
     '--no-first-run',
     '--no-default-browser-check',
     '--hide-scrollbars',
-    'about:blank',
-  ], { stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) {
+  ];
+  if (process.platform === 'linux') {
+    args.push('--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu');
+  }
+  args.push('about:blank');
+  const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderrTail = '';
+  proc.stderr?.on('data', chunk => {
+    stderrTail = (stderrTail + chunk.toString('utf8')).slice(-800);
+  });
+  for (let i = 0; i < 100; i++) {
+    if (proc.exitCode !== null) break;
     try {
       const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
@@ -546,8 +555,8 @@ async function launchChrome(chromePath, port, userDir) {
     } catch {}
     await new Promise(r => setTimeout(r, 200));
   }
-  proc.kill('SIGKILL');
-  throw new Error(`Failed to start Chrome CDP on port ${port}`);
+  try { proc.kill('SIGKILL'); } catch {}
+  throw new Error(`Failed to start Chrome CDP on port ${port}${stderrTail ? `: ${stderrTail.trim()}` : ''}`);
 }
 
 async function initWorkerTab(wsUrl, inlinedHtmlPath, renderData) {

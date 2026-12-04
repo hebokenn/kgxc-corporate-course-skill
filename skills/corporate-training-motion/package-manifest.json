@@ -880,7 +880,7 @@
     "scripts/qwen3_tts.py": "dbbe2ea7dd27239b224afd46065338bfbec5e856e6fdfc18acc758cd9bc7f330",
     "scripts/release_checks.py": "b22988e633a2b9041955c57f612d9da889b2ea06b92755512b4383806339d4e5",
     "scripts/render_blender_asset.py": "4b8ef03df884e032fd7f2b48fe70a64919ed26fdf7c9cda8ebbc2beef373fef6",
-    "scripts/render_director_incremental.mjs": "158be8505c48691c60612b7e0c73a1679d1e6bbb7af6965ce72b54c99dfba407",
+    "scripts/render_director_incremental.mjs": "c609c33bed5cf8f596a698291408b567b19afc42c7f2e66260a26dd0fd644322",
     "scripts/retail_blender_scene.py": "1140ec804265b6914b3ad582cca0874daeaf98e87aa6f9e30a23749e5dae8b1d",
     "scripts/review_gate.py": "c0d59582d8e0b2be4373dafa17a7507e3eeea6e0b9f74cf343abe9db83d9355b",
     "scripts/scaffold.py": "19682db064de5f3ecfe79e6afa1ac7b2412c0f19d6ad51c08227db2dc7331784",
