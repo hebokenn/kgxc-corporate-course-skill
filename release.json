@@ -1,5 +1,5 @@
 {
-  "version": "11.0.1",
+  "version": "11.4.0",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -11,8 +11,8 @@
   ],
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "11.0.1",
+    "corporate-training-motion": "11.4.0",
     "elearning-course-design": "2.1.2"
   },
-  "release_status": "11.0.1 automatically injects each course's palette-plan.json (from the 16 curated WCAG>=4.5 light palettes) into the v11 HTML/SVG/3D stage, deriving hue-matched Dark Keynote aurora themes (plus per-scene dark-red/dark-gold/dark-emerald semantic accents) and including palette changes in incremental cache invalidation"
+  "release_status": "11.4.0 automatically injects each course's palette-plan.json (from the 16 curated WCAG>=4.5 light palettes) into the v11 HTML/SVG/3D stage, deriving hue-matched Dark Keynote aurora themes (plus per-scene dark-red/dark-gold/dark-emerald semantic accents) and including palette changes in incremental cache invalidation"
 }

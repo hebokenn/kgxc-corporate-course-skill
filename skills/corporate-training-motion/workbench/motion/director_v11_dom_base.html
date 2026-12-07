@@ -24,6 +24,9 @@
     --line: #DAE3F0;
     --line-strong: #BCC9DE;
     --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Georgia", serif;
+    --font-mono: "SF Mono", "Menlo", "Monaco", monospace;
+    --font-display: var(--font-sans);
     --font-num: "SF Pro Display", "Helvetica Neue", "PingFang SC", sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -41,53 +44,269 @@
     padding: 96px 120px 144px 120px;
     display: flex; flex-direction: column;
     color: var(--ink);
-    background: radial-gradient(1200px 680px at 14% 8%, var(--light-glow-1, rgba(31,73,163,0.065)), transparent 60%),
-                radial-gradient(960px 560px at 88% 90%, var(--light-glow-2, rgba(152,43,91,0.055)), transparent 60%),
-                var(--canvas);
+    background: var(--stage-light-bg, var(--canvas));
     overflow: hidden;
     will-change: transform, opacity, clip-path;
   }
+  /* 8 True Visual Rendering Media (v11.4.0: Sketchbook / Liquid Glass / Pure Chinese Print / Screenprint Poster / Watercolor / Chalkboard / Ink Wash / 35mm Cinema Film) */
+  .dom-stage-layer[data-style-preset="hand-drawn"],
+  .dom-stage-layer[data-style-base="hand-drawn"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 6px;
+    --wm-pill-radius: 999px;
+  }
+  .dom-stage-layer[data-style-preset="hand-drawn"]::after,
+  .dom-stage-layer[data-style-base="hand-drawn"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+  .dom-stage-layer[data-style-preset="hand-drawn"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="hand-drawn"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 800 !important;
+  }
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-waterfall svg,
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-trend-chart svg,
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-node-card,
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-edge-label {
+    filter: url(#kg-sketch-ink);
+  }
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"],
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 28px;
+    --wm-pill-radius: 999px;
+  }
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+  }
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-node-card,
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-edge-label {
+    background: rgba(255, 255, 255, 0.54) !important;
+    backdrop-filter: blur(26px) saturate(185%);
+    -webkit-backdrop-filter: blur(26px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(255, 255, 255, 0.32) !important;
+  }
+  .dom-stage-layer[data-style-preset="editorial-print"],
+  .dom-stage-layer[data-style-base="editorial-print"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 0px;
+    --wm-pill-radius: 0px;
+  }
+  .dom-stage-layer[data-style-preset="editorial-print"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="editorial-print"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.01em !important;
+  }
+  .dom-stage-layer[data-style-preset="bold-poster"],
+  .dom-stage-layer[data-style-base="bold-poster"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 0px;
+    --wm-pill-radius: 0px;
+  }
+  .dom-stage-layer[data-style-preset="bold-poster"]::after,
+  .dom-stage-layer[data-style-base="bold-poster"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    opacity: 0.06;
+    background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.2px);
+    background-size: 12px 12px;
+  }
+  .dom-stage-layer[data-style-preset="bold-poster"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="bold-poster"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="bold-poster"] .wm-node-card,
+  .dom-stage-layer[data-style-base="bold-poster"] .wm-edge-label {
+    border: 2.5px solid #111111 !important;
+    box-shadow: 6px 6px 0 #111111 !important;
+    border-radius: 0px !important;
+  }
+  /* Medium 5: Watercolor Illustration (冷压水彩纸 + 湿边晕染) */
+  .dom-stage-layer[data-style-preset="watercolor"],
+  .dom-stage-layer[data-style-base="watercolor"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 20px;
+    --wm-pill-radius: 999px;
+  }
+  .dom-stage-layer[data-style-preset="watercolor"]::after,
+  .dom-stage-layer[data-style-base="watercolor"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    opacity: 0.10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.52' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)' opacity='0.85'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+  .dom-stage-layer[data-style-preset="watercolor"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="watercolor"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 800 !important;
+  }
+  .dom-stage-layer[data-style-preset="watercolor"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="watercolor"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="watercolor"] .wm-node-card,
+  .dom-stage-layer[data-style-base="watercolor"] .wm-edge-label {
+    background: rgba(255, 252, 247, 0.84) !important;
+    border: 1.5px solid rgba(180, 120, 130, 0.34) !important;
+    box-shadow: 0 10px 26px rgba(92, 72, 108, 0.09) !important;
+    filter: url(#kg-watercolor-edge);
+  }
+  /* Medium 6: Chalkboard (深墨绿黑板 + 粉笔擦痕颗粒) */
+  .dom-stage-layer[data-style-preset="chalkboard"],
+  .dom-stage-layer[data-style-base="chalkboard"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 8px;
+    --wm-pill-radius: 999px;
+  }
+  .dom-stage-layer[data-style-preset="chalkboard"]::after,
+  .dom-stage-layer[data-style-base="chalkboard"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23c)' opacity='0.9'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+  .dom-stage-layer[data-style-preset="chalkboard"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="chalkboard"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 800 !important;
+    text-shadow: 0 0 2px rgba(255, 255, 255, 0.22);
+  }
+  .dom-stage-layer[data-style-preset="chalkboard"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="chalkboard"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="chalkboard"] .wm-node-card,
+  .dom-stage-layer[data-style-base="chalkboard"] .wm-edge-label {
+    background: rgba(24, 41, 33, 0.88) !important;
+    color: #F3F1E6 !important;
+    border: 2px dashed rgba(243, 241, 230, 0.56) !important;
+    box-shadow: none !important;
+    filter: url(#kg-chalk-stroke);
+  }
+  .dom-stage-layer[data-style-preset="chalkboard"] .wm-node-card *,
+  .dom-stage-layer[data-style-base="chalkboard"] .wm-node-card * {
+    color: #F3F1E6 !important;
+  }
+  /* Medium 7: Eastern Ink Wash (宣纸纤维 + 水墨晕染 + 朱砂印章) */
+  .dom-stage-layer[data-style-preset="ink-wash"],
+  .dom-stage-layer[data-style-base="ink-wash"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 2px;
+    --wm-pill-radius: 2px;
+  }
+  .dom-stage-layer[data-style-preset="ink-wash"]::after,
+  .dom-stage-layer[data-style-base="ink-wash"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    opacity: 0.085;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65 0.18' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23i)' opacity='0.88'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+  .dom-stage-layer[data-style-preset="ink-wash"] [data-kind="headline"],
+  .dom-stage-layer[data-style-base="ink-wash"] [data-kind="headline"] {
+    font-family: var(--font-sans) !important;
+    font-weight: 800 !important;
+  }
+  .dom-stage-layer[data-style-preset="ink-wash"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="ink-wash"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="ink-wash"] .wm-node-card,
+  .dom-stage-layer[data-style-base="ink-wash"] .wm-edge-label {
+    background: rgba(250, 246, 237, 0.92) !important;
+    border: 1.5px solid rgba(28, 27, 24, 0.36) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    filter: url(#kg-sketch-soft);
+  }
+  /* Medium 8: 35mm Cinema Film (胶片银盐颗粒 + 暖琥珀青灰暗角) */
+  .dom-stage-layer[data-style-preset="cinema-film"],
+  .dom-stage-layer[data-style-base="cinema-film"] {
+    --font-display: var(--font-sans);
+    --wm-radius: 4px;
+    --wm-pill-radius: 4px;
+  }
+  .dom-stage-layer[data-style-preset="cinema-film"]::after,
+  .dom-stage-layer[data-style-base="cinema-film"]::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    background:
+      radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.44) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)' opacity='0.075'/%3E%3C/svg%3E");
+  }
+  .dom-stage-layer[data-style-preset="cinema-film"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="cinema-film"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="cinema-film"] .wm-node-card,
+  .dom-stage-layer[data-style-base="cinema-film"] .wm-edge-label {
+    background: rgba(20, 22, 26, 0.88) !important;
+    color: #F3ECE0 !important;
+    border: 1px solid rgba(234, 179, 98, 0.42) !important;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42) !important;
+    border-radius: 4px !important;
+  }
+  .dom-stage-layer[data-style-preset="cinema-film"] .wm-node-card *,
+  .dom-stage-layer[data-style-base="cinema-film"] .wm-node-card * {
+    color: #F3ECE0 !important;
+  }
+  /* Reusable Apple Liquid Glass Optical Lens Class */
+  .kg-liquid-glass {
+    position: relative;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 52%, rgba(255, 255, 255, 0.14) 100%);
+    backdrop-filter: blur(32px) saturate(190%);
+    -webkit-backdrop-filter: blur(32px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 30px;
+    box-shadow:
+      0 28px 70px rgba(0, 0, 0, 0.34),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+      inset 0 -1.5px 2px rgba(255, 255, 255, 0.20),
+      inset 1px 0 1px rgba(255, 255, 255, 0.24);
+  }
+  .kg-liquid-glass-light {
+    position: relative;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 55%, rgba(255, 255, 255, 0.62) 100%);
+    backdrop-filter: blur(30px) saturate(185%);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    border-radius: 30px;
+    box-shadow:
+      0 22px 54px rgba(15, 23, 42, 0.10),
+      inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+      inset 0 -1.5px 2px rgba(148, 163, 184, 0.22);
+  }
   .theme-dark {
-    --canvas: var(--dark-canvas, #0B1222);
-    --surface: var(--dark-surface, #131D35);
-    --surface-soft: var(--dark-surface-soft, rgba(25, 37, 66, 0.72));
-    --ink: #F8FAFC;
-    --muted: #B4C2DC;
-    --faint: #7E90B2;
-    --accent: var(--dark-accent, #5A9BFF);
-    --accent-soft: var(--dark-accent-soft, rgba(90, 155, 255, 0.16));
-    --secondary: var(--dark-secondary, #F472B6);
-    --secondary-soft: var(--dark-secondary-soft, rgba(244, 114, 182, 0.16));
+    --canvas: var(--dark-canvas, #0A0A0C);
+    --surface: var(--dark-surface, #151518);
+    --surface-soft: var(--dark-surface-soft, rgba(24, 24, 28, 0.88));
+    --ink: var(--dark-ink, #F5F5F7);
+    --muted: var(--dark-muted, #A1A1A6);
+    --faint: var(--dark-faint, #6E6E73);
+    --accent: var(--dark-accent, #3B82F6);
+    --accent-soft: var(--dark-accent-soft, rgba(59, 130, 246, 0.14));
+    --secondary: var(--dark-secondary, #E11D48);
+    --secondary-soft: var(--dark-secondary-soft, rgba(225, 29, 72, 0.14));
     --ok: #34D399;
-    --ok-soft: rgba(52, 211, 153, 0.16);
+    --ok-soft: rgba(52, 211, 153, 0.14);
     --error: #FB7185;
-    --error-soft: rgba(251, 113, 133, 0.16);
+    --error-soft: rgba(251, 113, 133, 0.14);
     --gold: #FBBF24;
-    --gold-soft: rgba(251, 191, 36, 0.16);
-    --line: rgba(148, 163, 184, 0.22);
-    --line-strong: rgba(148, 163, 184, 0.38);
+    --gold-soft: rgba(251, 191, 36, 0.14);
+    --line: var(--dark-line, rgba(255, 255, 255, 0.12));
+    --line-strong: var(--dark-line-strong, rgba(255, 255, 255, 0.24));
     color: var(--ink);
   }
   .dom-stage-layer.theme-dark {
-    background:
-      radial-gradient(1080px 620px at 18% 12%, var(--dark-glow-1, rgba(59, 130, 246, 0.20)), transparent 62%),
-      radial-gradient(880px 520px at 84% 84%, var(--dark-glow-2, rgba(168, 85, 247, 0.16)), transparent 62%),
-      radial-gradient(640px 420px at 52% 48%, rgba(16, 185, 129, 0.07), transparent 64%),
-      linear-gradient(160deg, var(--dark-bg-0, #090F1E) 0%, var(--dark-bg-1, #0E172D) 54%, var(--dark-bg-0, #0A1120) 100%);
-  }
-  .dom-stage-layer.theme-dark::before {
-    content: "";
-    position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background-image:
-      linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
+    background: var(--stage-dark-bg, radial-gradient(920px 520px at 50% 36%, rgba(255, 255, 255, 0.04), transparent 70%), #0A0A0C);
   }
   .dom-stage-layer > * { position: relative; z-index: 1; }
   .dom-stage-layer.store-mode { background: transparent; pointer-events: none; }
-  .dom-stage-layer.store-mode::before { display: none; }
 
   #dom-stage { z-index: 2; }
   #dom-stage-in { z-index: 3; display: none; pointer-events: none; }
@@ -149,6 +368,55 @@
 </style>
 </head>
 <body>
+  <!-- Global SVG Medium Rendering Library (Sketch Ink Displacement, Pencil Hatching, Halftone) -->
+  <svg id="kg-medium-defs" width="0" height="0" style="position:absolute;width:0;height:0;pointer-events:none;overflow:hidden;" aria-hidden="true">
+    <defs>
+      <filter id="kg-sketch-ink" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="kg-sketch-soft" x="-4%" y="-4%" width="108%" height="108%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="11" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <pattern id="kg-hatch-red" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+        <rect width="10" height="10" fill="rgba(180,35,52,0.14)"/>
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#B42334" stroke-width="2.2" opacity="0.72"/>
+      </pattern>
+      <pattern id="kg-hatch-blue" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+        <rect width="10" height="10" fill="rgba(38,75,138,0.14)"/>
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#264B8A" stroke-width="2.2" opacity="0.72"/>
+      </pattern>
+      <pattern id="kg-hatch-green" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="10" height="10" fill="rgba(21,128,61,0.14)"/>
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#15803D" stroke-width="2.2" opacity="0.72"/>
+      </pattern>
+      <pattern id="kg-hatch-ochre" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="10" height="10" fill="rgba(161,98,7,0.14)"/>
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#A16207" stroke-width="2.2" opacity="0.72"/>
+      </pattern>
+      <pattern id="kg-hatch-ink" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+        <rect width="9" height="9" fill="rgba(34,30,26,0.08)"/>
+        <line x1="0" y1="0" x2="0" y2="9" stroke="#221E1A" stroke-width="1.8" opacity="0.58"/>
+      </pattern>
+      <filter id="kg-watercolor-edge" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="19" result="wcNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="wcNoise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="kg-chalk-stroke" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.085" numOctaves="2" seed="23" result="chkNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="chkNoise" scale="2.1" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <pattern id="kg-chalk-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+        <rect width="10" height="10" fill="rgba(243,241,230,0.09)"/>
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#F3F1E6" stroke-width="1.8" opacity="0.48"/>
+      </pattern>
+      <filter id="kg-ink-wash" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="31" result="inkNoise"/>
+        <feDisplacementMap in="SourceGraphic" in2="inkNoise" scale="4.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
   <canvas id="store-canvas" class="layer" width="1920" height="1080"></canvas>
   <div id="dom-stage" class="layer dom-stage-layer"></div>
   <div id="dom-stage-in" class="layer dom-stage-layer"></div>
@@ -225,6 +493,182 @@ __WEB_MOTION_V10_JS__
     return c ? `rgba(${c[0]},${c[1]},${c[2]},${alpha})` : `rgba(31,73,163,${alpha})`;
   }
 
+  // 8 True Visual Rendering Media Presets (v11.4.0) + Extensible Local Custom Styles
+  const BUILTIN_STYLE_PRESETS = {
+    'hand-drawn': {
+      id: 'hand-drawn', name: '手绘素描风', short_name: '手绘素描', chrome_mode: 'course', caption_style: 'editorial',
+      light: { canvas: '#FAF5EA', surface: '#FFFDF7', ink: '#221E1A', muted: '#5E564B', faint: '#8F8678', line: 'rgba(34,30,26,0.24)', lineStrong: 'rgba(34,30,26,0.52)', stageBg: '#FAF5EA' },
+      dark: { canvas: '#1C211E', surface: '#252B27', ink: '#F6F2E8', muted: '#C2BCAE', faint: '#8C877A', line: 'rgba(246,242,232,0.26)', lineStrong: 'rgba(246,242,232,0.50)', stageBg: '#1C211E' },
+      radiusCard: '6px', radiusPill: '999px', shadowCard: '4px 4px 0 rgba(34,30,26,0.14)', borderless: false,
+    },
+    'apple-liquid-glass': {
+      id: 'apple-liquid-glass', name: '苹果液态玻璃风', short_name: '液态玻璃', chrome_mode: 'minimal', caption_style: 'cinema',
+      light: { canvas: '#EEF2F8', surface: 'rgba(255,255,255,0.56)', ink: '#16181D', muted: '#525866', faint: '#868D9C', line: 'rgba(255,255,255,0.72)', lineStrong: 'rgba(22,24,29,0.18)', stageBg: 'radial-gradient(960px 620px at 18% 20%, rgba(96,165,250,0.30), transparent 62%), radial-gradient(880px 580px at 84% 78%, rgba(244,114,182,0.24), transparent 64%), radial-gradient(740px 500px at 54% 48%, rgba(167,243,208,0.26), transparent 65%), #EDF2F9' },
+      dark: { canvas: '#06080F', surface: 'rgba(255,255,255,0.10)', ink: '#F8FAFC', muted: '#C4CCDC', faint: '#8490A8', line: 'rgba(255,255,255,0.24)', lineStrong: 'rgba(255,255,255,0.42)', stageBg: 'radial-gradient(920px 580px at 22% 24%, rgba(56,189,248,0.34), transparent 60%), radial-gradient(860px 540px at 80% 76%, rgba(192,132,252,0.28), transparent 62%), radial-gradient(640px 440px at 56% 36%, rgba(251,113,133,0.18), transparent 64%), #05070D' },
+      radiusCard: '28px', radiusPill: '999px', shadowCard: '0 24px 60px rgba(0,0,0,0.26), inset 0 1.5px 1px rgba(255,255,255,0.55)', borderless: false,
+    },
+    'editorial-print': {
+      id: 'editorial-print', name: '纯中文纸刊版画风', short_name: '纯中文纸刊', chrome_mode: 'course', caption_style: 'editorial',
+      light: { canvas: '#F5F1E8', surface: '#FAF8F2', ink: '#141413', muted: '#57554E', faint: '#8C8980', line: 'rgba(20,20,19,0.16)', lineStrong: 'rgba(20,20,19,0.38)', stageBg: '#F5F1E8' },
+      dark: { canvas: '#151412', surface: '#1E1C19', ink: '#F4EFE6', muted: '#ABA59A', faint: '#757067', line: 'rgba(244,239,230,0.16)', lineStrong: 'rgba(244,239,230,0.34)', stageBg: '#151412' },
+      radiusCard: '0px', radiusPill: '0px', shadowCard: 'none', borderless: true,
+    },
+    'bold-poster': {
+      id: 'bold-poster', name: '丝网版画海报风', short_name: '丝网海报', chrome_mode: 'minimal', caption_style: 'cinema',
+      light: { canvas: '#F7F4EC', surface: '#FFFFFF', ink: '#111111', muted: '#444444', faint: '#767676', line: '#111111', lineStrong: '#111111', stageBg: '#F7F4EC' },
+      dark: { canvas: '#0B0B0D', surface: '#16161A', ink: '#FAFAFA', muted: '#B8B8C0', faint: '#7A7A85', line: 'rgba(255,255,255,0.24)', lineStrong: '#FAFAFA', stageBg: '#0B0B0D' },
+      radiusCard: '0px', radiusPill: '0px', shadowCard: '6px 6px 0 #111111', borderless: false,
+    },
+    'watercolor': {
+      id: 'watercolor', name: '水彩插画风', short_name: '水彩插画', chrome_mode: 'course', caption_style: 'editorial',
+      light: { canvas: '#FBF7F0', surface: 'rgba(255,252,247,0.84)', ink: '#2B2630', muted: '#665E6E', faint: '#968E9E', line: 'rgba(92,78,108,0.18)', lineStrong: 'rgba(92,78,108,0.36)', stageBg: 'radial-gradient(760px 460px at 14% 18%, rgba(251,182,168,0.24), transparent 64%), radial-gradient(820px 520px at 88% 82%, rgba(167,219,216,0.28), transparent 65%), radial-gradient(640px 420px at 56% 12%, rgba(253,230,178,0.24), transparent 60%), #FBF7F0' },
+      dark: { canvas: '#1B1A22', surface: 'rgba(38,35,48,0.86)', ink: '#F6F1EA', muted: '#C8BFC8', faint: '#8F8694', line: 'rgba(246,241,234,0.18)', lineStrong: 'rgba(246,241,234,0.36)', stageBg: 'radial-gradient(780px 460px at 18% 22%, rgba(190,96,118,0.22), transparent 64%), radial-gradient(800px 500px at 84% 78%, rgba(72,148,152,0.24), transparent 64%), #191821' },
+      radiusCard: '20px', radiusPill: '999px', shadowCard: '0 14px 32px rgba(72,54,88,0.08)', borderless: false,
+    },
+    'chalkboard': {
+      id: 'chalkboard', name: '粉笔黑板风', short_name: '粉笔黑板', chrome_mode: 'course', caption_style: 'cinema',
+      light: { canvas: '#182921', surface: 'rgba(255,255,255,0.06)', ink: '#F3F1E6', muted: '#C8D1C4', faint: '#8EA093', line: 'rgba(243,241,230,0.28)', lineStrong: 'rgba(243,241,230,0.56)', stageBg: 'radial-gradient(960px 620px at 38% 36%, rgba(255,255,255,0.07), transparent 66%), radial-gradient(720px 500px at 78% 72%, rgba(255,255,255,0.04), transparent 62%), #182921' },
+      dark: { canvas: '#14221B', surface: 'rgba(255,255,255,0.06)', ink: '#F5F3E8', muted: '#C5D0C3', faint: '#889B8E', line: 'rgba(245,243,232,0.26)', lineStrong: 'rgba(245,243,232,0.54)', stageBg: 'radial-gradient(960px 620px at 38% 36%, rgba(255,255,255,0.06), transparent 66%), #14221B' },
+      radiusCard: '8px', radiusPill: '999px', shadowCard: 'none', borderless: false,
+    },
+    'ink-wash': {
+      id: 'ink-wash', name: '东方宣纸水墨风', short_name: '宣纸水墨', chrome_mode: 'course', caption_style: 'editorial',
+      light: { canvas: '#F4EFE4', surface: 'rgba(250,246,237,0.88)', ink: '#1C1B18', muted: '#5C5850', faint: '#918B7F', line: 'rgba(28,27,24,0.16)', lineStrong: 'rgba(28,27,24,0.42)', stageBg: 'radial-gradient(840px 460px at 88% 84%, rgba(28,27,24,0.09), transparent 62%), radial-gradient(640px 380px at 14% 16%, rgba(168,42,42,0.05), transparent 58%), #F4EFE4' },
+      dark: { canvas: '#151513', surface: '#1F1E1B', ink: '#EFEAE0', muted: '#B5AEA2', faint: '#7D776C', line: 'rgba(239,234,224,0.18)', lineStrong: 'rgba(239,234,224,0.38)', stageBg: 'radial-gradient(860px 500px at 80% 80%, rgba(239,234,224,0.06), transparent 64%), #151513' },
+      radiusCard: '2px', radiusPill: '2px', shadowCard: 'none', borderless: true,
+    },
+    'cinema-film': {
+      id: 'cinema-film', name: '35mm 胶片电影风', short_name: '胶片电影', chrome_mode: 'minimal', caption_style: 'cinema',
+      light: { canvas: '#121316', surface: 'rgba(28,29,34,0.86)', ink: '#F3ECE0', muted: '#C2B9AA', faint: '#877F73', line: 'rgba(243,236,224,0.18)', lineStrong: 'rgba(234,179,98,0.44)', stageBg: 'radial-gradient(960px 560px at 22% 24%, rgba(234,158,72,0.16), transparent 62%), radial-gradient(880px 540px at 84% 78%, rgba(45,134,148,0.16), transparent 64%), #0F1012' },
+      dark: { canvas: '#0D0E10', surface: 'rgba(24,25,29,0.88)', ink: '#F4EDE2', muted: '#C4BBA9', faint: '#857D71', line: 'rgba(244,237,226,0.16)', lineStrong: 'rgba(234,179,98,0.42)', stageBg: 'radial-gradient(960px 560px at 22% 24%, rgba(234,158,72,0.18), transparent 62%), radial-gradient(880px 540px at 84% 78%, rgba(45,134,148,0.18), transparent 64%), #0C0D0F' },
+      radiusCard: '4px', radiusPill: '4px', shadowCard: '0 20px 50px rgba(0,0,0,0.45)', borderless: false,
+    },
+  };
+  const STYLE_ALIASES = {
+    'apple-keynote': 'apple-liquid-glass',
+    'swiss-editorial': 'editorial-print',
+    'studio-craft': 'hand-drawn',
+    'kinetic-bold': 'bold-poster',
+  };
+  const _registeredCustomStyles = new Set();
+
+  function _normalizeCustomStyle(raw) {
+    if (!raw || typeof raw !== 'object' || !raw.id) return null;
+    const baseId = STYLE_ALIASES[raw.base] || raw.base || 'editorial-print';
+    const base = BUILTIN_STYLE_PRESETS[baseId] || BUILTIN_STYLE_PRESETS['editorial-print'];
+    const mapTone = (t, fallback) => {
+      if (!t || typeof t !== 'object') return { ...fallback };
+      return {
+        ...fallback,
+        ...t,
+        lineStrong: t.lineStrong || t.line_strong || fallback.lineStrong,
+        stageBg: t.stageBg || t.stage_bg || t.canvas || fallback.stageBg,
+      };
+    };
+    return {
+      ...base,
+      ...raw,
+      id: String(raw.id).trim(),
+      base: base.id,
+      name: raw.name || raw.id,
+      short_name: raw.short_name || raw.name || raw.id,
+      light: mapTone(raw.light, base.light),
+      dark: mapTone(raw.dark, base.dark),
+      radiusCard: raw.radiusCard || raw.tokens?.radius_card || base.radiusCard,
+      radiusPill: raw.radiusPill || raw.tokens?.radius_pill || base.radiusPill,
+      shadowCard: raw.shadowCard || raw.tokens?.shadow_card || base.shadowCard,
+      custom: true,
+    };
+  }
+
+  function registerCustomStylePreset(raw) {
+    const spec = _normalizeCustomStyle(raw);
+    if (!spec) return null;
+    BUILTIN_STYLE_PRESETS[spec.id] = spec;
+    const styleElId = 'kg-custom-style-' + spec.id.replace(/[^a-z0-9_-]/gi, '_');
+    let styleEl = document.getElementById(styleElId);
+    if (spec.css || spec.fontDisplay || spec.accent) {
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleElId;
+        document.head.appendChild(styleEl);
+      }
+      const autoRules = [];
+      if (spec.fontDisplay) {
+        autoRules.push(`.dom-stage-layer[data-style-preset="${spec.id}"] [data-kind="headline"] { font-family: ${spec.fontDisplay} !important; }`);
+      }
+      if (spec.accent) {
+        autoRules.push(`.dom-stage-layer[data-style-preset="${spec.id}"] { --accent: ${spec.accent}; }`);
+      }
+      styleEl.textContent = autoRules.join('\n') + '\n' + String(spec.css || '');
+    }
+    if (spec.svgDefs && !_registeredCustomStyles.has('svg:' + spec.id)) {
+      const defs = document.querySelector('#kg-medium-defs defs');
+      if (defs) {
+        defs.insertAdjacentHTML('beforeend', String(spec.svgDefs));
+        _registeredCustomStyles.add('svg:' + spec.id);
+      }
+    }
+    _registeredCustomStyles.add(spec.id);
+    _appliedStyleKey = '';
+    return spec;
+  }
+  window.registerCustomStylePreset = registerCustomStylePreset;
+
+  let _activeStylePreset = BUILTIN_STYLE_PRESETS['editorial-print'];
+  let _appliedStyleKey = '';
+
+  function applyStylePreset(spec) {
+    const rawId = typeof spec === 'string' ? spec : spec?.id;
+    const mappedId = STYLE_ALIASES[rawId] || rawId;
+    const base = BUILTIN_STYLE_PRESETS[mappedId] || BUILTIN_STYLE_PRESETS['editorial-print'];
+    const resolved = (spec && typeof spec === 'object')
+      ? { ...base, ...spec, id: spec.id || base.id, base: spec.base || base.base || base.id }
+      : base;
+    const key = JSON.stringify([resolved.id, resolved.base, resolved.chrome_mode, resolved.caption_style, resolved.light?.canvas]);
+    if (key === _appliedStyleKey) return _activeStylePreset;
+    _appliedStyleKey = key;
+    _activeStylePreset = resolved;
+    window.__STYLE_PRESET__ = resolved;
+
+    const rs = document.documentElement.style;
+    rs.setProperty('--wm-radius', resolved.radiusCard || '14px');
+    rs.setProperty('--wm-pill-radius', resolved.radiusPill || '999px');
+    rs.setProperty('--wm-shadow', resolved.shadowCard || 'none');
+    rs.setProperty('--stage-light-bg', resolved.light?.stageBg || LIGHT_PAL.canvas);
+    rs.setProperty('--stage-dark-bg', resolved.dark?.stageBg || '#0A0A0C');
+    if (resolved.dark) {
+      rs.setProperty('--dark-canvas', resolved.dark.canvas);
+      rs.setProperty('--dark-surface', resolved.dark.surface);
+      rs.setProperty('--dark-surface-soft', resolved.dark.surface);
+      rs.setProperty('--dark-ink', resolved.dark.ink);
+      rs.setProperty('--dark-muted', resolved.dark.muted);
+      rs.setProperty('--dark-faint', resolved.dark.faint);
+      rs.setProperty('--dark-line', resolved.dark.line);
+      rs.setProperty('--dark-line-strong', resolved.dark.lineStrong);
+      DARK_PAL.canvas = resolved.dark.canvas;
+      DARK_PAL.surface = resolved.dark.surface;
+      DARK_PAL.ink = resolved.dark.ink;
+      DARK_PAL.muted = resolved.dark.muted;
+    }
+    if (resolved.light && !window.__COURSE_PAL_EXPLICIT_LIGHT__) {
+      rs.setProperty('--canvas', resolved.light.canvas);
+      rs.setProperty('--surface', resolved.light.surface);
+      rs.setProperty('--ink', resolved.light.ink);
+      rs.setProperty('--muted', resolved.light.muted);
+      rs.setProperty('--faint', resolved.light.faint);
+      rs.setProperty('--line', resolved.light.line);
+      rs.setProperty('--line-strong', resolved.light.lineStrong);
+      LIGHT_PAL.canvas = resolved.light.canvas;
+      LIGHT_PAL.surface = resolved.light.surface;
+      LIGHT_PAL.ink = resolved.light.ink;
+      LIGHT_PAL.muted = resolved.light.muted;
+    }
+    return _activeStylePreset;
+  }
+  window.applyStylePreset = applyStylePreset;
+  window.STYLE_PRESETS = BUILTIN_STYLE_PRESETS;
+
   let _appliedPalKey = '';
   function applyCoursePalette(rawPal) {
     if (!rawPal || typeof rawPal !== 'object') return;
@@ -240,20 +684,15 @@ __WEB_MOTION_V10_JS__
     if (rawPal.muted && !rawPal.faint) LIGHT_PAL.faint = _mixHex(rawPal.muted, LIGHT_PAL.canvas, 0.36);
     LIGHT_PAL.accentBright = _mixHex(LIGHT_PAL.accent, '#FFFFFF', 0.22);
 
-    // 2. Derive harmonious DARK_PAL from the course's own hue (no more one-size-fits-all blue!)
-    const darkBg0 = _mixHex(LIGHT_PAL.ink, '#070A12', 0.72);
-    const darkBg1 = _mixHex(LIGHT_PAL.ink, '#0D1322', 0.56);
-    const darkSurface = _mixHex(LIGHT_PAL.ink, '#141B2D', 0.48);
-    const darkAccent = _mixHex(LIGHT_PAL.accent, '#FFFFFF', 0.36);
-    const darkSecondary = _mixHex(LIGHT_PAL.secondary, '#FFFFFF', 0.36);
-    DARK_PAL.canvas = darkBg0;
-    DARK_PAL.surface = darkSurface;
+    // 2. Clean matte neutral dark accents derived from the course's hue (NO AI blue-purple aurora!)
+    const darkAccent = _mixHex(LIGHT_PAL.accent, '#FFFFFF', 0.28);
+    const darkSecondary = _mixHex(LIGHT_PAL.secondary, '#FFFFFF', 0.28);
     DARK_PAL.accent = darkAccent;
-    DARK_PAL.accentBright = _mixHex(darkAccent, '#FFFFFF', 0.20);
+    DARK_PAL.accentBright = _mixHex(darkAccent, '#FFFFFF', 0.18);
     DARK_PAL.secondary = darkSecondary;
-    DARK_PAL.soft = _rgba(darkAccent, 0.18);
+    DARK_PAL.soft = _rgba(darkAccent, 0.15);
 
-    // 3. Push both Light and Dark tokens into :root CSS variables
+    // 3. Push semantic color tokens into :root CSS variables
     const rootStyle = document.documentElement.style;
     rootStyle.setProperty('--canvas', LIGHT_PAL.canvas);
     rootStyle.setProperty('--surface', LIGHT_PAL.surface);
@@ -261,27 +700,17 @@ __WEB_MOTION_V10_JS__
     rootStyle.setProperty('--muted', LIGHT_PAL.muted);
     rootStyle.setProperty('--faint', LIGHT_PAL.faint);
     rootStyle.setProperty('--accent', LIGHT_PAL.accent);
-    rootStyle.setProperty('--accent-soft', LIGHT_PAL.soft || _rgba(LIGHT_PAL.accent, 0.11));
+    rootStyle.setProperty('--accent-soft', LIGHT_PAL.soft || _rgba(LIGHT_PAL.accent, 0.10));
     rootStyle.setProperty('--secondary', LIGHT_PAL.secondary);
-    rootStyle.setProperty('--secondary-soft', _rgba(LIGHT_PAL.secondary, 0.11));
+    rootStyle.setProperty('--secondary-soft', _rgba(LIGHT_PAL.secondary, 0.10));
     rootStyle.setProperty('--error', LIGHT_PAL.error);
-    rootStyle.setProperty('--error-soft', _rgba(LIGHT_PAL.error, 0.11));
+    rootStyle.setProperty('--error-soft', _rgba(LIGHT_PAL.error, 0.10));
     rootStyle.setProperty('--line', LIGHT_PAL.line);
     rootStyle.setProperty('--line-strong', LIGHT_PAL.lineStrong);
-    rootStyle.setProperty('--light-glow-1', _rgba(LIGHT_PAL.accent, 0.07));
-    rootStyle.setProperty('--light-glow-2', _rgba(LIGHT_PAL.secondary, 0.06));
-
-    rootStyle.setProperty('--dark-canvas', darkBg0);
-    rootStyle.setProperty('--dark-surface', darkSurface);
-    rootStyle.setProperty('--dark-surface-soft', _rgba(darkSurface, 0.78));
     rootStyle.setProperty('--dark-accent', darkAccent);
-    rootStyle.setProperty('--dark-accent-soft', _rgba(darkAccent, 0.18));
+    rootStyle.setProperty('--dark-accent-soft', _rgba(darkAccent, 0.15));
     rootStyle.setProperty('--dark-secondary', darkSecondary);
-    rootStyle.setProperty('--dark-secondary-soft', _rgba(darkSecondary, 0.18));
-    rootStyle.setProperty('--dark-glow-1', _rgba(LIGHT_PAL.accent, 0.24));
-    rootStyle.setProperty('--dark-glow-2', _rgba(LIGHT_PAL.secondary, 0.19));
-    rootStyle.setProperty('--dark-bg-0', darkBg0);
-    rootStyle.setProperty('--dark-bg-1', darkBg1);
+    rootStyle.setProperty('--dark-secondary-soft', _rgba(darkSecondary, 0.15));
   }
   window.applyCoursePalette = applyCoursePalette;
 
@@ -362,12 +791,20 @@ __SCENES_JS__
   }
 
   function renderSceneInto(container, frameIdx, t, data, opts = {}) {
+    if (Array.isArray(data?.customStylePresets)) {
+      for (const cs of data.customStylePresets) {
+        if (cs && cs.id && !_registeredCustomStyles.has(cs.id)) registerCustomStylePreset(cs);
+      }
+    }
     applyCoursePalette(data?.epMeta?.pal || data?.epMeta?.palette || window.__COURSE_PAL_OVERRIDE__);
     const st = DS.resolveTimeline(data.lines, t);
     st._frameIdx = frameIdx;
     const steps = getSceneSteps(data.lines, st.sceneId);
     const isStore = st.layoutKind === 'cinematic_store';
     const renderer = SCENE_RENDERERS[st.sceneId] || Object.values(SCENE_RENDERERS)[0];
+    const sceneStyleSpec = (renderer && renderer.stylePreset) || window.__STYLE_PRESET_OVERRIDE__ || st?.line?.params?.style_preset || data?.epMeta?.style_preset || 'editorial-print';
+    const activeStyle = applyStylePreset(sceneStyleSpec);
+    const chromeMode = (renderer && renderer.chromeMode) || st?.line?.params?.chrome_mode || data?.epMeta?.chrome_mode || activeStyle.chrome_mode || 'course';
     const rawTheme = isStore ? 'light' : String(resolveSceneTheme(renderer, st) || 'light');
     const isDark = rawTheme === 'dark' || rawTheme.startsWith('dark-');
     const theme = isDark ? 'dark' : 'light';
@@ -375,22 +812,22 @@ __SCENES_JS__
 
     container.classList.toggle('store-mode', isStore);
     container.classList.toggle('theme-dark', isDark);
+    container.dataset.stylePreset = activeStyle.id;
+    container.dataset.styleBase = activeStyle.base || activeStyle.id;
 
     // Optional per-scene semantic dark tint (e.g. 'dark-red' warning / 'dark-gold' / 'dark-emerald')
     const tintMap = {
-      'dark-red': ['#FB7185', 'rgba(225,29,72,0.28)'],
-      'dark-gold': ['#FBBF24', 'rgba(217,119,6,0.26)'],
-      'dark-emerald': ['#34D399', 'rgba(16,185,129,0.25)'],
+      'dark-red': '#FB7185',
+      'dark-gold': '#FBBF24',
+      'dark-emerald': '#34D399',
     };
     const tint = tintMap[rawTheme];
     if (tint) {
-      container.style.setProperty('--accent', tint[0]);
-      container.style.setProperty('--accent-soft', _rgba(tint[0], 0.18));
-      container.style.setProperty('--dark-glow-1', tint[1]);
+      container.style.setProperty('--accent', tint);
+      container.style.setProperty('--accent-soft', _rgba(tint, 0.14));
     } else {
       container.style.removeProperty('--accent');
       container.style.removeProperty('--accent-soft');
-      container.style.removeProperty('--dark-glow-1');
     }
 
     if (opts.paintStore !== false) {
@@ -400,6 +837,7 @@ __SCENES_JS__
 
     const env = {
       storeCtx, domStage: container, PAL: activePal, LIGHT_PAL, DARK_PAL, theme,
+      stylePreset: activeStyle, chromeMode,
       CA, VM, DS, WM, ACTOR_IMAGES, revealStyle, svgDraw, AUDITOR,
     };
 
@@ -427,7 +865,7 @@ __SCENES_JS__
       if (typeof htmlOut === 'string') container.innerHTML = htmlOut;
     }
 
-    return { st, isStore, theme, activePal };
+    return { st, isStore, theme, activePal, activeStyle, chromeMode };
   }
 
   function resetStageStyles() {
@@ -447,9 +885,49 @@ __SCENES_JS__
     domMagicLayer.innerHTML = '';
   }
 
-  function drawChromeLayer(t, data, activePal, skipAudit) {
+  function drawChromeLayer(t, data, activePal, skipAudit, meta = {}) {
     chromeCtx.clearRect(0, 0, 1920, 1080);
-    if (activePal === DARK_PAL && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
+    const isDark = activePal === DARK_PAL;
+    const theme = isDark ? 'dark' : 'light';
+    const activeStyle = meta.activeStyle || _activeStylePreset;
+    const chromeMode = meta.chromeMode || data?.epMeta?.chrome_mode || activeStyle.chrome_mode || 'course';
+    const capStyle = data?.epMeta?.caption_style || activeStyle.caption_style || 'glass_pill';
+    const sub = activeSubtitle(data.subs || [], t);
+
+    if (chromeMode === 'none') {
+      if (sub) VM.drawCleanCaption(chromeCtx, sub, 1004, { theme, style: capStyle, fontFamily: FONT });
+      return;
+    }
+
+    if (chromeMode === 'minimal') {
+      // Ultra-clean cinema frame: subtle brand watermark top-left + 3px hairline bottom progress + cinema caption
+      if (data?.epMeta?.show_brand !== false && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
+        const logoH = 26;
+        const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
+        chromeCtx.save();
+        if (isDark) {
+          chromeCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          chromeCtx.beginPath();
+          chromeCtx.roundRect(64 - 8, 36 - 5, logoW + 16, logoH + 10, 7);
+          chromeCtx.fill();
+        }
+        chromeCtx.globalAlpha = isDark ? 0.94 : 0.84;
+        chromeCtx.drawImage(LOGO_IMG, 64, 36, logoW, logoH);
+        chromeCtx.restore();
+      }
+      if (sub) VM.drawCleanCaption(chromeCtx, sub, 1004, { theme, style: capStyle, fontFamily: FONT });
+      const totalDur = Math.max(0.1, Number(data.totalDuration) || 1);
+      const frac = clamp(t / totalDur, 0, 1);
+      chromeCtx.save();
+      chromeCtx.fillStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)';
+      chromeCtx.fillRect(0, 1076, 1920, 4);
+      chromeCtx.fillStyle = activePal.accent || '#3B82F6';
+      chromeCtx.fillRect(0, 1076, Math.round(1920 * frac), 4);
+      chromeCtx.restore();
+      return;
+    }
+
+    if (isDark && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
       const logoH = 32;
       const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
       chromeCtx.save();
@@ -466,8 +944,7 @@ __SCENES_JS__
       activePal,
       { fontFamily: FONT, rightMeta: data.epMeta.right_meta || '' },
     );
-    const sub = activeSubtitle(data.subs || [], t);
-    if (sub) VM.drawCleanCaption(chromeCtx, sub, 988);
+    if (sub) VM.drawCleanCaption(chromeCtx, sub, 984, { theme, style: capStyle, fontFamily: FONT });
     const navInfo = VM.drawSegmentedProgressBar(chromeCtx, getNavSegments(data), t, activePal, {
       style: 'inline_pill', font: FONT,
     });
@@ -480,11 +957,12 @@ __SCENES_JS__
     if (AUDITOR && !opts.skipAudit) {
       AUDITOR.beginFrame(frameIdx, t, stProbe, stProbe.layoutKind || 'kinetic_metaphor', DS.steadyCamera());
     }
-    const { activePal } = renderSceneInto(domStage, frameIdx, t, data, { paintStore: true });
+    const res = renderSceneInto(domStage, frameIdx, t, data, { paintStore: true });
     if (WM && AUDITOR && !opts.skipAudit) {
-      WM.auditDomOverflow(domStage, AUDITOR);
+      const captionTopY = res.chromeMode === 'course' ? 934 : 958;
+      WM.auditDomOverflow(domStage, AUDITOR, { captionTopY });
     }
-    drawChromeLayer(t, data, activePal, Boolean(opts.skipAudit));
+    drawChromeLayer(t, data, res.activePal, Boolean(opts.skipAudit), res);
   };
 
   // ---------------------------------------------------------------------
@@ -612,8 +1090,8 @@ __SCENES_JS__
       }
     }
 
-    const chromePal = ep < 0.5 ? resA.activePal : resB.activePal;
-    drawChromeLayer(t, data, chromePal, false);
+    const chromeRes = ep < 0.5 ? resA : resB;
+    drawChromeLayer(t, data, chromeRes.activePal, false, chromeRes);
     return true;
   };
 

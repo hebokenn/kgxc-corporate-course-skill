@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.0.1');
+assert.equal(DS.VERSION, '11.4.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.0.1');
+assert.equal(DS.VERSION, '11.4.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.0.1');
+assert.equal(DS.VERSION, '11.4.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -2115,7 +2115,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '11.0.1');
+assert.equal(DS.VERSION, '11.4.0');
 assert.equal(WM.spring(0, 0.5), 0);
 assert.ok(WM.spring(0.8, 0, {{ preset: 'snappy' }}) > 0.9);
 assert.ok(WM.spring(0.25, 0, {{ preset: 'bouncy' }}) > 0.5);

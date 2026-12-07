@@ -174,22 +174,83 @@
     ctx.restore();
   }
 
-  function drawCleanCaption(ctx, text, y = 996) {
+  function drawCleanCaption(ctx, text, y = 996, opts = {}) {
     const cleanTxt = String(text || '')
-      .replace(/[，。！？；：、“”""''(),.!?;:\-]/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[，、；：]/g, '  ')
+      .replace(/[。！？“”""''(),.!?;:\-]/g, ' ')
+      .replace(/ {3,}/g, '  ')
       .trim();
     if (!cleanTxt) return;
+    const style = opts.style || 'glass_pill';
+    const isDark = opts.theme === 'dark';
+    const fontFamily = opts.fontFamily || '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
     ctx.save();
-    ctx.font = '900 36px CourseHeavy, CourseHan, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(18, 24, 38, 0.92)';
-    ctx.lineWidth = 9;
-    ctx.strokeText(cleanTxt, 960, y);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(cleanTxt, 960, y);
+
+    if (style === 'legacy_stroke') {
+      ctx.font = `900 36px ${fontFamily}`;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(18, 24, 38, 0.92)';
+      ctx.lineWidth = 9;
+      ctx.strokeText(cleanTxt, 960, y);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(cleanTxt, 960, y);
+      ctx.restore();
+      return;
+    }
+
+    const fontSize = style === 'editorial' ? 30 : 32;
+    const weight = style === 'cinema' ? 600 : 700;
+    ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
+    const tw = ctx.measureText(cleanTxt).width;
+    const padX = style === 'editorial' ? 24 : 28;
+    const boxH = style === 'editorial' ? 48 : 52;
+    const boxW = Math.min(1680, tw + padX * 2);
+    const rx = style === 'editorial' ? 6 : 14;
+
+    if (style === 'cinema') {
+      if (isDark) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = '#F5F5F7';
+        ctx.fillText(cleanTxt, 960, y);
+      } else {
+        // Soft paper frosted plate so cinema typography stays legible over store/charts
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.beginPath();
+        ctx.roundRect(960 - boxW / 2, y - boxH / 2, boxW, boxH, rx);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#141413';
+        ctx.fillText(cleanTxt, 960, y + 1);
+      }
+    } else if (style === 'editorial') {
+      ctx.fillStyle = isDark ? 'rgba(24, 23, 20, 0.86)' : 'rgba(252, 251, 247, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(960 - boxW / 2, y - boxH / 2, boxW, boxH, rx);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(245, 242, 234, 0.16)' : 'rgba(20, 20, 19, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isDark ? '#F5F2EA' : '#141413';
+      ctx.fillText(cleanTxt, 960, y + 1);
+    } else {
+      // Modern matte glass_pill (default — crisp on both light Apple Store floors and dark stages)
+      ctx.fillStyle = isDark ? 'rgba(24, 26, 32, 0.82)' : 'rgba(18, 20, 26, 0.84)';
+      ctx.beginPath();
+      ctx.roundRect(960 - boxW / 2, y - boxH / 2, boxW, boxH, rx);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#FAFAFC';
+      ctx.fillText(cleanTxt, 960, y + 1);
+    }
     ctx.restore();
   }
 

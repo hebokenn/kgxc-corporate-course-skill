@@ -2851,7 +2851,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '11.0.1',
+    VERSION: '11.4.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

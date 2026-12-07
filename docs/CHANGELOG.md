@@ -4,6 +4,23 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 八套艺术媒介视觉风格、本机风格拓展库、47 种去 AI 味动效原语与 HTML 预览先行：核心 11.4.0 · 2026-12-07
+
+- **八套真实艺术媒介视觉风格与清晰统一字体（`workbench/style-presets.json` / `workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html` / `references/48-visual-style-presets.md`）**：
+  - 彻底告别“换色换排版”的伪风格，在全局底座内建 `<svg id="kg-medium-defs">` 滤镜与材质库（`#kg-sketch-ink`、`#kg-sketch-soft`、`#kg-hatch-*`、`#kg-watercolor-edge`、`#kg-chalk-stroke`、`#kg-chalk-hatch`、`#kg-ink-wash`）与 Apple Liquid Glass 光学折射类（`.kg-liquid-glass`），提供 **8 套内置艺术媒介**：`hand-drawn`（手绘素描风）、`apple-liquid-glass`（苹果液态玻璃风）、`editorial-print`（纯中文纸刊版画风，零装饰小英文）、`bold-poster`（丝网版画海报风）、`watercolor`（水彩插画风）、`chalkboard`（粉笔黑板风）、`ink-wash`（东方宣纸水墨风）、`cinema-film`（35mm 胶片电影风），并保留旧版风格别名向下兼容。
+  - 全套内置风格统一沿用清晰现代无衬线字体（`PingFang SC`），避免强制楷体影响课程大屏可读性；移除深色主题中 AI 味蓝紫极光网格，并将 `VM.drawCleanCaption` 升级为 `cinema` / `editorial` / `glass_pill` 现代排版字幕（淘汰老式 9px 粗黑描边白字）。
+- **本机自定义风格拓展入口（`scripts/manage_styles.mjs` / `scripts/build_live_preview.mjs` / `scripts/render_director_incremental.mjs` / `director_v11_dom_base.html`）**：
+  - 新增本机持久化目录 `~/.local/share/kgxc-course/styles/`（支持环境变量 `KGXC_CUSTOM_STYLES_DIR`）与 CLI 管理脚本 `scripts/manage_styles.mjs`（支持 `dir` / `list` / `create` / `import` / `remove`），并新增运行时注册接口 `window.registerCustomStylePreset()`。
+  - 浏览器交互式预览页（`build_live_preview.mjs`）底部控制条新增 8 套内置风格 + 本机自定义风格实时切换按钮及 **`+ 拓展风格`** 可视化定制工坊（选择媒介基底、自定义配色/字体/CSS、即时预览暂存并导出 `.json` 导入本机库）；`render_director_incremental.mjs` 压制最终 MP4 时自动发现并注入本机自定义风格，升级 Skill 不丢失。
+- **47 种确定性动效原语、节点外轮廓裁切防穿线与跨元素碰撞门禁（`workbench/motion/web_motion_v10.js`）**：
+  - 原语库从 30 个扩充至 **47 个**：新增无框编辑原语（`kineticHero` / `editorialSplit` / `metricRuler` / `motionStrip`）、9 大现代网页叙事动效（`preloaderIntro` 开场动画、`clipMaskExpand` 遮罩展开、`parallaxLayers` 视差滚动、`stickyNavFrame` 吸顶导航、`scrollReveal` 滚动渐显、`hoverMenuShowcase` 磁吸悬停菜单、`kineticMarquee` 巨字跑马灯、`horizontalScrollGallery` 横向画廊滚动、`scrollytelling` 滚动叙事）及手绘/液态玻璃原语（`sketchHighlight` / `sketchCircle` / `sketchArrow` / `liquidGlassPanel`）。
+  - 修复 `WM.nodeGraph` 节点卡片被曲线或边标签遮挡的问题：新增 `clipToBoxEdge` 节点外轮廓裁切算法（曲线精准起止于卡片外边缘，半透明液态玻璃卡片不透底线）与边标签自动避让节点包围盒；修复 `WM.svgFlowLine` 线条未绘出前孤立光点飘浮问题；`WM.auditDomOverflow` 新增跨元素重叠检测（`element_overlap`）。
+- **省资源标准流程：HTML 实时预览先行 → 5 秒自动化自检 → 确认后再压 MP4（`scripts/audit_live_preview.mjs` / `SKILL.md`）**：
+  - 新增 `scripts/audit_live_preview.mjs`：直接对单文件 `live_preview.html` 执行无头 Chrome 自动化排版溢出、字幕碰撞与跨元素重叠检查并导出全幕高清核查截图（耗时约 4–5 秒，零 MP4 编码成本）；将“先交互预览拍板、再压制最终 MP4”固化为 Skill 标准流程。
+- **验证范围**：
+  - 实渲 10 幕 67.58s 60fps 1080p 能力演示片（`kgxc-v11-promo.mp4` / 4,055 帧 / 8 组 DOM 双舞台转场 / 本地离线 `didi` + `pipi` Qwen3-TTS 配音），3 路并行渲染耗时 `77.81s`；HTML 预览体检 `audit_live_preview.mjs` 10 幕 `violation_count = 0`；门禁 A（`verify_delivery.py --require-attached-pic`）全项报错 `0`（首帧封面 MAE `1.64`、第 1 帧 MAE `12.3`、`attached_pic: true`、尾音 150ms 峰值 `-29.15 dB`、SRT 尾差 `0.08s`），并目视核验首帧封面、第 1 帧、macOS `qlmanage` 外部缩略图及第 5/6/7 幕关键帧（自动化尾音检测全过，未宣称完整人工听审）。
+  - 同步通过 `test_v8_tools.py`（17/17）、`scripts/check_readme.py`、`tests/test_release_readme.py`（16/16）、`tests/test_streamlined_v700.py`（4/4）与 `scripts/build_release.py` 构建和 `SHA256SUMS` 校验。
+
 ## 16 套课程色板自动注入与同色系深色高潮舞台派生：核心 11.0.1 · 2026-12-07
 
 - **课程色板自动发现与增量缓存联动（`scripts/render_director_incremental.mjs` / `scripts/build_live_preview.mjs`）**：

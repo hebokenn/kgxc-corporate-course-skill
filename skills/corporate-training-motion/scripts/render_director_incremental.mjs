@@ -27,6 +27,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
+import { loadLocalCustomStyles } from './manage_styles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1012,6 +1013,7 @@ export async function renderDirectorIncremental(options) {
     totalDuration: manifest.total_duration,
     lines: manifest.lines,
     subs,
+    customStylePresets: loadLocalCustomStyles(),
   };
   const partition = DS.partitionSceneFrames(manifest.lines, manifest.total_duration, fps);
   const { segments, totalFrames } = partition;

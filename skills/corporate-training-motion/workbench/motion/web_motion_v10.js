@@ -438,25 +438,27 @@
       }
       rem -= sg.len;
     }
+    const showPulse = p > 0.12 && pulseT > 0.02 && pulseT < Math.min(0.99, p);
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - p)).toFixed(2)}" opacity="${p > 0.01 ? 1 : 0}"/>` +
-      (pulseT > 0.02 && pulseT < 0.99 ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${sw * 2.1}" fill="${color}" opacity="0.22"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${sw * 1.15}" fill="${color}"/>` : '');
+      (showPulse ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${sw * 2.1}" fill="${color}" opacity="0.22"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${sw * 1.15}" fill="${color}"/>` : '');
   }
 
   // =========================================================================
   // 6. BENTO SPOTLIGHT, MARQUEE, CHAPTER OPENER & LIVE UI MOCKUP
   // =========================================================================
 
-  /** Bento Grid cell with Linear-style radial spotlight & dim inactive state. */
+  /** Bento Grid cell with restrained hairline surface (or borderless editorial mode). */
   function bentoCell(html, isActive, opts = {}) {
     const span = opts.span || 6;
     const accent = opts.accent || 'var(--accent, #1F49A3)';
-    const sx = opts.spotX ?? 24;
-    const sy = opts.spotY ?? 18;
     const op = isActive ? 1 : (opts.inactiveOpacity ?? 0.42);
-    const bg = isActive
-      ? `radial-gradient(520px circle at ${sx}% ${sy}%, rgba(59,130,246,0.12), transparent 58%), var(--surface, #FFFFFF)`
-      : 'var(--surface, #FFFFFF)';
-    return `<div data-wm-check="1" style="grid-column:span ${span};border-radius:22px;padding:28px 32px;background:${bg};border:1.5px solid ${isActive ? accent : 'var(--line, #DAE3F0)'};box-shadow:${isActive ? '0 16px 38px rgba(24,34,56,0.09)' : '0 4px 12px rgba(24,34,56,0.03)'};opacity:${op};transform:scale(${isActive ? '1' : '0.985'});${opts.style || ''}">${html}</div>`;
+    const radius = opts.borderless ? '0px' : 'var(--wm-radius, 14px)';
+    const bg = opts.borderless ? 'transparent' : 'var(--surface, #FFFFFF)';
+    const border = opts.borderless
+      ? `border-top:${isActive ? '2px solid ' + accent : '1px solid var(--line, #DAE3F0)'};`
+      : `border:1px solid ${isActive ? accent : 'var(--line, #DAE3F0)'};`;
+    const shadow = opts.borderless ? 'none' : (isActive ? 'var(--wm-shadow, 0 8px 24px rgba(15,23,42,0.06))' : 'none');
+    return `<div data-wm-check="1" style="grid-column:span ${span};border-radius:${radius};padding:${opts.borderless ? '20px 8px' : '24px 28px'};background:${bg};${border}box-shadow:${shadow};opacity:${op};transform:scale(${isActive ? '1' : '0.99'});${opts.style || ''}">${html}</div>`;
   }
 
   /** Subtle dual-row deterministic marquee ribbon for atmosphere/keyword walls. */
@@ -558,7 +560,7 @@
     bars.forEach((b, i) => {
       const cx = padL + colW * (i + 0.5);
       const bx = cx - barW / 2;
-      const pRaw = spring(sT, at + i * stepDelay, { preset: 'snappy', clamp: false });
+      const pRaw = spring(sT, b.at != null ? b.at : at + i * stepDelay, { preset: 'snappy', clamp: false });
       const p = clamp(pRaw, 0, 1.06);
       const vis = p > 0.01 ? 1 : 0;
       const topTarget = toY(Math.max(b.y0, b.y1));
@@ -579,7 +581,9 @@
       if (i > 0) {
         const prevCx = padL + colW * (i - 0.5);
         const connY = toY(bars[i - 1].y1);
-        const connP = prog(sT, at + (i - 0.5) * stepDelay, 0.28, easeOutExpo);
+        const prevAt = bars[i - 1].at != null ? bars[i - 1].at : at + (i - 1) * stepDelay;
+        const curAt = b.at != null ? b.at : at + i * stepDelay;
+        const connP = prog(sT, prevAt + (curAt - prevAt) * 0.55, 0.28, easeOutExpo);
         if (connP > 0.01) {
           const xStart = prevCx + barW / 2 + 4;
           const xEnd = lerp(xStart, bx - 4, connP);
@@ -597,7 +601,7 @@
         svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" fill="${fill}" font-family="var(--font-num, sans-serif)" font-size="26" font-weight="900" opacity="${op.toFixed(3)}">${escHtml(valText)}</text>`;
       }
       // X-axis label
-      const lblOp = prog(sT, at + i * stepDelay * 0.6, 0.3, easeOutQuint);
+      const lblOp = prog(sT, b.at != null ? b.at - 0.18 : at + i * stepDelay * 0.6, 0.3, easeOutQuint);
       svg += `<text x="${cx.toFixed(1)}" y="${(h - 38).toFixed(1)}" text-anchor="middle" fill="var(--ink, #182238)" font-family="var(--font-sans, sans-serif)" font-size="21" font-weight="800" opacity="${(0.3 + 0.7 * lblOp).toFixed(3)}">${escHtml(b.label)}</text>`;
       if (b.note) {
         svg += `<text x="${cx.toFixed(1)}" y="${(h - 12).toFixed(1)}" text-anchor="middle" fill="var(--muted, #4D5B76)" font-family="var(--font-sans, sans-serif)" font-size="17" font-weight="700" opacity="${(0.25 + 0.75 * lblOp).toFixed(3)}">${escHtml(b.note)}</text>`;
@@ -720,7 +724,7 @@
     const maxVal = Math.max(1, ...stages.map(s => Number(s.value) || 0));
     const stepDelay = opts.stagger ?? 0.22;
     const rows = stages.map((st, i) => {
-      const sp = clamp(spring(sT, at + i * stepDelay, { preset: 'snappy' }), 0, 1.05);
+      const sp = clamp(spring(sT, st.at != null ? st.at : at + i * stepDelay, { preset: 'snappy' }), 0, 1.05);
       const pct = Math.max(18, Math.round(((Number(st.value) || 0) / maxVal) * 100));
       const wPct = (pct * clamp(sp, 0, 1)).toFixed(1);
       const col = st.accent || (i === stages.length - 1 ? 'var(--ok, #1D7A58)' : 'var(--accent, #1F49A3)');
@@ -815,7 +819,7 @@
       }
       if (a.loupe && sT >= tStart + dur * 0.6) {
         const lp = spring(sT, tStart + dur * 0.6, { preset: 'snappy' });
-        activeLoupe = { x: a.x, y: a.y, scale: a.loupeScale || 1.55, r: a.loupeRadius || 86, label: a.label || '', p: clamp(lp, 0, 1.05) };
+        activeLoupe = { x: a.x, y: a.y, scale: a.loupeScale || 1.32, r: a.loupeRadius || 96, label: a.label || '', p: clamp(lp, 0, 1.05) };
       } else if (!a.loupe && sT >= tStart + dur) {
         activeLoupe = null;
       }
@@ -860,20 +864,55 @@
   }
 
   /**
-   * Curved Bezier Collaboration / Architecture Node Graph with glowing traveling signal packets.
+   * Curved Bezier Collaboration / Architecture Node Graph with automatic node-avoiding edge labels
+   * and glowing traveling signal packets (v11.1.0 collision-safe routing).
    * nodes: [{ id, x, y, title, sub?, at?, accent?, width?, height?, active? }]
-   * edges: [{ from, to, at?, dur?, label?, color?, curve?: number, pulse?: boolean }]
+   * edges: [{ from, to, at?, dur?, label?, color?, curve?: number, pulse?: boolean, labelT?: number }]
    */
   function nodeGraph(nodes, edges, sT, opts = {}) {
     const w = opts.width || 1560;
     const h = opts.height || 520;
-    const byId = new Map((nodes || []).map(n => [n.id, n]));
-    const uid = opts.id || `ng_${(nodes || []).length}`;
+    const nodeList = Array.isArray(nodes) ? nodes : [];
+    const byId = new Map(nodeList.map(n => [n.id, n]));
+    const uid = opts.id || `ng_${nodeList.length}`;
 
-    let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;">` +
+    // Estimate each node's screen bounding box for collision-safe edge label placement
+    const nodeBoxes = nodeList.map(n => {
+      const nw = n.width || 248;
+      const nh = n.height || (n.sub ? 112 : 76);
+      return {
+        id: n.id,
+        left: n.x - nw / 2 - 12,
+        right: n.x + nw / 2 + 12,
+        top: n.y - nh / 2 - 12,
+        bottom: n.y + nh / 2 + 12,
+      };
+    });
+    const rectOverlapsAny = (rect, boxes) => boxes.some(b =>
+      rect.left < b.right && rect.right > b.left && rect.top < b.bottom && rect.bottom > b.top
+    );
+    const placedLabels = [];
+
+    let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1;">` +
       `<defs><marker id="${uid}_arr" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11 z" fill="var(--accent, #1F49A3)"/></marker></defs>`;
 
-    (edges || []).forEach(e => {
+    const labelHtmlList = [];
+
+    // Clip a ray from node center toward target (tx, ty) to the node's outer perimeter + margin
+    // so edges NEVER pass behind translucent Liquid Glass / Hand-Drawn node cards!
+    const clipToBoxEdge = (node, tx, ty, margin = 6) => {
+      const hw = (node.width || 248) / 2 + margin;
+      const hh = (node.height || (node.sub ? 112 : 76)) / 2 + margin;
+      const dx = tx - node.x;
+      const dy = ty - node.y;
+      if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) return { x: node.x, y: node.y };
+      const sx = Math.abs(dx) > 1e-3 ? hw / Math.abs(dx) : Infinity;
+      const sy = Math.abs(dy) > 1e-3 ? hh / Math.abs(dy) : Infinity;
+      const k = Math.min(sx, sy, 1);
+      return { x: node.x + dx * k, y: node.y + dy * k };
+    };
+
+    (edges || []).forEach((e, eIdx) => {
       const a = byId.get(e.from);
       const b = byId.get(e.to);
       if (!a || !b) return;
@@ -883,44 +922,73 @@
       const curve = e.curve ?? -64;
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2 + curve;
-      const d = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
-      svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${e.strokeWidth || 4}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - p)).toFixed(2)}" marker-end="url(#${uid}_arr)" opacity="0.9"/>`;
+      const pA = clipToBoxEdge(a, mx, my, 6);
+      const pB = clipToBoxEdge(b, mx, my, 8);
+      const d = `M ${pA.x.toFixed(1)} ${pA.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${pB.x.toFixed(1)} ${pB.y.toFixed(1)}`;
+      svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${e.strokeWidth || 3.5}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - p)).toFixed(2)}" marker-end="url(#${uid}_arr)" opacity="0.88"/>`;
       if (e.pulse !== false && p > 0.25) {
         const pt = ((sT - (e.at ?? 0)) * (e.pulseSpeed || 0.72)) % 1;
-        const omt = 1 - pt;
-        const px = omt * omt * a.x + 2 * omt * pt * mx + pt * pt * b.x;
-        const py = omt * omt * a.y + 2 * omt * pt * my + pt * pt * b.y;
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="12" fill="${col}" opacity="0.24"/>`;
-        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${col}"/>`;
+        if (pt < p) {
+          const omt = 1 - pt;
+          const px = omt * omt * pA.x + 2 * omt * pt * mx + pt * pt * pB.x;
+          const py = omt * omt * pA.y + 2 * omt * pt * my + pt * pt * pB.y;
+          svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="${col}" opacity="0.22"/>`;
+          svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.8" fill="${col}"/>`;
+        }
       }
       if (e.label && p > 0.5) {
-        const lx = 0.25 * a.x + 0.5 * mx + 0.25 * b.x;
-        const ly = 0.25 * a.y + 0.5 * my + 0.25 * b.y - 16;
         const lop = clamp((p - 0.5) * 2).toFixed(3);
-        const bw = Math.max(82, String(e.label).length * 20 + 26);
-        svg += `<rect x="${(lx - bw / 2).toFixed(1)}" y="${(ly - 22).toFixed(1)}" width="${bw}" height="32" rx="16" fill="var(--surface, #FFFFFF)" stroke="${col}" stroke-width="1.5" opacity="${lop}"/>`;
-        svg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${col}" font-family="var(--font-sans, sans-serif)" font-size="18" font-weight="800" opacity="${lop}">${escHtml(e.label)}</text>`;
+        const bw = Math.max(88, String(e.label).length * 19 + 30);
+        const bh = 34;
+        const evalQ = u => {
+          const om = 1 - u;
+          return {
+            x: om * om * pA.x + 2 * om * u * mx + u * u * pB.x,
+            y: om * om * pA.y + 2 * om * u * my + u * u * pB.y,
+          };
+        };
+        const tCands = e.labelT != null ? [e.labelT, 0.5, 0.35, 0.65] : [0.5, 0.38, 0.62, 0.28, 0.72];
+        const dyCands = [0, -28, 28, -56, 56, -84, 84];
+        let best = null;
+        const obstacles = [...nodeBoxes, ...placedLabels];
+        outer: for (const dy of dyCands) {
+          for (const tc of tCands) {
+            const pt = evalQ(tc);
+            const cx = clamp(pt.x, bw / 2 + 8, w - bw / 2 - 8);
+            const cy = clamp(pt.y + dy, bh / 2 + 6, h - bh / 2 - 6);
+            const cand = { left: cx - bw / 2, right: cx + bw / 2, top: cy - bh / 2, bottom: cy + bh / 2, cx, cy };
+            if (!rectOverlapsAny(cand, obstacles)) {
+              best = cand;
+              break outer;
+            }
+            if (!best) best = cand;
+          }
+        }
+        placedLabels.push({ left: best.left - 6, right: best.right + 6, top: best.top - 6, bottom: best.bottom + 6 });
+        labelHtmlList.push(
+          `<div class="wm-edge-label" data-wm-box="1" data-rec="${uid}_el_${eIdx}" style="position:absolute;left:${best.cx.toFixed(1)}px;top:${best.cy.toFixed(1)}px;transform:translate(-50%,-50%);padding:4px 14px;border-radius:var(--wm-pill-radius, 999px);background:var(--surface, #FFFFFF);border:1.5px solid ${col};color:${col};font-size:17px;font-weight:800;white-space:nowrap;opacity:${lop};z-index:6;pointer-events:none;">${escHtml(e.label)}</div>`
+        );
       }
     });
     svg += '</svg>';
 
-    const nodesHtml = (nodes || []).map(n => {
+    const nodesHtml = nodeList.map((n, nIdx) => {
       const sp = spring(sT, n.at ?? 0, { preset: 'snappy' });
       if (sp <= 0.01) return '';
       const nw = n.width || 248;
       const col = n.accent || 'var(--accent, #1F49A3)';
       const isAct = n.active !== false;
-      const sc = lerp(0.84, 1, clamp(sp, 0, 1.06));
-      return `<div style="position:absolute;left:${n.x}px;top:${n.y}px;width:${nw}px;transform:translate(-50%,-50%) scale(${sc.toFixed(3)});padding:18px 22px;border-radius:20px;background:var(--surface, #FFFFFF);border:2px solid ${isAct ? col : 'var(--line, #DAE3F0)'};box-shadow:${isAct ? '0 16px 36px rgba(15,23,42,0.14)' : '0 6px 18px rgba(15,23,42,0.06)'};opacity:${clamp(sp * 2).toFixed(3)};z-index:4;">` +
+      const sc = lerp(0.88, 1, clamp(sp, 0, 1.05));
+      return `<div class="wm-node-card" data-wm-box="1" data-rec="${uid}_nd_${nIdx}" style="position:absolute;left:${n.x}px;top:${n.y}px;width:${nw}px;transform:translate(-50%,-50%) scale(${sc.toFixed(3)});padding:18px 22px;border-radius:var(--wm-radius, 12px);background:var(--surface, #FFFFFF);border:1.5px solid ${isAct ? col : 'var(--line, #DAE3F0)'};box-shadow:${isAct ? 'var(--wm-shadow, 0 8px 22px rgba(15,23,42,0.08))' : 'none'};opacity:${clamp(sp * 2).toFixed(3)};z-index:4;">` +
         `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">` +
-        `<span style="width:12px;height:12px;border-radius:50%;background:${col};flex:0 0 auto;"></span>` +
-        `<span style="font-size:22px;font-weight:900;color:var(--ink, #182238);line-height:1.2;">${n.title}</span>` +
+        `<span style="width:10px;height:10px;border-radius:50%;background:${col};flex:0 0 auto;"></span>` +
+        `<span style="font-size:21px;font-weight:900;color:var(--ink, #182238);line-height:1.2;">${n.title}</span>` +
         `</div>` +
-        (n.sub ? `<div style="font-size:18px;font-weight:600;color:var(--muted, #4D5B76);line-height:1.45;">${n.sub}</div>` : '') +
+        (n.sub ? `<div style="font-size:17px;font-weight:600;color:var(--muted, #4D5B76);line-height:1.45;">${n.sub}</div>` : '') +
         `</div>`;
     }).join('');
 
-    return `<div class="wm-node-graph" data-wm-check="1" style="position:relative;width:${w}px;max-width:100%;height:${h}px;margin:0 auto;${opts.style || ''}">${svg}${nodesHtml}</div>`;
+    return `<div class="wm-node-graph" data-wm-check="1" style="position:relative;width:${w}px;max-width:100%;height:${h}px;margin:0 auto;${opts.style || ''}">${svg}${nodesHtml}${labelHtmlList.join('')}</div>`;
   }
 
   /**
@@ -1081,18 +1149,483 @@
   }
 
   // =========================================================================
-  // 8. OBJECTIVE DOM LAYOUT OVERFLOW GUARD (Gate A helper, zero anti-creative rules)
+  // 8. v11.1.0 BORDERLESS EDITORIAL & KINETIC LAUNCH FILM PRIMITIVES
   // =========================================================================
 
   /**
-   * Checks visible DOM boxes for objective clipping/overflow or colliding into bottom subtitle zone.
-   * Reports only genuine geometric accidents (like text spilling out of a fixed-height container).
+   * Apple Keynote Oversized Borderless Kinetic Typography (zero card boxes).
+   * lines: [string | { text, accent?: boolean, muted?: boolean, size?: number }]
+   */
+  function kineticHero(lines, sT, at = 0, opts = {}) {
+    const list = Array.isArray(lines) ? lines : [{ text: String(lines || '') }];
+    const baseSize = opts.size || 88;
+    const align = opts.align || 'left';
+    const staggerSec = opts.stagger ?? 0.14;
+    const accent = opts.accent || 'var(--accent, #B42334)';
+    const ruleP = prog(sT, at + 0.08, 0.72, easeOutExpo);
+    const itemsHtml = list.map((item, i) => {
+      const obj = typeof item === 'string' ? { text: item } : (item || { text: '' });
+      const sp = spring(sT, at + i * staggerSec, { preset: opts.preset || 'smooth' });
+      const p = clamp(sp, 0, 1.04);
+      const op = clamp(sp * 2.6);
+      const ty = lerp(74, 0, clamp(p, 0, 1));
+      const ls = lerp(0.06, -0.025, clamp(p, 0, 1));
+      const col = obj.accent ? accent : (obj.muted ? 'var(--muted, #6E6E73)' : 'var(--ink, #1D1D1F)');
+      const sz = obj.size || baseSize;
+      return `<div style="overflow:hidden;padding:4px 0;">` +
+        `<div style="font-size:${sz}px;font-weight:${obj.weight || 900};line-height:1.12;letter-spacing:${ls.toFixed(4)}em;color:${col};transform:translateY(${ty.toFixed(1)}px);opacity:${op.toFixed(3)};">${obj.text}</div>` +
+        `</div>`;
+    }).join('');
+    const ruleHtml = opts.hairline !== false
+      ? `<div style="margin-top:28px;height:1px;width:${(ruleP * 100).toFixed(1)}%;background:var(--line-strong, rgba(255,255,255,0.22));"></div>`
+      : '';
+    return `<div class="wm-kinetic-hero" data-wm-check="1" style="text-align:${align};width:100%;${opts.style || ''}">${itemsHtml}${ruleHtml}</div>`;
+  }
+
+  /**
+   * Swiss Magazine Borderless Asymmetric Split (1px vertical architectural hairline, zero card boxes).
+   */
+  function editorialSplit(leftHtml, rightHtml, sT, at = 0, opts = {}) {
+    const ratio = opts.ratio || '1fr 1.15fr';
+    const gap = opts.gap ?? 56;
+    const lp = prog(sT, at, 0.55, easeOutQuint);
+    const rp = prog(sT, at + 0.12, 0.58, easeOutQuint);
+    const lineP = prog(sT, at + 0.05, 0.65, easeOutExpo);
+    return `<div class="wm-editorial-split" data-wm-check="1" style="display:grid;grid-template-columns:${ratio};gap:${gap}px;align-items:${opts.align || 'stretch'};width:100%;position:relative;${opts.style || ''}">` +
+      `<div style="min-width:0;opacity:${lp.toFixed(3)};transform:translateY(${((1 - lp) * 20).toFixed(1)}px);">${leftHtml}</div>` +
+      `<div style="min-width:0;padding-left:${Math.round(gap * 0.65)}px;border-left:1px solid var(--line, rgba(20,20,19,0.14));opacity:${rp.toFixed(3)};transform:translateY(${((1 - rp) * 20).toFixed(1)}px);clip-path:inset(0 0 ${((1 - lineP) * 100).toFixed(1)}% 0);">${rightHtml}</div>` +
+      `</div>`;
+  }
+
+  /**
+   * Borderless Horizontal Architectural KPI Ruler (1px vertical dividers, giant numbers, zero rounded boxes).
+   * metrics: [{ value, label, note?, accent?, odometer?: boolean }]
+   */
+  function metricRuler(metrics, sT, at = 0, opts = {}) {
+    const list = Array.isArray(metrics) ? metrics : [];
+    if (!list.length) return '';
+    const lineP = prog(sT, at, 0.65, easeOutExpo);
+    const cols = list.map((m, i) => {
+      const sp = spring(sT, at + 0.1 + i * 0.14, { preset: 'smooth' });
+      const op = clamp(sp * 2.5);
+      const ty = ((1 - clamp(sp, 0, 1)) * 24).toFixed(1);
+      const numHtml = m.odometer
+        ? odometer(m.value, clamp((sT - (at + 0.1 + i * 0.14)) / 1.15), { size: opts.numSize || 76, color: m.accent || 'var(--ink, #141413)' })
+        : `<span style="font-family:var(--font-num, sans-serif);font-size:${opts.numSize || 76}px;font-weight:900;line-height:1.04;letter-spacing:-0.03em;color:${m.accent || 'var(--ink, #141413)'};font-variant-numeric:tabular-nums;">${escHtml(m.value)}</span>`;
+      const borderL = i > 0 ? 'border-left:1px solid var(--line, rgba(20,20,19,0.14));padding-left:34px;' : '';
+      return `<div style="min-width:0;${borderL}opacity:${op.toFixed(3)};transform:translateY(${ty}px);">` +
+        `<div style="font-size:18px;font-weight:700;color:var(--muted, #57554E);letter-spacing:0.04em;margin-bottom:10px;">${escHtml(m.label || '')}</div>` +
+        `<div>${numHtml}</div>` +
+        (m.note ? `<div style="margin-top:12px;font-size:19px;font-weight:600;color:var(--faint, #8C8980);line-height:1.45;">${escHtml(m.note)}</div>` : '') +
+        `</div>`;
+    }).join('');
+    return `<div class="wm-metric-ruler" data-wm-check="1" style="width:100%;${opts.style || ''}">` +
+      `<div style="height:1px;width:${(lineP * 100).toFixed(1)}%;background:var(--line-strong, rgba(20,20,19,0.28));margin-bottom:28px;"></div>` +
+      `<div style="display:grid;grid-template-columns:repeat(${list.length}, 1fr);gap:34px;">${cols}</div>` +
+      `</div>`;
+  }
+
+  /**
+   * High-Speed Simultaneous Motion Primitives Showcase Strip (real 60fps deterministic micro-motions
+   * laid out on a clean Swiss hairline grid — proves motion craft visually, zero AI card clutter).
+   * tiles: [{ label, kind: 'spring'|'wave'|'curve'|'dial'|'bars'|'orbit'|'split'|'type', accent? }]
+   */
+  function motionStrip(tiles, sT, opts = {}) {
+    const list = Array.isArray(tiles) ? tiles : [];
+    const cols = opts.cols || Math.min(4, Math.max(1, list.length));
+    const accentDef = opts.accent || 'var(--accent, #B42334)';
+    const renderGraphic = (kind, col, idx) => {
+      const ph = (sT * 1.15 + idx * 0.45) % 2.4;
+      if (kind === 'spring') {
+        const u = ph < 1.6 ? spring(ph, 0, { preset: 'bouncy' }) : 1;
+        const cx = 24 + clamp(u, 0, 1.15) * 140;
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><line x1="20" y1="36" x2="180" y2="36" stroke="var(--line-strong)" stroke-width="2"/><circle cx="${cx.toFixed(1)}" cy="36" r="14" fill="${col}"/></svg>`;
+      }
+      if (kind === 'wave') {
+        let d = 'M 10 36';
+        for (let x = 10; x <= 190; x += 6) {
+          const y = 36 + Math.sin(x * 0.065 + sT * 5.2 + idx) * 20 * Math.sin(((x - 10) / 180) * Math.PI);
+          d += ` L ${x} ${y.toFixed(1)}`;
+        }
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><path d="${d}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+      }
+      if (kind === 'dial') {
+        const pct = 0.2 + 0.72 * (0.5 + 0.5 * Math.sin(sT * 2.1 + idx));
+        const circ = 2 * Math.PI * 24;
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><circle cx="100" cy="36" r="24" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="100" cy="36" r="24" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ * (1 - pct)).toFixed(1)}" transform="rotate(-90 100 36)"/></svg>`;
+      }
+      if (kind === 'bars') {
+        let bars = '';
+        for (let b = 0; b < 7; b++) {
+          const bh = 12 + 44 * Math.abs(Math.sin(sT * 3.4 + b * 0.55 + idx));
+          bars += `<rect x="${28 + b * 22}" y="${(62 - bh).toFixed(1)}" width="12" height="${bh.toFixed(1)}" rx="2" fill="${b === 4 ? col : 'var(--ink)'}" opacity="${b === 4 ? 1 : 0.35}"/>`;
+        }
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;">${bars}</svg>`;
+      }
+      if (kind === 'orbit') {
+        const ang = sT * 2.6 + idx;
+        const px = 100 + Math.cos(ang) * 58;
+        const py = 36 + Math.sin(ang) * 22;
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><ellipse cx="100" cy="36" rx="58" ry="22" fill="none" stroke="var(--line-strong)" stroke-width="2"/><circle cx="100" cy="36" r="7" fill="var(--ink)" opacity="0.4"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8" fill="${col}"/></svg>`;
+      }
+      if (kind === 'split') {
+        const w = 40 + 110 * (0.5 + 0.5 * Math.sin(sT * 2.2 + idx));
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><rect x="20" y="16" width="160" height="40" rx="4" fill="var(--line)" opacity="0.45"/><rect x="20" y="16" width="${w.toFixed(1)}" height="40" rx="4" fill="${col}"/><line x1="${(20 + w).toFixed(1)}" y1="10" x2="${(20 + w).toFixed(1)}" y2="62" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+      }
+      if (kind === 'curve') {
+        const u = (sT * 0.75 + idx * 0.2) % 1;
+        const cx = 20 + u * 160;
+        const cy = 58 - Math.pow(u, 1.5) * 44;
+        return `<svg viewBox="0 0 200 72" style="width:100%;max-width:150px;height:60px;display:block;"><path d="M 20 58 Q 105 56 180 14" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${col}"/></svg>`;
+      }
+      // type / kinetic letter spacing
+      const ls = (0.02 + 0.16 * (0.5 + 0.5 * Math.sin(sT * 2.4 + idx))).toFixed(3);
+      return `<div style="height:60px;display:flex;align-items:center;justify-content:center;font-family:var(--font-num);font-size:32px;font-weight:900;letter-spacing:${ls}em;color:${col};">Aa</div>`;
+    };
+    const cells = list.map((it, i) => {
+      const col = it.accent || accentDef;
+      return `<div style="padding:18px 14px;min-width:0;border-top:1px solid var(--line);border-right:${(i + 1) % cols === 0 ? 'none' : '1px solid var(--line)'};display:flex;flex-direction:column;align-items:center;gap:10px;">` +
+        renderGraphic(it.kind || 'spring', col, i) +
+        `<div style="font-size:18px;font-weight:800;color:var(--ink);white-space:nowrap;">${escHtml(it.label || '')}</div>` +
+        (it.sub ? `<div style="font-size:15px;font-weight:600;color:var(--muted);">${escHtml(it.sub)}</div>` : '') +
+        `</div>`;
+    }).join('');
+    return `<div class="wm-motion-strip" data-wm-check="1" style="display:grid;grid-template-columns:repeat(${cols}, 1fr);border-bottom:1px solid var(--line);width:100%;${opts.style || ''}">${cells}</div>`;
+  }
+
+  // =========================================================================
+  // 9. v11.2.0 AWWWARDS / APPLE.COM HIGH-CRAFT WEB MOTION SUITE (9 Primitives)
+  //    1) preloaderIntro (开场动画)     2) clipMaskExpand (遮罩展开)
+  //    3) parallaxLayers (视差滚动)     4) stickyNavFrame (吸顶导航)
+  //    5) scrollReveal (滚动渐显)       6) hoverMenuShowcase (悬停菜单)
+  //    7) kineticMarquee (巨字跑马灯)    8) horizontalScrollGallery (横向滚动)
+  //    9) scrollytelling (滚动叙事)
+  // =========================================================================
+
+  /** 1) Cinematic Preloader & Split Curtain Intro (开场动画). */
+  function preloaderIntro(opts, sT) {
+    const o = opts || {};
+    const countDur = o.countDur ?? 0.95;
+    const splitAt = o.splitAt ?? 1.02;
+    const splitDur = o.splitDur ?? 0.65;
+    const countP = easeOutExpo(clamp(sT / Math.max(0.1, countDur)));
+    const splitP = easeInOutCubic(clamp((sT - splitAt) / Math.max(0.1, splitDur)));
+    if (splitP >= 0.998) return '';
+    const pct = Math.round(countP * 100);
+    const bg = o.bg || '#08080A';
+    const fg = o.fg || '#FAFAFA';
+    const accent = o.accent || 'var(--accent, #E11D48)';
+    const topY = (-splitP * 104).toFixed(2);
+    const botY = (splitP * 104).toFixed(2);
+    const textOp = clamp(1 - splitP * 2.2).toFixed(3);
+    return `<div class="wm-preloader" style="position:absolute;inset:0;z-index:20;pointer-events:none;overflow:hidden;">` +
+      `<div style="position:absolute;left:0;right:0;top:0;height:50.5%;background:${bg};transform:translateY(${topY}%);border-bottom:1px solid rgba(255,255,255,0.12);"></div>` +
+      `<div style="position:absolute;left:0;right:0;bottom:0;height:50.5%;background:${bg};transform:translateY(${botY}%);border-top:1px solid rgba(255,255,255,0.12);"></div>` +
+      `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:${textOp};">` +
+      (o.kicker ? `<div style="font-size:18px;font-weight:700;letter-spacing:0.22em;color:${accent};margin-bottom:16px;">${escHtml(o.kicker)}</div>` : '') +
+      `<div style="font-family:var(--font-num, sans-serif);font-size:148px;font-weight:900;line-height:1;letter-spacing:-0.04em;color:${fg};font-variant-numeric:tabular-nums;">${String(pct).padStart(2, '0')}<span style="font-size:48px;color:${accent};">%</span></div>` +
+      `<div style="margin-top:26px;width:360px;height:2px;background:rgba(255,255,255,0.16);overflow:hidden;"><div style="width:${pct}%;height:100%;background:${accent};"></div></div>` +
+      `</div></div>`;
+  }
+
+  /** 2) Apple-style Clip-Path Aperture Mask Expand (遮罩展开: rounded card/circle -> full bleed). */
+  function clipMaskExpand(innerHtml, progress, opts = {}) {
+    const p = easeInOutCubic(clamp(progress));
+    const mode = opts.mode || 'inset';
+    let clipStr;
+    if (mode === 'circle') {
+      const r = lerp(opts.startRadiusPct ?? 12, 115, p).toFixed(2);
+      clipStr = `circle(${r}% at ${opts.cx ?? 50}% ${opts.cy ?? 50}%)`;
+    } else {
+      const top = lerp(opts.startTop ?? 20, opts.endTop ?? 0, p).toFixed(2);
+      const right = lerp(opts.startRight ?? 24, opts.endRight ?? 0, p).toFixed(2);
+      const bottom = lerp(opts.startBottom ?? 20, opts.endBottom ?? 0, p).toFixed(2);
+      const left = lerp(opts.startLeft ?? 24, opts.endLeft ?? 0, p).toFixed(2);
+      const rad = lerp(opts.startRadius ?? 36, opts.endRadius ?? 0, p).toFixed(1);
+      clipStr = `inset(${top}% ${right}% ${bottom}% ${left}% round ${rad}px)`;
+    }
+    const innerScale = lerp(opts.innerScaleFrom ?? 1.12, 1.0, p).toFixed(4);
+    return `<div class="wm-clip-expand" style="position:absolute;inset:0;clip-path:${clipStr};overflow:hidden;${opts.style || ''}">` +
+      `<div style="position:absolute;inset:0;transform:scale(${innerScale});transform-origin:center center;">${innerHtml}</div>` +
+      `</div>`;
+  }
+
+  /** 3) Multi-Depth Parallax Scrolling Stage (视差滚动). */
+  function parallaxLayers(layers, scrollP, opts = {}) {
+    const p = clamp(scrollP);
+    const axis = opts.axis || 'y';
+    const dist = opts.distance ?? 240;
+    const html = (layers || []).map((ly, i) => {
+      const spd = ly.speed ?? (0.3 + i * 0.45);
+      const shift = ((0.5 - p) * dist * spd).toFixed(1);
+      const tf = axis === 'x' ? `translateX(${shift}px)` : `translateY(${shift}px)`;
+      return `<div style="position:absolute;inset:0;transform:${tf};z-index:${ly.z ?? (i + 1)};pointer-events:none;${ly.style || ''}">${ly.html || ''}</div>`;
+    }).join('');
+    return `<div class="wm-parallax-stage" style="position:relative;width:100%;height:${opts.height || '100%'};overflow:hidden;${opts.style || ''}">${html}</div>`;
+  }
+
+  /** 4) Sticky Navigation Frame with Live Scrolling Content Underneath (吸顶导航). */
+  function stickyNavFrame(navItems, activeIdx, bodyHtml, scrollY, opts = {}) {
+    const w = opts.width || 1688;
+    const h = opts.height || 740;
+    const navH = opts.navHeight || 66;
+    const isDark = opts.theme === 'dark';
+    const navBg = isDark ? 'rgba(18, 18, 22, 0.88)' : 'rgba(252, 251, 247, 0.90)';
+    const borderCol = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(20,20,19,0.14)';
+    const accent = opts.accent || 'var(--accent, #E11D48)';
+    const navHtml = (navItems || []).map((item, i) => {
+      const act = i === activeIdx;
+      return `<div style="position:relative;padding:8px 18px;font-size:18px;font-weight:${act ? 900 : 600};color:${act ? (isDark ? '#FAFAFA' : '#141413') : (isDark ? '#71717A' : '#8C8980')};white-space:nowrap;">` +
+        `${escHtml(item)}` +
+        (act ? `<div style="position:absolute;left:18px;right:18px;bottom:-12px;height:2.5px;background:${accent};"></div>` : '') +
+        `</div>`;
+    }).join('');
+    const docked = scrollY > 12;
+    return `<div class="wm-sticky-nav-frame" style="position:relative;width:${w}px;height:${h}px;overflow:hidden;${opts.style || ''}">` +
+      `<div style="position:absolute;left:0;right:0;top:0;height:${navH}px;z-index:10;background:${navBg};backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid ${borderCol};display:flex;align-items:center;justify-content:space-between;padding:0 28px;box-shadow:${docked ? '0 10px 30px rgba(0,0,0,0.14)' : 'none'};">` +
+      `<div style="font-size:18px;font-weight:900;letter-spacing:0.04em;color:${accent};">${escHtml(opts.brand || '吸顶导航')}</div>` +
+      `<div style="display:flex;align-items:center;gap:10px;">${navHtml}</div>` +
+      `<div style="font-family:var(--font-num);font-size:15px;font-weight:700;color:${isDark ? '#71717A' : '#8C8980'};">${escHtml(opts.meta || 'PINNED')}</div>` +
+      `</div>` +
+      `<div style="position:absolute;left:0;right:0;top:${navH}px;bottom:0;overflow:hidden;">` +
+      `<div style="transform:translateY(${(-Math.max(0, scrollY)).toFixed(1)}px);">${bodyHtml}</div>` +
+      `</div></div>`;
+  }
+
+  /** 5) Scroll Reveal Staggered Viewport Unveil with Unblur + Glide (滚动渐显). */
+  function scrollReveal(items, scrollProgress, opts = {}) {
+    const list = Array.isArray(items) ? items : [];
+    const span = opts.windowSpan ?? 0.34;
+    const gap = opts.gap ?? 20;
+    return `<div class="wm-scroll-reveal" style="display:flex;flex-direction:column;gap:${gap}px;width:100%;${opts.style || ''}">` +
+      list.map((html, i) => {
+        const start = (i / Math.max(1, list.length)) * (1 - span);
+        const p = easeOutQuint(clamp((scrollProgress - start) / span));
+        const ty = ((1 - p) * (opts.dy ?? 38)).toFixed(1);
+        const blur = ((1 - p) * (opts.blurPx ?? 6)).toFixed(1);
+        return `<div style="opacity:${p.toFixed(3)};transform:translateY(${ty}px);filter:blur(${blur}px);">${html}</div>`;
+      }).join('') + `</div>`;
+  }
+
+  /**
+   * 6) Magnetic Hover Menu & Floating Glass Mega-Popover (悬停菜单).
+   * items: [{ label, title, desc, metrics?: [string], accent? }]
+   * activeFloat: continuous hovered index (0..items.length-1), openP: 0..1 popover reveal
+   */
+  function hoverMenuShowcase(items, activeFloat, openP, opts = {}) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return '';
+    const idxFloat = clamp(activeFloat, 0, list.length - 1);
+    const activeIdx = Math.round(idxFloat);
+    const cur = list[activeIdx] || list[0];
+    const itemW = opts.itemWidth || 184;
+    const pad = 6;
+    const pillX = (pad + idxFloat * itemW).toFixed(1);
+    const popP = clamp(spring(openP, 0, { preset: 'snappy' }), 0, 1.04);
+    const isDark = opts.theme !== 'light';
+    const accent = cur.accent || 'var(--accent, #E11D48)';
+    const barW = list.length * itemW + pad * 2;
+    const cursorX = pad + idxFloat * itemW + itemW * 0.56;
+    const cursorY = 38;
+
+    const barHtml = `<div style="position:relative;width:${barW}px;height:58px;margin:0 auto;border-radius:999px;background:${isDark ? 'rgba(24,24,28,0.92)' : '#FFFFFF'};border:1px solid ${isDark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,19,0.14)'};padding:${pad}px;display:flex;align-items:center;box-shadow:0 16px 40px rgba(0,0,0,${isDark ? '0.45' : '0.08'});">` +
+      `<div style="position:absolute;left:${pillX}px;top:${pad}px;width:${itemW}px;height:${58 - pad * 2}px;border-radius:999px;background:${isDark ? '#FAFAFA' : '#141413'};z-index:1;"></div>` +
+      list.map((it, i) => {
+        const isAct = i === activeIdx;
+        return `<div style="position:relative;z-index:2;width:${itemW}px;text-align:center;font-size:18px;font-weight:${isAct ? 900 : 700};color:${isAct ? (isDark ? '#09090B' : '#FFFFFF') : (isDark ? '#A1A1AA' : '#57554E')};white-space:nowrap;">${escHtml(it.label)}</div>`;
+      }).join('') +
+      `<svg width="28" height="28" viewBox="0 0 34 34" style="position:absolute;left:${cursorX.toFixed(1)}px;top:${cursorY}px;z-index:12;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.4));"><path d="M4 3 L4 27 L11 20 L16 30 L20 28 L15 18 L25 18 Z" fill="#FFFFFF" stroke="#09090B" stroke-width="2.5" stroke-linejoin="round"/></svg>` +
+      `</div>`;
+
+    const popW = opts.popoverWidth || Math.max(barW + 60, 680);
+    const popoverHtml = popP > 0.02
+      ? `<div style="width:${popW}px;margin:18px auto 0;padding:24px 30px;border-radius:var(--wm-radius, 18px);background:${isDark ? 'rgba(20,20,24,0.95)' : '#FFFFFF'};border:1px solid ${isDark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,19,0.14)'};box-shadow:0 24px 56px rgba(0,0,0,${isDark ? '0.52' : '0.10'});transform:translateY(${((1 - clamp(popP)) * -14).toFixed(1)}px) scale(${(0.95 + 0.05 * popP).toFixed(3)});opacity:${clamp(popP * 2).toFixed(3)};">` +
+        `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:20px;">` +
+        `<div style="font-size:24px;font-weight:900;color:${isDark ? '#FAFAFA' : '#141413'};">${escHtml(cur.title || cur.label)}</div>` +
+        `<span style="font-family:var(--font-num);font-size:15px;font-weight:800;color:${accent};">悬停展开 · 0${activeIdx + 1}</span>` +
+        `</div>` +
+        (cur.desc ? `<div style="margin-top:8px;font-size:18px;font-weight:500;color:${isDark ? '#A1A1AA' : '#57554E'};line-height:1.5;">${escHtml(cur.desc)}</div>` : '') +
+        (cur.metrics ? `<div style="margin-top:16px;padding-top:14px;border-top:1px solid ${isDark ? 'rgba(255,255,255,0.10)' : 'rgba(20,20,19,0.10)'};display:flex;gap:24px;font-size:16px;font-weight:700;color:${accent};">${cur.metrics.map(m => `<span>${escHtml(m)}</span>`).join('')}</div>` : '') +
+        `</div>`
+      : '';
+
+    return `<div class="wm-hover-menu" style="width:100%;${opts.style || ''}">${barHtml}${popoverHtml}</div>`;
+  }
+
+  /**
+   * 7) Oversized Dual-Direction Kinetic Typography Marquee (巨字跑马灯: solid + hollow stroke).
+   * rows: [{ words: [string], speed?: number, reverse?: boolean, outline?: boolean, size?: number, color?: string }]
+   */
+  function kineticMarquee(rows, sT, opts = {}) {
+    const list = Array.isArray(rows) ? rows : [{ words: rows || [] }];
+    return `<div class="wm-kinetic-marquee" style="width:100%;overflow:hidden;display:flex;flex-direction:column;gap:${opts.gap ?? 6}px;${opts.style || ''}">` +
+      list.map((row, rIdx) => {
+        const words = Array.isArray(row.words) ? row.words : [String(row.words || '')];
+        const speed = row.speed ?? (110 + rIdx * 24);
+        const dir = row.reverse ? 1 : -1;
+        const cycle = row.cyclePx || 1800;
+        const baseOff = row.reverse ? -cycle : 0;
+        const offset = baseOff + ((sT * speed) % cycle) * dir;
+        const sz = row.size || 92;
+        const col = row.color || 'var(--ink, #FAFAFA)';
+        const strokeStyle = row.outline
+          ? `color:transparent;-webkit-text-stroke:1.8px ${col};`
+          : `color:${col};`;
+        const repeated = [...words, ...words, ...words, ...words];
+        return `<div style="width:100%;overflow:hidden;mask-image:linear-gradient(90deg,transparent,black 7%,black 93%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,black 7%,black 93%,transparent);">` +
+          `<div style="display:inline-flex;align-items:baseline;gap:42px;white-space:nowrap;transform:translateX(${offset.toFixed(1)}px);">` +
+          repeated.map(w => `<span style="font-family:var(--font-display, var(--font-sans));font-size:${sz}px;font-weight:900;line-height:1.08;letter-spacing:-0.02em;${strokeStyle}">${escHtml(w)}</span><span style="font-size:${Math.round(sz * 0.42)}px;color:var(--accent, #E11D48);">✦</span>`).join('') +
+          `</div></div>`;
+      }).join('') + `</div>`;
+  }
+
+  /**
+   * 8) Full-Bleed Horizontal Scroll Gallery Track with Per-Panel Internal Parallax (横向滚动).
+   * panels: [{ kicker?, title, html, bg?, accent? }]
+   */
+  function horizontalScrollGallery(panels, scrollP, opts = {}) {
+    const list = Array.isArray(panels) ? panels : [];
+    if (!list.length) return '';
+    const p = clamp(scrollP);
+    const panelW = opts.panelWidth || 980;
+    const panelH = opts.panelHeight || 480;
+    const gap = opts.gap || 44;
+    const leadPad = opts.leadPad ?? 116;
+    const totalTrack = Math.max(0, (list.length - 1) * (panelW + gap) - (1920 - leadPad * 2 - panelW));
+    const tx = leadPad - p * Math.max(panelW * 0.7, totalTrack);
+
+    const cards = list.map((pn, i) => {
+      const centerFrac = i / Math.max(1, list.length - 1);
+      const rel = clamp(p - centerFrac, -1, 1);
+      const innerShift = (rel * -46).toFixed(1);
+      const acc = pn.accent || 'var(--accent, #E11D48)';
+      const titleCol = pn.titleColor || 'var(--ink)';
+      return `<div style="flex:0 0 ${panelW}px;width:${panelW}px;height:${panelH}px;border-radius:var(--wm-radius, 12px);background:${pn.bg || 'var(--surface, #FFFFFF)'};border:1px solid var(--line, rgba(20,20,19,0.14));padding:34px 40px;overflow:hidden;position:relative;display:flex;flex-direction:column;">` +
+        `<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;">` +
+        `<span style="font-family:var(--font-num);font-size:17px;font-weight:800;color:${acc};">0${i + 1} ${pn.kicker ? '· ' + escHtml(pn.kicker) : ''}</span>` +
+        `<span style="font-size:26px;font-weight:900;color:${titleCol};">${escHtml(pn.title || '')}</span>` +
+        `</div>` +
+        `<div style="flex:1;min-height:0;transform:translateX(${innerShift}px);">${pn.html || ''}</div>` +
+        `</div>`;
+    }).join('');
+
+    return `<div class="wm-hscroll" style="position:relative;width:1920px;overflow:hidden;${opts.style || ''}">` +
+      `<div style="display:flex;gap:${gap}px;transform:translateX(${tx.toFixed(1)}px);">${cards}</div>` +
+      `<div style="margin:18px ${leadPad}px 0;height:2px;background:var(--line);position:relative;">` +
+      `<div style="width:${(10 + p * 90).toFixed(1)}%;height:100%;background:var(--accent, #E11D48);"></div>` +
+      `</div></div>`;
+  }
+
+  /**
+   * 9) NYT / Apple Scrollytelling: Pinned Morphing Visual + Vertically Scrolling Narrative Beats (滚动叙事).
+   * pinnedHtml: string (already rendered for current progress/activeIdx)
+   * beats: [{ num, title, body, accent? }]
+   */
+  function scrollytelling(pinnedHtml, beats, progress, opts = {}) {
+    const list = Array.isArray(beats) ? beats : [];
+    const p = clamp(progress);
+    const h = opts.height || 660;
+    const itemH = opts.itemHeight || 195;
+    const activeFloat = p * Math.max(0, list.length - 1);
+    const scrollOffset = activeFloat * itemH;
+    const centerY = Math.round((h - itemH) * 0.42);
+    const ratio = opts.ratio || '1.08fr 0.92fr';
+
+    const beatsHtml = list.map((b, i) => {
+      const dist = Math.abs(i - activeFloat);
+      const focus = clamp(1 - dist * 0.85);
+      const acc = b.accent || 'var(--accent, #E11D48)';
+      return `<div style="height:${itemH}px;padding:24px 0;border-top:${focus > 0.55 ? '2px solid ' + acc : '1px solid var(--line)'};opacity:${lerp(0.24, 1, focus).toFixed(3)};transform:translateX(${lerp(18, 0, focus).toFixed(1)}px);display:flex;flex-direction:column;justify-content:center;">` +
+        `<div style="display:flex;align-items:baseline;gap:14px;">` +
+        `<span style="font-family:var(--font-num);font-size:18px;font-weight:800;color:${focus > 0.55 ? acc : 'var(--faint)'};">${escHtml(b.num || ('0' + (i + 1)))}</span>` +
+        `<span style="font-size:28px;font-weight:900;color:var(--ink);line-height:1.2;">${escHtml(b.title || '')}</span>` +
+        `</div>` +
+        (b.body ? `<div style="margin-top:10px;padding-left:36px;font-size:20px;font-weight:500;color:var(--muted);line-height:1.55;">${b.body}</div>` : '') +
+        `</div>`;
+    }).join('');
+
+    return `<div class="wm-scrollytelling" style="display:grid;grid-template-columns:${ratio};gap:${opts.gap ?? 64}px;width:100%;height:${h}px;${opts.style || ''}">` +
+      `<div style="position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;">${pinnedHtml}</div>` +
+      `<div style="position:relative;height:100%;overflow:hidden;border-left:1px solid var(--line);padding-left:48px;mask-image:linear-gradient(180deg,transparent,black 14%,black 86%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,black 14%,black 86%,transparent);">` +
+      `<div style="transform:translateY(${(centerY - scrollOffset).toFixed(1)}px);">${beatsHtml}</div>` +
+      `</div></div>`;
+  }
+
+  // =========================================================================
+  // 9.5 v11.3.0 TRUE VISUAL MEDIUM PRIMITIVES (Hand-Drawn Sketch & Apple Liquid Glass)
+  // =========================================================================
+
+  /** Hand-drawn watercolor/marker brush sweep highlight (手绘荧光/彩铅手涂高亮). */
+  function sketchHighlight(text, sT, at = 0, opts = {}) {
+    const p = prog(sT, at, opts.dur || 0.55, easeOutExpo);
+    const col = opts.color || 'rgba(250, 204, 21, 0.44)';
+    return `<span class="wm-sketch-hl" style="position:relative;display:inline-block;padding:0 8px;${opts.style || ''}">` +
+      `<svg viewBox="0 0 120 36" preserveAspectRatio="none" style="position:absolute;left:-4px;right:-4px;bottom:0;width:calc(100% + 8px);height:62%;z-index:0;pointer-events:none;filter:url(#kg-sketch-soft);clip-path:inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0);"><path d="M 2 22 Q 32 10, 62 18 T 118 14 L 116 32 Q 72 34, 38 29 T 4 33 Z" fill="${col}"/></svg>` +
+      `<span style="position:relative;z-index:1;">${text}</span></span>`;
+  }
+
+  /** Hand-drawn double-loop red pencil circle drawn progressively (红铅笔手绘双圈). */
+  function sketchCircle(width, height, progress, opts = {}) {
+    const p = clamp(progress);
+    const col = opts.color || '#B42334';
+    const sw = opts.strokeWidth || 3.2;
+    const rx = width * 0.46, ry = height * 0.42, cx = width / 2, cy = height / 2;
+    const d1 = `M ${(cx - rx).toFixed(1)} ${(cy + 4).toFixed(1)} C ${(cx - rx).toFixed(1)} ${(cy - ry * 1.15).toFixed(1)}, ${(cx + rx * 1.05).toFixed(1)} ${(cy - ry * 1.05).toFixed(1)}, ${(cx + rx).toFixed(1)} ${(cy + 2).toFixed(1)} C ${(cx + rx * 0.96).toFixed(1)} ${(cy + ry * 1.12).toFixed(1)}, ${(cx - rx * 1.02).toFixed(1)} ${(cy + ry * 1.04).toFixed(1)}, ${(cx - rx * 0.88).toFixed(1)} ${(cy - 8).toFixed(1)}`;
+    return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="position:absolute;inset:0;pointer-events:none;overflow:visible;filter:url(#kg-sketch-ink);${opts.style || ''}">` +
+      `<path d="${d1}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - p)).toFixed(2)}" opacity="${p > 0.01 ? 0.92 : 0}"/>` +
+      `</svg>`;
+  }
+
+  /** Hand-drawn curved fountain-pen arrow (钢笔手绘弯箭头). */
+  function sketchArrow(x1, y1, x2, y2, progress, opts = {}) {
+    const p = clamp(progress);
+    if (p <= 0.01) return '';
+    const col = opts.color || '#221E1A';
+    const bend = opts.bend ?? -36;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2 + bend;
+    const ang = Math.atan2(y2 - my, x2 - mx);
+    const hl = 14;
+    const ax1 = x2 - hl * Math.cos(ang - 0.5);
+    const ay1 = y2 - hl * Math.sin(ang - 0.5);
+    const ax2 = x2 - hl * Math.cos(ang + 0.5);
+    const ay2 = y2 - hl * Math.sin(ang + 0.5);
+    const headOp = clamp((p - 0.72) * 3.8).toFixed(3);
+    return `<g filter="url(#kg-sketch-ink)">` +
+      `<path d="M ${x1} ${y1} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${opts.strokeWidth || 2.8}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 * (1 - p)).toFixed(2)}"/>` +
+      `<path d="M ${ax1.toFixed(1)} ${ay1.toFixed(1)} L ${x2} ${y2} L ${ax2.toFixed(1)} ${ay2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${opts.strokeWidth || 2.8}" stroke-linecap="round" stroke-linejoin="round" opacity="${headOp}"/>` +
+      `</g>`;
+  }
+
+  /** Apple Liquid Glass optical refractive lens container with live specular caustic sweep. */
+  function liquidGlassPanel(innerHtml, sT, opts = {}) {
+    const isLight = opts.mode === 'light';
+    const cls = isLight ? 'kg-liquid-glass-light' : 'kg-liquid-glass';
+    const sweep = (((sT * (opts.glintSpeed ?? 0.28)) % 2.2) - 0.5) * 140;
+    const rad = opts.radius ?? 30;
+    return `<div class="${cls}" style="overflow:hidden;border-radius:${rad}px;padding:${opts.padding || '32px 38px'};${opts.style || ''}">` +
+      `<div style="position:absolute;inset:-25%;pointer-events:none;z-index:1;background:linear-gradient(118deg, transparent 38%, rgba(255,255,255,${isLight ? '0.52' : '0.20'}) 48%, rgba(255,255,255,0.04) 54%, transparent 64%);transform:translateX(${sweep.toFixed(1)}%);"></div>` +
+      `<div style="position:relative;z-index:2;height:100%;">${innerHtml}</div>` +
+      `</div>`;
+  }
+
+  // =========================================================================
+  // 10. OBJECTIVE DOM LAYOUT OVERFLOW & CROSS-ELEMENT COLLISION GUARD (Gate A)
+  // =========================================================================
+
+  /**
+   * Checks visible DOM boxes for:
+   *  1) vertical_overflow (content spilling out of fixed container)
+   *  2) caption_zone_collision (overlapping bottom subtitle/progress zone)
+   *  3) element_overlap (v11.1.0: pairwise collision between independent [data-wm-box]/[data-rec] boxes,
+   *     catching node-vs-edge-label overlaps or colliding text blocks!)
    */
   function auditDomOverflow(domStage, AUDITOR, opts = {}) {
     if (!domStage || !AUDITOR || typeof AUDITOR.recordDomOverflow !== 'function') return;
     const captionTopY = opts.captionTopY ?? 938;
     const tol = opts.tolerancePx ?? 6;
-    const nodes = domStage.querySelectorAll('[data-wm-check], [data-rec]');
+    const nodes = domStage.querySelectorAll('[data-wm-check], [data-rec], [data-wm-box]');
+    const boxItems = [];
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
       const cs = window.getComputedStyle(el);
@@ -1118,6 +1651,29 @@
           text: (el.textContent || '').trim().slice(0, 40),
         });
       }
+      if (el.hasAttribute('data-wm-box') || el.hasAttribute('data-rec')) {
+        boxItems.push({ el, id, r });
+      }
+    }
+    // 3. Pairwise collision check across independent sibling/unrelated boxes (e.g. node card vs edge label)
+    const minArea = opts.overlapAreaPx2 ?? 160;
+    for (let i = 0; i < boxItems.length; i++) {
+      for (let j = i + 1; j < boxItems.length; j++) {
+        const a = boxItems[i], b = boxItems[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        // Skip stacked cards intentionally overlapping inside wm-card-stack
+        if (a.el.closest('.wm-card-stack') && b.el.closest('.wm-card-stack')) continue;
+        const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (ox > 4 && oy > 4 && (ox * oy) >= minArea) {
+          AUDITOR.recordDomOverflow(`${a.id}__x__${b.id}`, {
+            reason: 'element_overlap',
+            overlap_px2: Math.round(ox * oy),
+            a_text: (a.el.textContent || '').trim().slice(0, 24),
+            b_text: (b.el.textContent || '').trim().slice(0, 24),
+          });
+        }
+      }
     }
   }
 
@@ -1134,6 +1690,11 @@
     waterfallChart, trendChart, funnelFlow,
     deviceShowcase, uiWalkthrough, nodeGraph,
     comparisonMatrix, impactStamp, mediaStage,
+    kineticHero, editorialSplit, metricRuler, motionStrip,
+    preloaderIntro, clipMaskExpand, parallaxLayers, stickyNavFrame,
+    scrollReveal, hoverMenuShowcase, kineticMarquee,
+    horizontalScrollGallery, scrollytelling,
+    sketchHighlight, sketchCircle, sketchArrow, liquidGlassPanel,
     syncMediaElements, auditDomOverflow,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

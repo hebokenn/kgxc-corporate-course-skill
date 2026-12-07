@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { loadAllStyles } from './manage_styles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -200,6 +201,40 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     border: 1px solid rgba(148, 163, 184, 0.2);
     cursor: pointer;
   }
+  .kgxc-style-add-btn {
+    border: 1px dashed rgba(96, 165, 250, 0.72) !important;
+    color: #93C5FD !important;
+    background: rgba(37, 99, 235, 0.14) !important;
+  }
+  .kgxc-style-add-btn:hover { background: rgba(37, 99, 235, 0.28) !important; color: #FFFFFF !important; }
+  #kgxc-style-modal-backdrop {
+    position: fixed; inset: 0; z-index: 100020; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(10px);
+    font-family: "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  #kgxc-style-modal-backdrop.is-open { display: flex; }
+  #kgxc-style-modal {
+    width: 560px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); overflow-y: auto;
+    background: #0F172A; color: #F8FAFC; border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 18px; padding: 22px 24px; box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+  }
+  #kgxc-style-modal h3 { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
+  #kgxc-style-modal .kgxc-m-sub { font-size: 12px; color: #94A3B8; line-height: 1.5; margin-bottom: 14px; }
+  #kgxc-style-modal .kgxc-m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  #kgxc-style-modal label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #CBD5E1; font-weight: 600; }
+  #kgxc-style-modal input, #kgxc-style-modal select, #kgxc-style-modal textarea {
+    background: #1E293B; color: #F8FAFC; border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+  }
+  #kgxc-style-modal input[type="color"] { padding: 2px 4px; height: 34px; cursor: pointer; }
+  #kgxc-style-modal .kgxc-m-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+  #kgxc-style-modal .kgxc-m-cmd {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #7DD3FC;
+    word-break: break-all; display: none;
+  }
 </style>
 <script id="kgxc-live-preview-boot">
 (() => {
@@ -208,6 +243,24 @@ function buildPreviewOverlayCode(previewPayloadJson) {
   window.__DATA__ = PREVIEW.renderData;
 
   function boot() {
+    // Register local custom styles bundled from ~/.local/share/kgxc-course/styles/
+    const LS_KEY = 'kgxc_custom_styles_v1';
+    let browserCustomStyles = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      if (Array.isArray(saved)) browserCustomStyles = saved;
+    } catch {}
+    const initialCustom = []
+      .concat(Array.isArray(PREVIEW.renderData?.customStylePresets) ? PREVIEW.renderData.customStylePresets : [])
+      .concat(browserCustomStyles);
+    const customMap = new Map();
+    initialCustom.forEach(cs => {
+      if (cs && cs.id) {
+        customMap.set(cs.id, cs);
+        if (typeof window.registerCustomStylePreset === 'function') window.registerCustomStylePreset(cs);
+      }
+    });
+
     // 1. Wrap stage layers into a responsive 1920x1080 viewport box
     const vp = document.createElement('div');
     vp.id = 'kgxc-preview-viewport';
@@ -220,10 +273,10 @@ function buildPreviewOverlayCode(previewPayloadJson) {
 
     function fitViewport() {
       const padW = 36;
-      const padH = hud.classList.contains('is-hidden') ? 36 : 138;
+      const padH = hud.classList.contains('is-hidden') ? 36 : 168;
       const s = Math.min((window.innerWidth - padW) / 1920, (window.innerHeight - padH) / 1080);
       vp.style.transform = 'scale(' + Math.max(0.18, s).toFixed(4) + ')';
-      vp.style.marginBottom = hud.classList.contains('is-hidden') ? '0px' : '84px';
+      vp.style.marginBottom = hud.classList.contains('is-hidden') ? '0px' : '108px';
     }
 
     // 2. Build interactive HUD
@@ -234,6 +287,18 @@ function buildPreviewOverlayCode(previewPayloadJson) {
 
     const hud = document.createElement('div');
     hud.id = 'kgxc-preview-hud';
+    const builtinStyleOptions = Array.isArray(PREVIEW.builtinStyles) && PREVIEW.builtinStyles.length
+      ? PREVIEW.builtinStyles
+      : [
+          { id: 'hand-drawn', label: '手绘素描' },
+          { id: 'apple-liquid-glass', label: '液态玻璃' },
+          { id: 'editorial-print', label: '纯中文纸刊' },
+          { id: 'bold-poster', label: '丝网海报' },
+          { id: 'watercolor', label: '水彩插画' },
+          { id: 'chalkboard', label: '粉笔黑板' },
+          { id: 'ink-wash', label: '宣纸水墨' },
+          { id: 'cinema-film', label: '胶片电影' },
+        ];
     hud.innerHTML =
       '<div class="kgxc-hud-row">' +
         '<button id="kgxc-play" class="kgxc-btn is-primary">▶ 播放</button>' +
@@ -247,8 +312,47 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       '</div>' +
       '<div class="kgxc-hud-row">' +
         '<div id="kgxc-chips" class="kgxc-chips"></div>' +
+      '</div>' +
+      '<div class="kgxc-hud-row" style="gap:6px;">' +
+        '<span style="font-size:11px;color:#94A3B8;font-weight:700;flex:0 0 auto;">视觉风格</span>' +
+        '<div id="kgxc-style-bar" class="kgxc-chips" style="gap:5px;"></div>' +
+        '<button id="kgxc-add-style" class="kgxc-chip kgxc-style-add-btn" title="在本机拓展并保存自定义视觉风格">+ 拓展风格</button>' +
       '</div>';
     document.body.appendChild(hud);
+
+    // Build "+ 拓展风格" Local Style Workshop Modal
+    const modalBackdrop = document.createElement('div');
+    modalBackdrop.id = 'kgxc-style-modal-backdrop';
+    const localDirHint = PREVIEW.localStylesDir || '~/.local/share/kgxc-course/styles';
+    modalBackdrop.innerHTML =
+      '<div id="kgxc-style-modal">' +
+        '<h3>本机自定义风格拓展工坊</h3>' +
+        '<div class="kgxc-m-sub">选择一种视觉媒介基底并自定义材质配色，可立即在本页实时预览；导出 JSON 保存到本机目录 <code>' + localDirHint + '</code> 后，后续所有课程预览与 MP4 渲染都会自动识别，升级 Skill 也不会丢失。</div>' +
+        '<div class="kgxc-m-grid">' +
+          '<label>风格标识 (英文/短横线)<input id="kgcs-id" placeholder="如 oil-painting" value="my-custom-style" /></label>' +
+          '<label>风格中文名<input id="kgcs-name" placeholder="如 古典油画风" value="自定义风格" /></label>' +
+          '<label>视觉媒介基底（继承滤镜与材质）<select id="kgcs-base">' +
+            builtinStyleOptions.map(s => '<option value="' + s.id + '">' + s.label + ' (' + s.id + ')</option>').join('') +
+          '</select></label>' +
+          '<label>标题字体<select id="kgcs-font">' +
+            '<option value="">继承默认现代黑体（PingFang SC）</option>' +
+            '<option value="&quot;SF Pro Display&quot;, &quot;PingFang SC&quot;, sans-serif">苹果黑体（SF Pro / PingFang）</option>' +
+            '<option value="&quot;Songti SC&quot;, &quot;STSong&quot;, serif">经典宋体（出版/国风可选）</option>' +
+          '</select></label>' +
+          '<label>画布底色<input id="kgcs-canvas" type="color" value="#F6EFE2" /></label>' +
+          '<label>卡片表面色<input id="kgcs-surface" type="color" value="#FFFDF8" /></label>' +
+          '<label>主文字墨色<input id="kgcs-ink" type="color" value="#1F1B16" /></label>' +
+          '<label>核心强调色<input id="kgcs-accent" type="color" value="#A82A2A" /></label>' +
+        '</div>' +
+        '<label style="margin-top:10px;">可选：自定义 CSS 扩展（可叠加特殊边框/颗粒/渐变）<textarea id="kgcs-css" rows="3" placeholder="例如：.dom-stage-layer[data-style-preset=&quot;oil-painting&quot;] .wm-node-card { border-width: 2px; }"></textarea></label>' +
+        '<div id="kgcs-cmd" class="kgxc-m-cmd"></div>' +
+        '<div class="kgxc-m-actions">' +
+          '<button id="kgcs-close" class="kgxc-btn">关闭</button>' +
+          '<button id="kgcs-apply" class="kgxc-btn is-primary">立即预览并暂存</button>' +
+          '<button id="kgcs-export" class="kgxc-btn" style="background:#0F766E;color:#fff;border-color:#14B8A6;">导出保存到本机 (.json)</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modalBackdrop);
 
     const playBtn = document.getElementById('kgxc-play');
     const timeEl = document.getElementById('kgxc-time');
@@ -413,6 +517,131 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       else if (e.code === 'ArrowLeft') { e.preventDefault(); setPlaying(false); seekTo(curT - 1 / fps); }
       else if (e.key === 'h' || e.key === 'H') { hud.classList.toggle('is-hidden'); fitViewport(); }
     });
+    const styleBarEl = document.getElementById('kgxc-style-bar');
+    let currentStyleId = (window.__DATA__?.epMeta?.style_preset) || 'editorial-print';
+
+    function renderStyleBar() {
+      const allOpts = builtinStyleOptions.concat(
+        Array.from(customMap.values()).map(cs => ({ id: cs.id, label: '★ ' + (cs.short_name || cs.name || cs.id) }))
+      );
+      styleBarEl.innerHTML = allOpts.map(s =>
+        '<button class="kgxc-chip kgxc-style-btn' + (s.id === currentStyleId ? ' is-active' : '') + '" data-style-id="' + s.id + '">' + s.label + '</button>'
+      ).join('');
+      Array.from(styleBarEl.querySelectorAll('.kgxc-style-btn')).forEach(b => {
+        b.addEventListener('click', () => setStyle(b.getAttribute('data-style-id')));
+      });
+    }
+    function syncStyleBtns(activeId) {
+      currentStyleId = activeId;
+      Array.from(styleBarEl.querySelectorAll('.kgxc-style-btn')).forEach(b => {
+        b.classList.toggle('is-active', b.getAttribute('data-style-id') === activeId);
+      });
+    }
+    function setStyle(styleId) {
+      if (!styleId) return;
+      window.__STYLE_PRESET_OVERRIDE__ = styleId;
+      if (window.__DATA__ && window.__DATA__.epMeta) {
+        window.__DATA__.epMeta.style_preset = styleId;
+      }
+      if (typeof window.applyStylePreset === 'function') window.applyStylePreset(styleId);
+      syncStyleBtns(styleId);
+      lastRenderedKey = '';
+      paintAt(curT);
+    }
+    renderStyleBar();
+
+    // "+ 拓展风格" Modal handlers
+    const addStyleBtn = document.getElementById('kgxc-add-style');
+    const closeModalBtn = document.getElementById('kgcs-close');
+    const applyCustomBtn = document.getElementById('kgcs-apply');
+    const exportCustomBtn = document.getElementById('kgcs-export');
+    const cmdBox = document.getElementById('kgcs-cmd');
+
+    function readModalSpec() {
+      const rawId = (document.getElementById('kgcs-id').value || 'custom-style').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'custom-style';
+      const name = (document.getElementById('kgcs-name').value || rawId).trim();
+      const base = document.getElementById('kgcs-base').value || 'editorial-print';
+      const fontDisplay = document.getElementById('kgcs-font').value || undefined;
+      const canvas = document.getElementById('kgcs-canvas').value || '#F6EFE2';
+      const surface = document.getElementById('kgcs-surface').value || '#FFFDF8';
+      const ink = document.getElementById('kgcs-ink').value || '#1F1B16';
+      const accent = document.getElementById('kgcs-accent').value || '#A82A2A';
+      const css = document.getElementById('kgcs-css').value || '';
+      return {
+        schema: 'kgxc-custom-style/1',
+        id: rawId,
+        name,
+        short_name: name.slice(0, 6),
+        base,
+        medium: '用户本机拓展视觉风格（基于 ' + base + '）',
+        accent,
+        fontDisplay,
+        light: { canvas, surface, ink, stage_bg: canvas },
+        css,
+        created_at: new Date().toISOString(),
+      };
+    }
+    function persistAndApplyCustom(spec) {
+      customMap.set(spec.id, spec);
+      if (typeof window.registerCustomStylePreset === 'function') window.registerCustomStylePreset(spec);
+      try {
+        const list = Array.from(customMap.values()).filter(x => !x._source_file);
+        localStorage.setItem(LS_KEY, JSON.stringify(list));
+      } catch {}
+      renderStyleBar();
+      setStyle(spec.id);
+    }
+    addStyleBtn.addEventListener('click', () => {
+      setPlaying(false);
+      modalBackdrop.classList.add('is-open');
+    });
+    closeModalBtn.addEventListener('click', () => modalBackdrop.classList.remove('is-open'));
+    modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) modalBackdrop.classList.remove('is-open'); });
+    applyCustomBtn.addEventListener('click', () => {
+      const spec = readModalSpec();
+      persistAndApplyCustom(spec);
+      modalBackdrop.classList.remove('is-open');
+    });
+    exportCustomBtn.addEventListener('click', () => {
+      const spec = readModalSpec();
+      persistAndApplyCustom(spec);
+      const blob = new Blob([JSON.stringify(spec, null, 2) + '\\n'], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = spec.id + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      cmdBox.style.display = 'block';
+      cmdBox.textContent = '已下载 ' + spec.id + '.json！保存到本机永久风格库（任选其一）：\\n1) 直接拖入目录：' + localDirHint + '\\n2) 终端导入：node "' + (PREVIEW.manageStylesScript || 'scripts/manage_styles.mjs') + '" import ~/Downloads/' + spec.id + '.json';
+    });
+
+    window.__PREVIEW_API__ = {
+      seekTo,
+      setStyle,
+      registerCustomStyle(spec) { persistAndApplyCustom(spec); },
+      setHudVisible(vis) {
+        hud.classList.toggle('is-hidden', !vis);
+        hud.style.display = vis ? '' : 'none';
+        hint.style.display = vis ? '' : 'none';
+        if (!vis) {
+          vp.style.transform = 'none';
+          vp.style.marginBottom = '0px';
+          vp.style.borderRadius = '0px';
+          vp.style.boxShadow = 'none';
+        } else {
+          vp.style.borderRadius = '14px';
+          fitViewport();
+        }
+      },
+      segments,
+      bridges,
+      fps,
+      totalDur,
+    };
+
     window.addEventListener('resize', fitViewport);
     fitViewport();
     paintAt(0.2);
@@ -464,6 +693,7 @@ export function buildLivePreview(options) {
     palettePath = null,
     logoPath = null,
     kgOrigPath = null,
+    stylePreset = null,
     fps = 30,
     embedAudio = false,
     skillDir = SKILL_DIR,
@@ -573,16 +803,23 @@ export function buildLivePreview(options) {
     })
     : { bridges: [] };
 
+  const styleCatalog = loadAllStyles(skillDir);
+  if (stylePreset) epMeta.style_preset = stylePreset;
+
   const payload = {
     fps,
     audioSrc,
     segments: partition.segments,
     bridges: transitionPlan.bridges || [],
+    localStylesDir: styleCatalog.localDir,
+    manageStylesScript: path.join(skillDir, 'scripts', 'manage_styles.mjs'),
+    builtinStyles: styleCatalog.builtin.map(s => ({ id: s.id, label: s.short_name || s.name || s.id })),
     renderData: {
       epMeta,
       totalDuration: manifest.total_duration,
       lines: manifest.lines,
       subs,
+      customStylePresets: styleCatalog.custom,
     },
   };
 
@@ -616,6 +853,7 @@ function parseArgs(argv) {
     else if (a === '--logo') opts.logoPath = argv[++i];
     else if (a === '--kg-orig') opts.kgOrigPath = argv[++i];
     else if (a === '--fps') opts.fps = parseInt(argv[++i], 10);
+    else if (a === '--style') opts.stylePreset = argv[++i];
     else if (a === '--embed-audio') opts.embedAudio = true;
   }
   return opts;
