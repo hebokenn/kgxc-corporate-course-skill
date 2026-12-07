@@ -21,15 +21,16 @@ BUILTIN_SINGLE_USE_CHARTS = {
 ALLOWED_TRANSITION_TYPES = {
     'cut', 'none', 'shot_cut',
     'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'magic_move', 'diagonal_wipe', 'push_slide', 'depth_zoom', 'glass_sweep',
     'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
 }
 CONTINUOUS_CONTINUITY_MODES = {
-    'shared_anchor', 'shared_canvas_morph', 'actor_carry', 'shot_cut',
+    'shared_anchor', 'shared_canvas_morph', 'actor_carry', 'shot_cut', 'magic_move',
 }
 ALLOWED_CONTINUITY_MODES = CONTINUOUS_CONTINUITY_MODES | {'chapter_break'}
 PPT_PAGE_FLIP_TRANSITIONS = {'slide', 'paper_slide', 'card_flip', 'wipe'}
 ALLOWED_CAMERA_POLICIES = {'locked', 'shot_cuts'}
-HIGH_EMPHASIS_TRANSITIONS = {'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through'}
+HIGH_EMPHASIS_TRANSITIONS = {'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through', 'diagonal_wipe', 'depth_zoom', 'glass_sweep'}
 ALLOWED_TRANSITION_SFX = {
     'none', 'page_turn', 'paper_slide', 'wind_swoosh', 'studio_forward', 'zen_wake',
 }
@@ -130,6 +131,7 @@ def validate_blueprint(data) -> dict:
     seen_ids = set()
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
+    is_v10 = bp_version.startswith('10.')
     strict_v91 = (
         bp_version.startswith(('9.1', '9.2', '9.3', '9.4', '9.5'))
         or (isinstance(data, dict) and data.get('require_motion_plan') is True)
@@ -387,16 +389,17 @@ def validate_blueprint(data) -> dict:
                 consec_skeleton_scenes = []
             prev_non_store = {'scene_id': sid, 'skeleton': skeleton, 'primary': primary}
 
+    max_builtin_repeat = 3 if is_v10 else 1
     for pat, sids in sorted(pattern_scenes.items()):
-        if len(sids) > 1:
+        if len(sids) > max_builtin_repeat:
             errors.append(
-                f'同一集内内置图表原语 "{pat}" 重复出现 {len(sids)} 次（上限 1 次）：{", ".join(sids)}；请替换为其他图形或业务定制原生图形 (custom:*)'
+                f'同一集内内置图表原语 "{pat}" 重复出现 {len(sids)} 次（上限 {max_builtin_repeat} 次）：{", ".join(sids)}；请穿插其他信息图或定制 SVG 视觉'
             )
 
     for stg, sids in sorted(stage_scenes.items()):
-        if len(sids) > 1 and strict_v91:
+        if len(sids) > max_builtin_repeat and (strict_v91 or is_v10):
             errors.append(
-                f'同一集内现成舞台原语 "{stg}" 重复出现 {len(sids)} 次（上限 1 次）：{", ".join(sids)}；严禁把现成舞台当模板反复套用，请按每场内容语义改用 bespoke_metaphor / custom_choreo 原创编排'
+                f'同一集内现成舞台原语 "{stg}" 重复出现 {len(sids)} 次（上限 {max_builtin_repeat} 次）：{", ".join(sids)}；请按内容语义错开版式节奏'
             )
 
     if non_store_with_skeleton >= 4:
@@ -406,14 +409,17 @@ def validate_blueprint(data) -> dict:
                     f'版式骨架 "{sk}" 在非实景场景中占比过高（{len(sids)}/{non_store_with_skeleton} > 50%：{", ".join(sids)}），请在居中留白、全宽流程、上下分层与左右交替间切换构图'
                 )
 
-    if non_store_count >= 4 and custom_visual_count == 0:
-        errors.append(
-            f'本集有 {non_store_count} 个非实景信息场景，但未规划任何业务现场定制图形 (custom:*)；严禁整集纯套内置组件排列组合'
-        )
-    elif strict_v91 and non_store_count >= 4 and custom_visual_count * 2 < non_store_count:
-        errors.append(
-            f'v9.1 反套模板要求单集业务定制图形 (custom:*) 占比 ≥ 50%（当前 {custom_visual_count}/{non_store_count}），请按每场内容语义原创视觉意象'
-        )
+    if not is_v10:
+        if non_store_count >= 4 and custom_visual_count == 0:
+            errors.append(
+                f'本集有 {non_store_count} 个非实景信息场景，但未规划任何业务现场定制图形 (custom:*)；严禁整集纯套内置组件排列组合'
+            )
+        elif strict_v91 and non_store_count >= 4 and custom_visual_count * 2 < non_store_count:
+            errors.append(
+                f'v9.1 反套模板要求单集业务定制图形 (custom:*) 占比 ≥ 50%（当前 {custom_visual_count}/{non_store_count}），请按每场内容语义原创视觉意象'
+            )
+    elif non_store_count >= 6 and custom_visual_count == 0:
+        warnings.append('建议在本集至少规划 1–2 个贴合本课业务的定制 SVG 图形 (custom:*)，增强课程记忆点')
 
     for aid, sids in sorted(media_asset_scenes.items()):
         if len(sids) > 3:

@@ -844,6 +844,7 @@
     const translucentOverlayViolations = [];
     const skeletonPlaceholderViolations = [];
     const missingGlyphViolations = [];
+    const domOverflowViolations = [];
     const seenPrematureKeys = new Set();
     const seenOverwriteKeys = new Set();
     const seenFloatingPropKeys = new Set();
@@ -854,6 +855,7 @@
     const seenTranslucentOverlayKeys = new Set();
     const seenSkeletonPlaceholderKeys = new Set();
     const seenMissingGlyphKeys = new Set();
+    const seenDomOverflowKeys = new Set();
     const seenMetricSlotsByScene = new Map();
     const seenPersistentTextsByScene = new Map();
     const panelTimelineByScene = new Map();
@@ -1771,6 +1773,7 @@
         translucent_overlay_violations: translucentOverlayViolations,
         skeleton_placeholder_violations: skeletonPlaceholderViolations,
         missing_glyph_violations: missingGlyphViolations,
+        dom_overflow_violations: domOverflowViolations,
         media_reuse_violations: mediaReuseViolations,
         media_asset_summary: mediaAssetSummary,
         static_ppt_grid_violations: staticPptGridViolations,
@@ -1788,11 +1791,29 @@
       };
     }
 
+    function recordDomOverflow(itemId, detail = {}) {
+      if (!cur) return;
+      const reason = String(detail.reason || 'overflow');
+      const key = `${cur.sceneId || ''}:${itemId || ''}:${reason}`;
+      if (seenDomOverflowKeys.has(key)) return;
+      seenDomOverflowKeys.add(key);
+      domOverflowViolations.push({
+        frame: cur.frame,
+        t: Number(cur.t.toFixed(3)),
+        scene_id: cur.sceneId,
+        beat_id: cur.beatId,
+        item_id: String(itemId || 'dom'),
+        reason,
+        ...detail,
+      });
+    }
+
     return {
       beginFrame, recordActor, recordText, recordReveal, recordProgressBar,
       recordMetricSlot, recordProp, recordPanel,
       recordDataCarrier, recordHeadline, recordVisualPattern, recordMediaAsset,
       recordMotionElement, recordMotionBeat, recordAnchor, recordChoreography, recordSkeletonPlaceholder,
+      recordDomOverflow,
       finalize,
     };
   }
@@ -1873,6 +1894,7 @@
     const translucentOverlayViolations = [];
     const skeletonPlaceholderViolations = [];
     const missingGlyphViolations = [];
+    const domOverflowViolations = [];
     const seenPatternScenes = new Set();
     const mergedPatternSummary = [];
     const mediaByScene = new Map();
@@ -1916,6 +1938,7 @@
       if (Array.isArray(a.translucent_overlay_violations)) translucentOverlayViolations.push(...a.translucent_overlay_violations);
       if (Array.isArray(a.skeleton_placeholder_violations)) skeletonPlaceholderViolations.push(...a.skeleton_placeholder_violations);
       if (Array.isArray(a.missing_glyph_violations)) missingGlyphViolations.push(...a.missing_glyph_violations);
+      if (Array.isArray(a.dom_overflow_violations)) domOverflowViolations.push(...a.dom_overflow_violations);
       if (Array.isArray(a.media_asset_summary)) {
         for (const ms of a.media_asset_summary) {
           if (!ms || !ms.scene_id) continue;
@@ -2154,6 +2177,7 @@
       translucent_overlay_violations: translucentOverlayViolations,
       skeleton_placeholder_violations: skeletonPlaceholderViolations,
       missing_glyph_violations: missingGlyphViolations,
+      dom_overflow_violations: domOverflowViolations,
       media_reuse_violations: mediaReuseViolations,
       media_asset_summary: mergedMediaSummary,
       static_ppt_grid_violations: staticPptGridViolations,
@@ -2182,6 +2206,11 @@
     shared_anchor: 'none',
     shared_canvas_morph: 'none',
     actor_carry: 'none',
+    magic_move: 'none',
+    diagonal_wipe: 'wind_swoosh',
+    push_slide: 'none',
+    depth_zoom: 'zen_wake',
+    glass_sweep: 'wind_swoosh',
     slide: 'none',
     paper_slide: 'paper_slide',
     card_flip: 'page_turn',
@@ -2194,10 +2223,16 @@
     shared_anchor: { pre: 10, post: 6 },
     shared_canvas_morph: { pre: 8, post: 6 },
     actor_carry: { pre: 6, post: 4 },
+    magic_move: { pre: 10, post: 8 },
+    diagonal_wipe: { pre: 8, post: 5 },
+    push_slide: { pre: 8, post: 5 },
+    depth_zoom: { pre: 8, post: 6 },
+    glass_sweep: { pre: 8, post: 6 },
   });
 
   const VALID_TRANSITION_TYPES = new Set([
     'cut', 'shot_cut', 'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'magic_move', 'diagonal_wipe', 'push_slide', 'depth_zoom', 'glass_sweep',
     'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
   ]);
 
@@ -2816,7 +2851,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '9.5.0',
+    VERSION: '11.0.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

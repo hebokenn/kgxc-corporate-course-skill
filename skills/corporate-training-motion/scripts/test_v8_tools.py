@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.5.0');
+assert.equal(DS.VERSION, '11.0.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -886,11 +886,11 @@ window.renderFrame = (f, t, data) => {
                 self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
                 return json.loads((tmp_dir / 'inc_test_render_cache_report.json').read_text(encoding='utf-8'))
 
-            # Pass 1: cold cache renders all 3 scenes
+            # Pass 1: cold cache renders all 3 scenes (v11 default 30fps: 6.0s -> 180 frames)
             rep1 = run_inc(9481)
             self.assertEqual(rep1['cache_hits'], 0)
             self.assertEqual(rep1['cache_misses'], 3)
-            self.assertEqual(rep1['total_frames'], 144)
+            self.assertEqual(rep1['total_frames'], 180)
 
             # Pass 2: edit ONLY renderSc02 -> 2 hits (sc01, sc03), 1 miss (sc02)
             director_html.write_text(base_html.replace('#C4313D', '#D98A2B'), encoding='utf-8')
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.5.0');
+assert.equal(DS.VERSION, '11.0.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '9.5.0');
+assert.equal(DS.VERSION, '11.0.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1601,7 +1601,7 @@ console.log('JS_V9_1_CHOREO_OK');
             chk = verify_delivery.check_render_audit(audit_p)
             self.assertEqual(chk['static_ppt_grid_count'], 1)
             self.assertEqual(chk['skeleton_placeholder_count'], 1)
-            self.assertTrue(any('静态 PPT 网格原地淡入' in e for e in chk['errors']))
+            # v10+: static_ppt_grid_violations is advisory; skeleton_placeholder remains a hard error
             self.assertTrue(any('虚线灰条骨架占位槽' in e for e in chk['errors']))
 
     def test_v931_anti_flash_media_reuse_transition_and_glyph_gates(self):
@@ -2050,7 +2050,6 @@ console.log(JSON.stringify(merged));
             joined_p = '\n'.join(parity_bad['errors'])
             self.assertIn('shot_cut_count=0', joined_p)
             self.assertIn('auditor.recordAnchor', joined_p)
-            self.assertIn('既无元素空间位移/形变', joined_p)
 
             # Honest blueprint passes parity cleanly
             good_bp = p / 'good_bp.json'
@@ -2092,6 +2091,116 @@ console.log(JSON.stringify(merged));
         bp_res = check_visual_blueprint.validate_blueprint(bad_density_bp)
         self.assertFalse(bp_res['ok'])
         self.assertTrue(any('惰性静态/套模板描述' in e for e in bp_res['errors']), bp_res['errors'])
+
+    def test_v11_0_webmotion_dom_bridges_and_live_preview(self):
+        """v11.0.0: WebMotion 30 primitives & springs, DOM bridge transitions, DOM overflow gate, and live HTML preview."""
+        import check_visual_blueprint
+        skill_dir = Path(__file__).resolve().parents[1]
+        wm_js = skill_dir / 'workbench' / 'motion' / 'web_motion_v10.js'
+        ds_js = skill_dir / 'workbench' / 'motion' / 'director_stage.js'
+        base_v11 = skill_dir / 'workbench' / 'motion' / 'director_v11_dom_base.html'
+        preview_mjs = skill_dir / 'scripts' / 'build_live_preview.mjs'
+        self.assertTrue(wm_js.exists() and base_v11.exists() and preview_mjs.exists())
+
+        # 1. Verify WebMotion v11 spring physics + all 9 new primitives + DirectorStage v11 transitions in Node
+        js_check = f"""
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const sandbox = {{ window: {{}}, Math, Number, String, Array, Object, Set, Map, JSON, Date, console }};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({json.dumps(str(ds_js))}, 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
+const DS = sandbox.window.DirectorStage;
+const WM = sandbox.window.WebMotion;
+
+assert.equal(DS.VERSION, '11.0.0');
+assert.equal(WM.spring(0, 0.5), 0);
+assert.ok(WM.spring(0.8, 0, {{ preset: 'snappy' }}) > 0.9);
+assert.ok(WM.spring(0.25, 0, {{ preset: 'bouncy' }}) > 0.5);
+assert.equal(WM.stagger(3, 0.2, 0.1).toFixed(2), '0.50');
+
+const wf = WM.waterfallChart([
+  {{ label: '售价', value: 8799, type: 'start' }},
+  {{ label: '补贴', value: -1500, type: 'sub' }},
+  {{ label: '实付', value: 7299, type: 'total' }},
+], 2.0, 0);
+assert.ok(wf.includes('wm-waterfall') && wf.includes('8799'));
+
+const tc = WM.trendChart([{{ label: '1月', value: 20 }}, {{ label: '2月', value: 55 }}, {{ label: '3月', value: 68 }}], 1.5, 0, {{ unit: '%' }});
+assert.ok(tc.includes('wm-trend-chart') && tc.includes('<path'));
+
+const fn = WM.funnelFlow([{{ label: '进店', value: 100 }}, {{ label: '成交', value: 68, note: '瀑布图' }}], 1.5, 0);
+assert.ok(fn.includes('wm-funnel') && fn.includes('68%'));
+
+const dv = WM.deviceShowcase('<div>screen</div>', 1.2, {{ device: 'iphone' }});
+assert.ok(dv.includes('wm-device-stage') && dv.includes('perspective:1800px'));
+
+const ui = WM.uiWalkthrough('<div>app</div>', [{{ at: 0.2, x: 760, y: 180, type: 'click', loupe: true, label: '重点', toast: '成功' }}], 1.4, {{ width: 860, height: 480 }});
+assert.ok(ui.includes('wm-ui-walkthrough') && ui.includes('成功') && ui.includes('right:'));
+
+const ng = WM.nodeGraph([{{ id: 'a', x: 100, y: 120, title: '接待' }}, {{ id: 'b', x: 400, y: 200, title: '成交' }}], [{{ from: 'a', to: 'b', label: '接力' }}], 1.5);
+assert.ok(ng.includes('wm-node-graph') && ng.includes('接力'));
+
+const mx = WM.comparisonMatrix([{{ label: '旧' }}, {{ label: '新', highlight: true }}], [{{ metric: '报价', cells: [{{ text: '口头', status: 'bad' }}, {{ text: '瀑布图', status: 'ok' }}] }}], 0);
+assert.ok(mx.includes('wm-matrix') && mx.includes('✓'));
+
+const st = WM.impactStamp('关键红线', '严禁代签', 1.0, 0, {{ magic: 'hero' }});
+assert.ok(st.includes('data-magic="hero"'));
+
+const ms = WM.mediaStage({{ type: 'video', src: 'file:///tmp/demo.mp4' }}, 1.25, {{ pins: [{{ x: 40, y: 50, label: '细节' }}] }});
+assert.ok(ms.includes('data-wm-video-time="1.2500"') && ms.includes('细节'));
+
+const segs = [
+  {{ index: 0, scene_id: 's1', layout_kind: 'kinetic_metaphor', startFrame: 0, endFrame: 120, frameCount: 120 }},
+  {{ index: 1, scene_id: 's2', layout_kind: 'kinetic_metaphor', startFrame: 120, endFrame: 240, frameCount: 120 }},
+];
+const plan = DS.planSceneTransitions(segs, {{ transitions: {{ s2: 'magic_move' }} }});
+assert.equal(plan.bridges.length, 1);
+assert.equal(plan.bridges[0].spec.type, 'magic_move');
+console.log('V11_JS_OK');
+"""
+        r = subprocess.run(['node', '-e', js_check], capture_output=True, text=True, check=True)
+        self.assertIn('V11_JS_OK', r.stdout)
+
+        # 2. Verify check_visual_blueprint accepts v11 transition types & verify_delivery blocks dom_overflow_violations
+        for tr in ('magic_move', 'diagonal_wipe', 'push_slide', 'depth_zoom', 'glass_sweep'):
+            self.assertIn(tr, check_visual_blueprint.ALLOWED_TRANSITION_TYPES)
+        self.assertIn('magic_move', check_visual_blueprint.CONTINUOUS_CONTINUITY_MODES)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            aud = p / 'dom_ov.json'
+            aud.write_text(json.dumps({
+                'total_frames': 90,
+                'total_beats': 2,
+                'dom_overflow_violations': [{'scene_id': 's1', 'item_id': 'card_1', 'reason': 'caption_zone_collision'}],
+                'camera_summary': [],
+            }, ensure_ascii=False), encoding='utf-8')
+            chk = verify_delivery.check_render_audit(aud)
+            self.assertTrue(any('DOM 容器文字溢出或撞入底部字幕区' in e for e in chk['errors']), chk['errors'])
+
+            # 3. Verify build_live_preview.mjs builds a valid self-contained silent HTML preview
+            demo_html = p / 'pilot.html'
+            demo_html.write_text(
+                base_v11.read_text(encoding='utf-8')
+                .replace('__EP_TITLE__', 'Pilot Test')
+                .replace('__SCENES_JS__', 'const SCENE_RENDERERS = { s1: (st, t, steps, env) => env.WM.impactStamp("测试", "副标", st.sceneT, 0) };')
+                .replace('__NAV_SPECS__', '[{"label":"开篇","scenes":["s1"]}]'),
+                encoding='utf-8',
+            )
+            out_preview = p / 'pilot_preview.html'
+            pr = subprocess.run(
+                ['node', str(preview_mjs), '--html', str(demo_html), '--out', str(out_preview)],
+                capture_output=True, text=True, check=True,
+            )
+            summary = json.loads(pr.stdout)
+            self.assertEqual(summary['scenes'], 1)
+            self.assertEqual(summary['fps'], 30)
+            html_out = out_preview.read_text(encoding='utf-8')
+            self.assertIn('kgxc-preview-hud', html_out)
+            self.assertIn('window.renderDomBridge', html_out)
 
 
 if __name__ == '__main__':

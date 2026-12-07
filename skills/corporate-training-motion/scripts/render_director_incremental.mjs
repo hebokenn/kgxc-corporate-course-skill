@@ -359,7 +359,7 @@ function loadSfxCatalog(skillDir) {
 
 function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
   const catalog = loadSfxCatalog(skillDir);
-  const fps = Math.max(1, Number(opts.fps || 24));
+  const fps = Math.max(1, Number(opts.fps || 30));
   const bridges = Array.isArray(opts.bridges) ? opts.bridges : [];
   const segments = Array.isArray(opts.segments) ? opts.segments : [];
   const enableTransitionSfx = opts.enableTransitionSfx !== false;
@@ -665,7 +665,8 @@ async function renderSceneSegment(cdp, seg, outMp4, outAuditJson, fps, jpegQuali
     for (let f = rStart; f < rEnd; f++) {
       const t = f / fps;
       const ev = await cdp.send('Runtime.evaluate', {
-        expression: `window.renderFrame(${f}, ${t.toFixed(6)}, window.__DATA__); true;`,
+        expression: `(async () => { window.renderFrame(${f}, ${t.toFixed(6)}, window.__DATA__); if (typeof window.__WAIT_FRAME_READY__ === "function") await window.__WAIT_FRAME_READY__(); return true; })()`,
+        awaitPromise: true,
       });
       if (ev.exceptionDetails) {
         throw new Error(`${seg.scene_id} f=${f}: ${ev.exceptionDetails.exception?.description || ev.exceptionDetails.text}`);
@@ -713,8 +714,26 @@ const BRIDGE_HELPER_JS = `(() => {
     return c;
   };
   window.__renderBridgeFrame = (frameIdx, t, bridge, fps, data) => {
+    const DS = window.DirectorStage;
+    const p = DS && typeof DS.bridgeProgress === 'function'
+      ? DS.bridgeProgress(frameIdx, bridge)
+      : (frameIdx - bridge.startFrame + 1) / (bridge.frameCount + 1);
+
+    // v10.0.0 DOM/HTML+SVG hybrid stage path: never require a #stage Canvas bitmap merge
+    if (window.__DOM_STAGE__ || typeof window.renderDomBridge === 'function') {
+      if (typeof window.renderDomBridge === 'function') {
+        window.renderDomBridge(frameIdx, t, bridge, p, fps, data);
+      } else {
+        window.renderFrame(frameIdx, t, data, { bridge, bridgeProgress: p });
+      }
+      return true;
+    }
+
     const main = document.getElementById('stage') || document.querySelector('canvas');
-    if (!main) throw new Error('Bridge renderer could not find #stage canvas');
+    if (!main) {
+      window.renderFrame(frameIdx, t, data, { bridge, bridgeProgress: p });
+      return true;
+    }
     const ctx = main.getContext('2d');
     const W = main.width || 1920;
     const H = main.height || 1080;
@@ -758,11 +777,7 @@ const BRIDGE_HELPER_JS = `(() => {
     ctxB.drawImage(main, 0, 0, W, H);
 
     // 4. Composite transition or custom per-element Magic Move handoff on full stage
-    const DS = window.DirectorStage;
     const VM = window.VisualMetaphors;
-    const p = DS && typeof DS.bridgeProgress === 'function'
-      ? DS.bridgeProgress(frameIdx, bridge)
-      : (frameIdx - bridge.startFrame + 1) / (bridge.frameCount + 1);
     const pal = window.__COURSE_PAL__ || (data && data.epMeta && data.epMeta.pal) || {};
     ctx.clearRect(0, 0, W, H);
     let customHandled = false;
@@ -823,7 +838,8 @@ async function renderBridgeSegment(cdp, bridge, outMp4, outAuditJson, fps, jpegQ
     for (let f = bridge.startFrame; f < bridge.endFrame; f++) {
       const t = f / fps;
       const ev = await cdp.send('Runtime.evaluate', {
-        expression: `window.__renderBridgeFrame(${f}, ${t.toFixed(6)}, ${bridgeJson}, ${fps}, window.__DATA__); true;`,
+        expression: `(async () => { window.__renderBridgeFrame(${f}, ${t.toFixed(6)}, ${bridgeJson}, ${fps}, window.__DATA__); if (typeof window.__WAIT_FRAME_READY__ === "function") await window.__WAIT_FRAME_READY__(); return true; })()`,
+        awaitPromise: true,
       });
       if (ev.exceptionDetails) {
         throw new Error(`bridge ${tag} f=${f}: ${ev.exceptionDetails.exception?.description || ev.exceptionDetails.text}`);
@@ -889,7 +905,7 @@ export async function renderDirectorIncremental(options) {
     autoTransitions = true,
     enableTransitionSfx = true,
     preserveChrome = true,
-    fps = 24,
+    fps = 30,
     jpegQuality = 94,
     workers = 3,
     port = 9388,
@@ -916,13 +932,16 @@ export async function renderDirectorIncremental(options) {
   const actorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/actors_v3_cute.js'), 'utf8');
   const metaphorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/visual_metaphors.js'), 'utf8');
   const directorJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/director_stage.js'), 'utf8');
+  const webMotionPath = path.join(skillDir, 'workbench/motion/web_motion_v10.js');
+  const webMotionJs = fs.existsSync(webMotionPath) ? fs.readFileSync(webMotionPath, 'utf8') : '';
   const DS = loadDirectorStageInNode(directorJs);
 
   let inlinedHtml = fs.readFileSync(absHtmlPath, 'utf8');
   inlinedHtml = inlinedHtml
     .replace('__ACTORS_CUTE_JS__', () => actorsJs)
     .replace('__VISUAL_METAPHORS_JS__', () => metaphorsJs)
-    .replace('__DIRECTOR_STAGE_JS__', () => directorJs);
+    .replace('__DIRECTOR_STAGE_JS__', () => directorJs)
+    .replace('__WEB_MOTION_V10_JS__', () => webMotionJs);
   const resolvedLogoPath = [
     logoPath,
     path.join(skillDir, 'assets/brand/kgxc-logo-cropped.png'),
@@ -1442,8 +1461,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     process.exit(2);
   }
   const epMeta = cli.metaJson ? JSON.parse(fs.readFileSync(cli.metaJson, 'utf8')) : { ep_id: 'ep', stem: 'episode' };
-  renderDirectorIncremental({ ...cli, epMeta }).catch(err => {
-    console.error(err);
-    process.exit(1);
-  });
+  renderDirectorIncremental({ ...cli, epMeta })
+    .then(() => process.exit(0))
+    .catch(err => {
+      console.error(err);
+      process.exit(1);
+    });
 }

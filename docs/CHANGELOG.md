@@ -4,6 +4,22 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## HTML/CSS+SVG+3D 网页动效舞台、双舞台魔术转场、实时交互预览与 30fps 混合渲染：核心 11.0.0 · 2026-12-07
+
+- **HTML/CSS + SVG + CSS 3D 混合动效舞台与 30 个确定性原语（`workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html` / `web_motion_v10.js`）**：
+  - 架构跃迁（合并 v10.1.0 网页动效基础与 v11.0.0 高上限扩展）：非实景信息页默认切入五层 1920×1080 DOM/SVG 混合舞台（`#store-canvas` / `#dom-stage` / `#dom-stage-in` / `#dom-magic-layer` / `#chrome-canvas`），保留 Canvas 2D 实景门店人物戏与固定顶栏/字幕/底部分段进度条。
+  - 新增解析解确定性阻尼弹簧内核（`WM.spring` / `WM.springVal` / `WM.stagger`，内置 `snappy` / `bouncy` / `smooth` / `heavy` 四套预设），并在原有 21 个网页动效原语（遮罩拉出、逐词点亮、荧光笔、滚轮换词、Sticky 焦点接力、堆叠抽卡、Grid 手风琴、虚拟光标胶囊、横向胶片推轨、多速视差、拉帘对比、3D 翻牌、数字滚轮、环形仪表、路径流光、Bento 聚光灯、跑马灯、章节开篇、对话微交互）基础上扩充 9 个商业/UI/3D/媒体原语：`WM.waterfallChart`（瀑布算账桥接图）、`WM.trendChart`（平滑 SVG 折线/面积游标图）、`WM.funnelFlow`（阶梯转化漏斗）、`WM.deviceShowcase`（CSS 3D 悬浮 iPhone/iPad/MacBook 金属扫光台）、`WM.uiWalkthrough`（光标轨迹 + 点击涟漪 + 自动避边放大镜 + Toast）、`WM.nodeGraph`（贝塞尔曲线协作拓扑与流动数据包）、`WM.comparisonMatrix`（动态逐行扫光对比矩阵）、`WM.impactStamp`（高冲击金句/红线印章）与 `WM.mediaStage`（图片/视频底片与坐标标注针）。
+  - 新增 **Light Editorial + Dark Keynote 双氛围舞台**（支持按场景声明 `theme: 'dark'`，自动切换深靛极光网格底、全原语 CSS 变量配色、深色高对比顶/底栏及深色场景 Logo 护底徽章），以及 **双模式场景生命周期**（向下兼容纯 HTML 字符串函数，新增 `{ theme, mount, update, unmount }` 持久化写法）。
+- **DOM 双舞台无缝转场引擎、默认 30fps 与混合媒体帧同步（`director_v11_dom_base.html` / `director_stage.js` / `render_director_incremental.mjs` / `check_visual_blueprint.py`）**：
+  - 正式打通 `window.renderDomBridge`，新增 5 种确定性转场：`magic_move`（自动配对前后场同名 `data-magic` 元素并按视口坐标换算完成跨场飞移形变）、`diagonal_wipe`、`push_slide`、`depth_zoom`、`glass_sweep`，切场时顶栏/字幕/进度条保持稳固不动。
+  - `render_director_incremental.mjs` 默认帧率升至 `30fps`（仍支持 `--fps 24` 兼容旧工程），新增 `window.__WAIT_FRAME_READY__()`（调用 `WM.syncMediaElements` 异步等待 `<video data-wm-video-time>` seek 与 `<img>` decode 完成），并补齐 CLI 退出收尾避免子进程残留。
+- **开工前交互式 HTML 实时动效预览器与三联帧终审门禁（`scripts/build_live_preview.mjs` / `scripts/build_review_sheet.py` / `scripts/verify_delivery.py`）**：
+  - 新增 `scripts/build_live_preview.mjs`：将 3 场样板或任意导演 HTML 打包为单文件自包含交互预览页（支持 60fps 实时播放真动效与跨场转场、进度条逐帧拖拽、0.5×/1×/1.5× 倍速、一键切场、A/B/C 节点快跳，支持有配音同步试听及无配音静默预演），确认后同一份源码直接压制正式 MP4。
+  - 门禁 A 新增客观硬检查 `dom_overflow_violations`（拦截容器文字溢出与撞入底部字幕区），将易诱发过检作弊的像素帧差/卡片运动遥测降为 advisory，并配套 `scripts/build_review_sheet.py` 生成最终 MP4 三联帧（`review_triplets.html` + `review_overview_3x3.png`）供门禁 B 审阅。
+- **验证范围**：
+  - 在 macOS arm64 本机实渲 6 场全能力展示样片（24s / 30fps / 720 帧 / 5 组 DOM 转场含 `magic_move`、`diagonal_wipe`、`depth_zoom`、`push_slide`、`glass_sweep` + 持久化 `<video>` 混合轨），`dom_overflow_violations = 0`，完成逐帧目视复核并同步生成交互式 HTML 实时预览页与三联帧总览图。
+  - 新增 `test_v8_tools.py::test_v11_0_webmotion_dom_bridges_and_live_preview`（覆盖 30 原语与弹簧物理、5 类新转场、DOM 溢出门禁拦截及 `build_live_preview.mjs` 打包），全部 17 项 `test_v8_tools.py`、`scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`tests/test_streamlined_v700.py` 与 `scripts/build_release.py` 构建校验均通过。
+
 ## 蓝图实渲强对账、卡片自动运动追踪与反开场剧透填屏：核心 9.5.0 · 2026-12-04
 
 - **堵死“不埋点绕过动画门禁”与“普通卡片逃逸静态网格检测”（`director_stage.js`）**：

@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>__EP_TITLE__ · v11.0.0 HTML/SVG/3D Web-Motion Director</title>
+<style>
+  :root {
+    --canvas: #F3F6FB;
+    --surface: #FFFFFF;
+    --surface-soft: rgba(255, 255, 255, 0.72);
+    --ink: #182238;
+    --muted: #4D5B76;
+    --faint: #8491A8;
+    --accent: #1F49A3;
+    --accent-soft: #E5EDFA;
+    --secondary: #982B5B;
+    --secondary-soft: #FBEBF1;
+    --ok: #1D7A58;
+    --ok-soft: #E5F5EE;
+    --error: #B32642;
+    --error-soft: #FCEBEF;
+    --gold: #C97D20;
+    --gold-soft: #FCF3E6;
+    --line: #DAE3F0;
+    --line-strong: #BCC9DE;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-num: "SF Pro Display", "Helvetica Neue", "PingFang SC", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: var(--canvas); color: var(--ink);
+    font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+  }
+  .layer {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+  }
+  #store-canvas { z-index: 1; display: none; }
+
+  .dom-stage-layer {
+    padding: 96px 120px 144px 120px;
+    display: flex; flex-direction: column;
+    color: var(--ink);
+    background: radial-gradient(1200px 680px at 14% 8%, rgba(31,73,163,0.065), transparent 60%),
+                radial-gradient(960px 560px at 88% 90%, rgba(152,43,91,0.055), transparent 60%),
+                var(--canvas);
+    overflow: hidden;
+    will-change: transform, opacity, clip-path;
+  }
+  .theme-dark {
+    --canvas: #0B1222;
+    --surface: #131D35;
+    --surface-soft: rgba(25, 37, 66, 0.72);
+    --ink: #F8FAFC;
+    --muted: #B4C2DC;
+    --faint: #7E90B2;
+    --accent: #5A9BFF;
+    --accent-soft: rgba(90, 155, 255, 0.16);
+    --secondary: #F472B6;
+    --secondary-soft: rgba(244, 114, 182, 0.16);
+    --ok: #34D399;
+    --ok-soft: rgba(52, 211, 153, 0.16);
+    --error: #FB7185;
+    --error-soft: rgba(251, 113, 133, 0.16);
+    --gold: #FBBF24;
+    --gold-soft: rgba(251, 191, 36, 0.16);
+    --line: rgba(148, 163, 184, 0.22);
+    --line-strong: rgba(148, 163, 184, 0.38);
+    color: var(--ink);
+  }
+  .dom-stage-layer.theme-dark {
+    background:
+      radial-gradient(1080px 620px at 18% 12%, rgba(59, 130, 246, 0.20), transparent 62%),
+      radial-gradient(880px 520px at 84% 84%, rgba(168, 85, 247, 0.16), transparent 62%),
+      radial-gradient(640px 420px at 52% 48%, rgba(16, 185, 129, 0.08), transparent 64%),
+      linear-gradient(160deg, #090F1E 0%, #0E172D 54%, #0A1120 100%);
+  }
+  .dom-stage-layer.theme-dark::before {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, black 25%, transparent 100%);
+  }
+  .dom-stage-layer > * { position: relative; z-index: 1; }
+  .dom-stage-layer.store-mode { background: transparent; pointer-events: none; }
+  .dom-stage-layer.store-mode::before { display: none; }
+
+  #dom-stage { z-index: 2; }
+  #dom-stage-in { z-index: 3; display: none; pointer-events: none; }
+  #dom-magic-layer { z-index: 4; display: none; pointer-events: none; overflow: hidden; }
+  #chrome-canvas { z-index: 5; pointer-events: none; }
+
+  /* ---- Editorial Typography & 12-Col Grid (v11.0.0) ---- */
+  .l1-head { margin-bottom: 26px; }
+  .l1-kicker {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 800; color: var(--accent); letter-spacing: 0.03em;
+    margin-bottom: 8px;
+  }
+  .l1-kicker::before {
+    content: ""; width: 5px; height: 22px; border-radius: 3px; background: var(--accent);
+  }
+  .l1-title { font-size: 44px; font-weight: 900; line-height: 1.2; color: var(--ink); letter-spacing: -0.01em; }
+  .l1-title .hl {
+    color: var(--accent); background: var(--accent-soft);
+    padding: 0 10px; border-radius: 8px;
+  }
+  .l1-title .hl-sec { color: var(--secondary); background: var(--secondary-soft); padding: 0 10px; border-radius: 8px; }
+
+  .stage-body { flex: 1; position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; width: 100%; }
+  .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; }
+  .span-7 { grid-column: span 7; }
+  .span-8 { grid-column: span 8; }
+  .span-12 { grid-column: span 12; }
+
+  /* ---- Editorial Primitives ---- */
+  .wm-rule { height: 2px; background: var(--line); width: 100%; }
+  .wm-stat-label { font-size: 20px; font-weight: 800; color: var(--muted); letter-spacing: 0.03em; margin-bottom: 6px; }
+  .wm-stat-note { font-size: 23px; font-weight: 600; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+  .big-num { font-family: var(--font-num); font-size: 72px; font-weight: 900; line-height: 1.05; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .big-unit { font-size: 26px; font-weight: 800; margin-left: 6px; }
+  .takeaway-bar {
+    margin-top: 24px; background: var(--ink); color: var(--canvas);
+    border-radius: 16px; padding: 18px 28px;
+    font-size: 25px; font-weight: 800; text-align: center;
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
+  }
+  .theme-dark .takeaway-bar {
+    background: var(--accent); color: #FFFFFF;
+  }
+  .strike-bad {
+    position: relative; display: inline-block; color: var(--error);
+    background: var(--error-soft); padding: 8px 18px; border-radius: 10px;
+    font-size: 23px; font-weight: 800;
+  }
+  .strike-bad::after {
+    content: ""; position: absolute; left: 12px; right: 12px; top: 50%;
+    height: 3.5px; background: var(--error); border-radius: 2px;
+    transform-origin: left center; transform: scaleX(var(--strike-p, 0));
+  }
+  svg.editorial-svg { width: 100%; height: auto; overflow: visible; display: block; }
+</style>
+</head>
+<body>
+  <canvas id="store-canvas" class="layer" width="1920" height="1080"></canvas>
+  <div id="dom-stage" class="layer dom-stage-layer"></div>
+  <div id="dom-stage-in" class="layer dom-stage-layer"></div>
+  <div id="dom-magic-layer" class="layer"></div>
+  <canvas id="chrome-canvas" class="layer" width="1920" height="1080"></canvas>
+
+<script>
+__ACTORS_CUTE_JS__
+</script>
+<script>
+__VISUAL_METAPHORS_JS__
+</script>
+<script>
+__DIRECTOR_STAGE_JS__
+</script>
+<script>
+__WEB_MOTION_V10_JS__
+</script>
+<script>
+(() => {
+  window.__DOM_STAGE__ = true;
+  window.__DOM_STAGE_V11__ = true;
+  window.__STAGE_CHROME_SPLIT__ = true;
+
+  const storeCanvas = document.getElementById('store-canvas');
+  const storeCtx = storeCanvas.getContext('2d');
+  const domStage = document.getElementById('dom-stage');
+  const domStageIn = document.getElementById('dom-stage-in');
+  const domMagicLayer = document.getElementById('dom-magic-layer');
+  const chromeCanvas = document.getElementById('chrome-canvas');
+  const chromeCtx = chromeCanvas.getContext('2d');
+
+  const CA = window.CourseActorsCute;
+  const VM = window.VisualMetaphors;
+  const DS = window.DirectorStage;
+  const WM = window.WebMotion;
+  const { clamp, lerp, easeOut, easeOutQuint, easeOutExpo, win } = VM;
+
+  const LIGHT_PAL = {
+    canvas: '#F3F6FB', surface: '#FFFFFF', ink: '#182238', muted: '#4D5B76',
+    faint: '#8491A8', accent: '#1F49A3', accentBright: '#3D71DB',
+    secondary: '#982B5B', gold: '#C97D20', stroke: '#C9D4E8',
+    line: '#DAE3F0', lineStrong: '#BCC9DE', error: '#B32642',
+    soft: '#E5EDFA', ok: '#1D7A58', okSoft: '#E5F5EE', errSoft: '#FCEBEF',
+  };
+  const DARK_PAL = {
+    canvas: '#0B1222', surface: '#131D35', ink: '#F8FAFC', muted: '#CBD5E1',
+    faint: '#94A3B8', accent: '#5A9BFF', accentBright: '#7CB2FF',
+    secondary: '#F472B6', gold: '#FBBF24', stroke: 'rgba(148,163,184,0.32)',
+    line: 'rgba(148,163,184,0.24)', lineStrong: 'rgba(148,163,184,0.45)', error: '#FB7185',
+    soft: 'rgba(90,155,255,0.18)', ok: '#34D399', okSoft: 'rgba(52,211,153,0.18)', errSoft: 'rgba(251,113,133,0.18)',
+  };
+  const PAL = LIGHT_PAL;
+  const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  window.__COURSE_PAL__ = PAL;
+
+  const LOGO_IMG = new Image();
+  LOGO_IMG.src = '__LOGO_DATA_URI__';
+  const KG_ORIG = new Image();
+  KG_ORIG.src = '__KG_ORIG_DATA_URI__';
+  const ACTOR_IMAGES = { kg: LOGO_IMG, kgOriginal: KG_ORIG };
+
+  let AUDITOR = null;
+  window.initAudit = () => {
+    AUDITOR = DS.createFrameAuditor({ captionTopY: 942, overlapTolerancePx2: 64, floatingMovePx: 10 });
+    return true;
+  };
+  window.finalizeAudit = () => (AUDITOR ? AUDITOR.finalize() : null);
+
+  function revealStyle(sT, at, dur = 0.42, dy = 18) {
+    if (sT < at) return 'opacity:0; transform:translateY(' + dy + 'px); pointer-events:none;';
+    const p = easeOutQuint(clamp((sT - at) / Math.max(0.08, dur)));
+    return `opacity:${p.toFixed(3)}; transform:translateY(${((1 - p) * dy).toFixed(1)}px);`;
+  }
+
+  function svgDraw(sT, at, dur = 0.55) {
+    return easeOutExpo(clamp((sT - at) / Math.max(0.08, dur)));
+  }
+
+  function getSceneSteps(lines, sceneId) {
+    const idx = DS.buildSceneIndex(lines);
+    const sc = idx.scenes.find(s => s.scene_id === sceneId);
+    const steps = {};
+    if (!sc) return steps;
+    sc.beatIndices.forEach((bi, i) => {
+      const ln = lines[bi];
+      const k = (ln.params && ln.params.step) || (i + 1);
+      steps[k] = {
+        start: Math.max(0, Number(ln.start) - sc.start),
+        speechStart: Math.max(0, Number(ln.speech_start ?? ln.start) - sc.start),
+        end: Math.max(0, Number(ln.end) - sc.start),
+        line: ln,
+      };
+    });
+    return steps;
+  }
+
+  // ---------------------------------------------------------------------
+  // Scene modules: each entry in SCENE_RENDERERS can be:
+  //   1) Function: (st, t, steps, env) => htmlString | void (classic v10)
+  //   2) Persistent lifecycle object (v11): { theme?: 'dark'|'light', mount(el, env), update(el, st, t, steps, env), unmount?(el) }
+  // ---------------------------------------------------------------------
+__SCENES_JS__
+
+  const CHAPTER_NAV_SPECS = __NAV_SPECS__;
+  const _navCache = new WeakMap();
+  function getNavSegments(data) {
+    let segs = _navCache.get(data.lines);
+    if (!segs) {
+      segs = DS.buildNavSegments(data.lines, CHAPTER_NAV_SPECS, data.totalDuration);
+      _navCache.set(data.lines, segs);
+    }
+    return segs;
+  }
+
+  function activeSubtitle(subs, t) {
+    for (let i = 0; i < subs.length; i++) {
+      if (t >= subs[i].start && t <= subs[i].end) return subs[i].text;
+    }
+    return '';
+  }
+
+  // Track persistent scene mount per DOM container (supports dual stages during transitions)
+  const _mountedState = new WeakMap();
+
+  function resolveSceneTheme(renderer, st) {
+    if (renderer && typeof renderer === 'object' && renderer.theme) return renderer.theme;
+    if (typeof renderer === 'function' && renderer.theme) return renderer.theme;
+    if (st?.line?.params?.theme) return st.line.params.theme;
+    return 'light';
+  }
+
+  function renderSceneInto(container, frameIdx, t, data, opts = {}) {
+    const st = DS.resolveTimeline(data.lines, t);
+    st._frameIdx = frameIdx;
+    const steps = getSceneSteps(data.lines, st.sceneId);
+    const isStore = st.layoutKind === 'cinematic_store';
+    const renderer = SCENE_RENDERERS[st.sceneId] || Object.values(SCENE_RENDERERS)[0];
+    const theme = isStore ? 'light' : resolveSceneTheme(renderer, st);
+    const activePal = theme === 'dark' ? DARK_PAL : LIGHT_PAL;
+
+    container.classList.toggle('store-mode', isStore);
+    container.classList.toggle('theme-dark', theme === 'dark');
+
+    if (opts.paintStore !== false) {
+      storeCanvas.style.display = isStore ? 'block' : 'none';
+      if (isStore) storeCtx.clearRect(0, 0, 1920, 1080);
+    }
+
+    const env = {
+      storeCtx, domStage: container, PAL: activePal, LIGHT_PAL, DARK_PAL, theme,
+      CA, VM, DS, WM, ACTOR_IMAGES, revealStyle, svgDraw, AUDITOR,
+    };
+
+    const prevMount = _mountedState.get(container);
+    const isObjRenderer = renderer && typeof renderer === 'object' && typeof renderer.update === 'function';
+
+    if (isObjRenderer) {
+      if (!prevMount || prevMount.sceneId !== st.sceneId || prevMount.renderer !== renderer) {
+        if (prevMount && prevMount.renderer && typeof prevMount.renderer.unmount === 'function') {
+          try { prevMount.renderer.unmount(container); } catch {}
+        }
+        container.innerHTML = '';
+        if (typeof renderer.mount === 'function') renderer.mount(container, env);
+        _mountedState.set(container, { sceneId: st.sceneId, renderer });
+      }
+      renderer.update(container, st, t, steps, env);
+    } else if (typeof renderer === 'function') {
+      if (prevMount) {
+        if (prevMount.renderer && typeof prevMount.renderer.unmount === 'function') {
+          try { prevMount.renderer.unmount(container); } catch {}
+        }
+        _mountedState.delete(container);
+      }
+      const htmlOut = renderer(st, t, steps, env);
+      if (typeof htmlOut === 'string') container.innerHTML = htmlOut;
+    }
+
+    return { st, isStore, theme, activePal };
+  }
+
+  function resetStageStyles() {
+    domStage.style.opacity = '1';
+    domStage.style.transform = 'none';
+    domStage.style.clipPath = 'none';
+    domStage.style.filter = 'none';
+    domStage.querySelectorAll('[data-magic]').forEach(el => { el.style.visibility = ''; });
+    domStageIn.style.display = 'none';
+    domStageIn.style.opacity = '1';
+    domStageIn.style.transform = 'none';
+    domStageIn.style.clipPath = 'none';
+    domStageIn.style.filter = 'none';
+    domStageIn.querySelectorAll('[data-magic]').forEach(el => { el.style.visibility = ''; });
+    domMagicLayer.style.display = 'none';
+    domMagicLayer.classList.remove('theme-dark');
+    domMagicLayer.innerHTML = '';
+  }
+
+  function drawChromeLayer(t, data, activePal, skipAudit) {
+    chromeCtx.clearRect(0, 0, 1920, 1080);
+    if (activePal === DARK_PAL && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
+      const logoH = 32;
+      const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
+      chromeCtx.save();
+      chromeCtx.fillStyle = 'rgba(248, 250, 252, 0.94)';
+      chromeCtx.beginPath();
+      chromeCtx.roundRect(120 - 8, 38 - 5, logoW + 16, logoH + 10, 9);
+      chromeCtx.fill();
+      chromeCtx.restore();
+    }
+    VM.drawQuietTopBar(
+      chromeCtx, LOGO_IMG,
+      data.epMeta.ep_label || '酷果星创实战课',
+      data.epMeta.short_title || '',
+      activePal,
+      { fontFamily: FONT, rightMeta: data.epMeta.right_meta || '' },
+    );
+    const sub = activeSubtitle(data.subs || [], t);
+    if (sub) VM.drawCleanCaption(chromeCtx, sub, 988);
+    const navInfo = VM.drawSegmentedProgressBar(chromeCtx, getNavSegments(data), t, activePal, {
+      style: 'inline_pill', font: FONT,
+    });
+    if (AUDITOR && navInfo && !skipAudit) AUDITOR.recordProgressBar(navInfo);
+  }
+
+  window.renderFrame = (frameIdx, t, data, opts = {}) => {
+    resetStageStyles();
+    const stProbe = DS.resolveTimeline(data.lines, t);
+    if (AUDITOR && !opts.skipAudit) {
+      AUDITOR.beginFrame(frameIdx, t, stProbe, stProbe.layoutKind || 'kinetic_metaphor', DS.steadyCamera());
+    }
+    const { activePal } = renderSceneInto(domStage, frameIdx, t, data, { paintStore: true });
+    if (WM && AUDITOR && !opts.skipAudit) {
+      WM.auditDomOverflow(domStage, AUDITOR);
+    }
+    drawChromeLayer(t, data, activePal, Boolean(opts.skipAudit));
+  };
+
+  // ---------------------------------------------------------------------
+  // v11.0.0 Dual-Stage DOM Bridge & Magic Move (FLIP) Engine
+  // ---------------------------------------------------------------------
+  window.renderDomBridge = (frameIdx, t, bridge, p, fps, data) => {
+    resetStageStyles();
+    const spec = bridge?.spec || {};
+    const type = String(spec.type || 'magic_move').toLowerCase();
+    const ep = WM.easeInOutCubic(clamp(p));
+    const auditSide = frameIdx < bridge.cutFrame ? 'A' : 'B';
+
+    const fA = Math.min(frameIdx, bridge.cutFrame - 1);
+    const tA = fA / fps;
+    const fB = bridge.freezeBFrame;
+    const tB = fB / fps;
+
+    // Canonical audit frame registration
+    if (AUDITOR) {
+      const stCanon = DS.resolveTimeline(data.lines, t);
+      AUDITOR.beginFrame(frameIdx, t, stCanon, stCanon.layoutKind || 'kinetic_metaphor', DS.steadyCamera());
+    }
+
+    // Render outgoing A into #dom-stage and incoming B into #dom-stage-in
+    const resA = renderSceneInto(domStage, fA, tA, data, { paintStore: true });
+    domStageIn.style.display = 'flex';
+    const resB = renderSceneInto(domStageIn, fB, tB, data, { paintStore: false });
+
+    if (WM && AUDITOR) {
+      WM.auditDomOverflow(auditSide === 'A' ? domStage : domStageIn, AUDITOR);
+    }
+
+    if (type === 'diagonal_wipe' || type === 'wipe') {
+      const dir = spec.dir === -1 ? -1 : 1;
+      const lead = clamp(ep * 124, 0, 124);
+      const trail = clamp(ep * 124 - 24, 0, 124);
+      domStageIn.style.clipPath = dir === 1
+        ? `polygon(0 0, ${lead.toFixed(2)}% 0, ${trail.toFixed(2)}% 100%, 0 100%)`
+        : `polygon(${(100 - trail).toFixed(2)}% 0, 100% 0, 100% 100%, ${(100 - lead).toFixed(2)}% 100%)`;
+      domStage.style.transform = `scale(${lerp(1, 0.975, ep).toFixed(4)})`;
+    } else if (type === 'push_slide' || type === 'slide' || type === 'paper_slide') {
+      const dir = spec.dir === -1 ? -1 : 1;
+      domStage.style.transform = `translateX(${(-dir * ep * 320).toFixed(1)}px) scale(${lerp(1, 0.93, ep).toFixed(4)})`;
+      domStage.style.opacity = lerp(1, 0.42, ep).toFixed(3);
+      domStageIn.style.transform = `translateX(${(dir * (1 - ep) * 1920).toFixed(1)}px)`;
+    } else if (type === 'depth_zoom' || type === 'zoom_through' || type === 'iris') {
+      domStage.style.transform = `scale(${lerp(1, 1.09, ep).toFixed(4)})`;
+      domStage.style.opacity = (1 - ep).toFixed(3);
+      domStageIn.style.transform = `scale(${lerp(0.91, 1, ep).toFixed(4)})`;
+      domStageIn.style.opacity = ep.toFixed(3);
+    } else if (type === 'glass_sweep') {
+      const pct = (ep * 100).toFixed(2);
+      domStageIn.style.clipPath = `inset(0 ${(100 - ep * 100).toFixed(2)}% 0 0)`;
+      domStage.style.opacity = lerp(1, 0.72, ep).toFixed(3);
+      domMagicLayer.style.display = 'block';
+      domMagicLayer.innerHTML = `<div style="position:absolute;top:0;bottom:0;left:calc(${pct}% - 70px);width:140px;background:linear-gradient(90deg, transparent, rgba(255,255,255,0.42), rgba(90,155,255,0.28), transparent);pointer-events:none;"></div>`;
+    } else {
+      // magic_move / shared_anchor / shared_canvas_morph (FLIP shared-element flying morph)
+      const nodesA = domStage.querySelectorAll('[data-magic]');
+      const mapA = new Map();
+      nodesA.forEach(el => {
+        const k = el.getAttribute('data-magic');
+        if (k) mapA.set(k, el);
+      });
+      const nodesB = domStageIn.querySelectorAll('[data-magic]');
+      const pairs = [];
+      nodesB.forEach(elB => {
+        const k = elB.getAttribute('data-magic');
+        if (k && mapA.has(k)) {
+          const elA = mapA.get(k);
+          const rA = elA.getBoundingClientRect();
+          const rB = elB.getBoundingClientRect();
+          if (rA.width > 4 && rA.height > 4 && rB.width > 4 && rB.height > 4) {
+            pairs.push({ key: k, elA, elB, rA, rB });
+          }
+        }
+      });
+
+      domStage.style.opacity = (1 - ep).toFixed(3);
+      domStage.style.transform = `translateY(${(-ep * 16).toFixed(1)}px)`;
+      domStageIn.style.opacity = ep.toFixed(3);
+      domStageIn.style.transform = `translateY(${((1 - ep) * 16).toFixed(1)}px)`;
+
+      if (pairs.length > 0) {
+        domMagicLayer.style.display = 'block';
+        domMagicLayer.classList.toggle('theme-dark', (ep < 0.5 ? resA.theme : resB.theme) === 'dark');
+        domMagicLayer.innerHTML = '';
+        const layerRect = domMagicLayer.getBoundingClientRect();
+        const scaleX = (layerRect.width / 1920) || 1;
+        const scaleY = (layerRect.height / 1080) || 1;
+        const toStage = r => ({
+          left: (r.left - layerRect.left) / scaleX,
+          top: (r.top - layerRect.top) / scaleY,
+          width: r.width / scaleX,
+          height: r.height / scaleY,
+        });
+        for (const pair of pairs) {
+          const { elA, elB } = pair;
+          const rA = toStage(pair.rA);
+          const rB = toStage(pair.rB);
+          elA.style.visibility = 'hidden';
+          elB.style.visibility = 'hidden';
+
+          const clone = (ep < 0.5 ? elA : elB).cloneNode(true);
+          const srcRect = ep < 0.5 ? rA : rB;
+          const curX = lerp(rA.left, rB.left, ep);
+          const curY = lerp(rA.top, rB.top, ep);
+          const curW = lerp(rA.width, rB.width, ep);
+          const curH = lerp(rA.height, rB.height, ep);
+          const sx = curW / Math.max(1, srcRect.width);
+          const sy = curH / Math.max(1, srcRect.height);
+
+          clone.style.visibility = 'visible';
+          clone.style.position = 'absolute';
+          clone.style.left = `${curX.toFixed(1)}px`;
+          clone.style.top = `${curY.toFixed(1)}px`;
+          clone.style.width = `${srcRect.width.toFixed(1)}px`;
+          clone.style.height = `${srcRect.height.toFixed(1)}px`;
+          clone.style.margin = '0';
+          clone.style.transformOrigin = 'top left';
+          clone.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+          clone.style.opacity = '1';
+          domMagicLayer.appendChild(clone);
+        }
+      }
+    }
+
+    const chromePal = ep < 0.5 ? resA.activePal : resB.activePal;
+    drawChromeLayer(t, data, chromePal, false);
+    return true;
+  };
+
+  window.__WAIT_FRAME_READY__ = async () => {
+    if (WM && typeof WM.syncMediaElements === 'function') {
+      await WM.syncMediaElements(document.body);
+    }
+    return true;
+  };
+
+  window.SCENE_RENDERERS = SCENE_RENDERERS;
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 
 源自酷果星创门店培训的真实制课实践，教学设计与制作流程可替换为自有品牌复用。
 
-[![Skill Version](https://img.shields.io/badge/Skill-v9.5.0-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v9.5.0)
+[![Skill Version](https://img.shields.io/badge/Skill-v11.0.0-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v11.0.0)
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-234B9A?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Verified-macOS_Apple_Silicon-595E6A?style=flat-square)](docs/DEPENDENCIES.md)
 [![Agents](https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex_%7C_Cursor-1A7454?style=flat-square)](#安装与使用)
@@ -14,7 +14,7 @@
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v71/kgxc-v71-promo-poster.jpg" width="760" alt="69 秒演示片封面"></a><br>
 <sub>69 秒演示片由 Antigravity 调用本套件实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v71/kgxc-v71-promo.mp4">下载 1080p MP4</a> · <a href="docs/media/v71/kgxc-v71-promo.srt">下载 SRT 字幕</a> · <a href="docs/media/v71/kgxc-v71-promo-cover.png">查看第 0 帧封面</a></sub>
 
-[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v9.5.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.5.0/kgxc-course-suite-v9.5.0.zip)
+[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v11.0.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip)
 
 </div>
 
@@ -81,7 +81,9 @@ Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source i
 | **AI 偷懒用同一套柱图和版式凑数** | 写渲染代码前先检查全集视觉多样化排期，限制同一内置图表与现成舞台反复套用，要求大部分信息场景按业务现场原创定制图形并先写出本场的动态演变剧本 |
 | **留空等填空、靠慢推/晃镜或开场填满静态白框冒充动画** | 全片默认锁定机位，不靠镜头缓慢推进或左右摇晃凑动态感；实景人物展示道具或细节时支持干脆的分镜切换（如全景切近景/特写），每镜内部保持稳固。开场由当前唯一视觉主角居中撑起重心，随口播推进平滑缩移、变形或重排展开后续要点，禁止为凑像素密度在开头一次性画满后续结论，并自动追踪卡片运动与整场节拍演进 |
 | **小样好看、正片水准掉档，或蓝图写一套、代码做另一套** | 试听小样与全集正片共用同一套导演内核；画面随旁白开口时刻逐项浮现，自动拦截连续数秒高频换屏、大卡片快闪翻页、无意义慢推/晃镜与开场剧透填屏，并将规划蓝图与实渲遥测交叉对账（蓝图声明分镜切换或跨场共享锚点但实渲未落地时直接拦截） |
-| **场景之间像一张张割裂的 PPT 翻页** | 优先把同主题讲解合成连续演进大幕；跨场默认以静置共享底幕上的元素收束展开、共享视觉锚点平滑飞移（魔术移动）、角色连贯带入或干脆切景衔接，严格限制整页滑入/翻页式转场仅用于大章节切换，切场时顶部品牌栏、单行字幕与底部分段进度条保持稳固不动 |
+| **多要点清单、商业算账与系统操作页容易退化成静态白框 PPT** | 非实景信息页默认采用 HTML/CSS + SVG + CSS 3D 网页级动效舞台，内置 30 种阻尼弹簧驱动的动态组件（逐词点亮、焦点接力、堆叠抽卡、横向推轨、瀑布算账桥接图、趋势曲线游标、转化漏斗、3D 悬浮设备扫光、虚拟光标放大镜操作演示、贝塞尔协作拓扑、逐行对比矩阵与外部视频/大图底片混排），并支持明亮编辑浅色与深色高潮舞台交替节奏 |
+| **开工前看静态截图看不出真实动效和转场手感** | 扩展全片前先挑 3 场典型场景打包成单文件交互式 HTML 实时预览页，双击浏览器即可实时播放真动效、拖拽时间轴逐帧细看、切换倍速与一键跳场（支持无配音先看动效或同步试听配音）；确认满意后同一份源码直接压制默认 30fps 正片，不必维护两套文件 |
+| **场景之间像一张张割裂的 PPT 翻页** | 优先把同主题讲解合成连续演进大幕；DOM 双舞台支持跨场共享元素魔术移动（前后场同名核心数字或卡片平滑飞移形变）、斜切揭幕、景深切换、推轨与光带扫屏，切场时顶部品牌栏、单行字幕与底部分段进度条保持稳固不动 |
 | **强依赖门店照或后台截图的实操课被贴成循环糊图** | 当课程需要使用真实照片、评价或后台界面截图时，提前限制单张底图在全集中的重复次数并拦截相邻连贴与低清小图过度拉伸；截图类主画面须配合局部放大特写、高亮标注或清晰重绘，避免整张糊图缩贴与文字裁断 |
 | **人物僵硬滑步、道具悬空、展机歪斜或挡住字幕** | 可动矢量角色按剧情区分闲逛、迎宾、快步、离场等接地步态并带自然口型；手机、名片等道具遵循桌面展示、手持与递交交互，放在柜台上的检测机与展机保持垂直端正落在底座中央，气泡与花字自动避让人物与标志 |
 | **长视频找不到当前章节、品牌标徽缺失或配色发灰** | 画面底部按各章真实音频时长生成三态分段进度胶囊与独立单行无标点字幕，搭配 16 套高对比浅色画布；渲染器自动注入紧裁高清品牌 Logo 并在缺图时直接报错拦截，确保封面、页眉与实景灯箱清晰一致 |
@@ -209,8 +211,8 @@ flowchart LR
 | **1. 资料拆解与设计** | 解析多源原件，梳理规则与例外，生成学习目标和大纲 | 教给谁、学什么、重点范围 |
 | **2. 原件对照与逐字稿** | 完成口语化改写与自检，生成原件覆盖对照报告并锁定哈希 | 核对取舍说明、条款细节与讲法 |
 | **3A. 独立课件与配套文档** | 生成可面授或录屏的 PPTX / HTML / PDF 课件、讲义、题库与 A4 作业 | 核对授课节奏与练习难度 |
-| **3B. 视觉定调、蓝图与小样** | 提供 3 套视觉母版，先过全集视觉多样性排期校验，再输出 3 段有声小样 | 选定画风偏好、视觉布局与声音节奏 |
-| **4. 分场景出片与双门禁交付** | 沿用小样同套引擎并行出片，过自动化检查与抽帧核验后交付桌面；支持局部修改 | 验收成片或对话指定局部微调 |
+| **3B. 视觉蓝图与 3 场交互样板** | 先过全集视觉多样性排期，再挑 3 场代表场景生成浏览器可实时播放动效与转场的交互式 HTML 样板 | 打开浏览器直接看真动效、拖拽细节并拍板风格 |
+| **4. 30fps 分场景出片与双门禁交付** | 沿用同一份导演源码并行压制默认 30fps 正片，过自动化检查（含排版防溢出）与三联帧终审后交付；支持局部修改 | 验收成片或对话指定局部微调 |
 
 <details>
 <summary>展开查看详细流程图（完整链路、协作时序、配音管线、增量渲染）</summary>
@@ -434,12 +436,12 @@ flowchart TD
 <details>
 <summary>手动安装 / 环境体检（doctor）/ 校验清单</summary>
 
-1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v9.5.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.5.0/kgxc-course-suite-v9.5.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
+1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v11.0.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
 2. **命令行体检（核验 FFmpeg / Chromium / 本地 Qwen3-TTS）**：
    ```sh
    "$HOME/.local/bin/kgxc-course" doctor
    ```
-3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v9.5.0/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
+3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
 
 </details>
 
@@ -502,7 +504,8 @@ flowchart TD
 | --- | --- |
 | 文档导航总览 | [docs 文档索引](docs/README.md) |
 | 使用指南与依赖说明 | [使用指南](docs/USAGE.md) · [依赖说明](docs/DEPENDENCIES.md) |
-| 9.0 权威规范（信息层级、多样性与导演硬门禁） | [70-v9-editorial-info-design-and-diversity.md](skills/corporate-training-motion/references/70-v9-editorial-info-design-and-diversity.md) · [60-v8-cinematic-director-and-gates.md](skills/corporate-training-motion/references/60-v8-cinematic-director-and-gates.md) |
+| 11.0 权威规范（网页动效舞台、30 原语菜单与三联帧审阅） | [80-v10-html-svg-director-and-review.md](skills/corporate-training-motion/references/80-v10-html-svg-director-and-review.md) · [81-v10-web-motion-menu.md](skills/corporate-training-motion/references/81-v10-web-motion-menu.md) |
+| 9.0 参考规范（信息层级、多样性与导演硬门禁） | [70-v9-editorial-info-design-and-diversity.md](skills/corporate-training-motion/references/70-v9-editorial-info-design-and-diversity.md) · [60-v8-cinematic-director-and-gates.md](skills/corporate-training-motion/references/60-v8-cinematic-director-and-gates.md) |
 | 角色、配音、音效与动效参考 | [角色指南](docs/CHARACTERS.md) · [配音指南](docs/VOICE.md) · [音效库](docs/SOUND.md) · [动效指南](docs/MOTION.md) |
 | 归档、完整变更记录与发布规范 | [历史归档 ARCHIVE.md](docs/ARCHIVE.md) · [CHANGELOG.md](docs/CHANGELOG.md) · [RELEASING.md](docs/RELEASING.md) |
 | 历史演示与画廊 | [历史版本归档](docs/ARCHIVE.md) · [在线历史画廊（GitHub Pages）](https://hebokenn.github.io/kgxc-corporate-course-skill/archive.html) |
@@ -510,6 +513,12 @@ flowchart TD
 ---
 
 ## 版本更新
+
+### 11.0.0 · 2026-12-07 · 网页动效舞台、魔术转场与实时预览
+
+- **HTML/CSS + SVG + 3D 网页动效舞台与 30 种组件**：非实景信息页由纯手算画布升级为网页动效舞台，引入确定性阻尼弹簧、浅色与深色高潮双氛围，以及瀑布算账图、趋势曲线游标、转化漏斗、3D 悬浮设备扫光、虚拟光标放大镜操作演示、曲线协作拓扑、动态对比矩阵与外部视频/大图底片混排。
+- **双舞台跨场魔术移动与默认 30fps 输出**：新增 DOM 双舞台转场引擎，前后场同名核心元素可自动跨场飞移形变，同时支持斜切揭幕、景深切换、推轨与光带扫屏；增量渲染默认升至 30fps 并支持内嵌视频与图片精准帧同步。
+- **开工前交互式 HTML 实时动效预览**：3 场样板可直接打包为单文件交互预览页，双击浏览器即可实时播放真动效、拖拽进度条、切倍速与一键跳场（确认后同一份源码直接压片），同时保留成片三联帧审阅与排版防溢出检查。
 
 ### 9.5.0 · 2026-12-04 · 蓝图实渲对账与反开场剧透
 

@@ -69,26 +69,27 @@ def sample_frames_rgb(video: Path, frame_indices: list, stream_index: int) -> di
 
 
 def _main_canvas_mae(buf_a: bytes, buf_b: bytes) -> float:
-    """Compare main visual canvas (top 80% rows, excluding bottom subtitle strip)."""
+    """Compare main content canvas (rows 36..144 of 180px, excluding top chrome/cheat-bar band & bottom caption zone)."""
     import numpy as np
-    rows = 144  # 144 / 180 = top 80%, excludes bottom caption zone
-    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[:rows].astype(np.float32)
-    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[:rows].astype(np.float32)
+    # Exclude top 20% (y < 216px at 1080p: quiet top bar + L1 headline / any fake beat-rail bar)
+    # and bottom 20% (y >= 864px: subtitle + segmented progress bar).
+    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
+    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
     return float(np.mean(np.abs(arr_a - arr_b)))
 
 
 def _coarse_structure_stats(buf_a: bytes, buf_b: bytes) -> tuple:
-    """Return (coarse_mae, top3_block_mae) on 9x20 macro-blocks (16x16 each) of top-80% canvas.
+    """Return (coarse_mae, top3_block_mae) on 6x20 macro-blocks (18x16 each) of the middle content band.
 
-    Distinguishes genuine localized steady-camera reveals (high top3_block_mae and high coarse/raw ratio)
-    from fake ±12px camera-wiggle jitter (low coarse_mae and low coarse/raw ratio).
+    Excludes top chrome/cheat-rail band (rows 0..35) and bottom caption/progress band (rows 144..179)
+    so a fake top progress bar can never spoof content motion.
     """
     import numpy as np
-    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[:144].astype(np.float32)
-    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[:144].astype(np.float32)
-    # 144 = 9 * 16, 320 = 20 * 16 -> 9x20 coarse grid
-    coarse_a = arr_a.reshape(9, 16, 20, 16, 3).mean(axis=(1, 3))
-    coarse_b = arr_b.reshape(9, 16, 20, 16, 3).mean(axis=(1, 3))
+    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
+    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
+    # 108 = 6 * 18, 320 = 20 * 16 -> 6x20 coarse grid
+    coarse_a = arr_a.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
+    coarse_b = arr_b.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
     block_diff = np.mean(np.abs(coarse_a - coarse_b), axis=2)
     coarse_mae = float(np.mean(block_diff))
     top3_blk = float(np.mean(np.sort(block_diff.ravel())[-3:]))
@@ -109,10 +110,15 @@ def _parse_fps(rate_str: str) -> float:
 
 
 def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_dur: float,
-                             timeline_path: Path, max_static_span: float = 5.0,
-                             min_scene_change_mae: float = 2.2,
+                             timeline_path: Path, max_static_span: float = 7.5,
+                             min_scene_change_mae: float = 0.45,
                              steady_scenes: set = None) -> dict:
-    """Detect PPT stagnation, micro-wiggle cheating, and beat-boundary animation replays."""
+    """v10.0.0: Dead-screen floor & beat-boundary animation replay check.
+
+    Only blocks genuine dead screens (>= 7.5s with near-zero content-band pixel change)
+    and beat-boundary animation resets. Never forces large-area pixel diffs that incentivize
+    cheat progress bars or gratuitous card zooming; semantic animation quality is judged in Gate B.
+    """
     data = json.loads(timeline_path.read_text(encoding='utf-8'))
     beats = data.get('timeline') or data.get('lines') or []
     steady_scenes = steady_scenes or set()
@@ -147,12 +153,10 @@ def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_d
     def _has_real_visual_change(buf_a: bytes, buf_b: bytes, is_steady_pair: bool) -> tuple:
         mae = _main_canvas_mae(buf_a, buf_b)
         coarse, top3_blk = _coarse_structure_stats(buf_a, buf_b)
-        solid_local_reveal = (top3_blk >= 11.5) and (coarse >= 0.38 * max(mae, 0.01))
-        if is_steady_pair:
-            changed = (mae >= 0.85) or solid_local_reveal
-        else:
-            global_change = (mae >= min_scene_change_mae) and (coarse >= 1.35 or mae >= 5.5)
-            changed = global_change or solid_local_reveal
+        # Subtle localized SVG/DOM reveals (a growing path, sliding marker, strikethrough, card entry)
+        # naturally have small whole-frame MAE; pass any genuine content-band change.
+        local_reveal = (top3_blk >= 3.5) or (coarse >= 0.25)
+        changed = (mae >= min_scene_change_mae) or local_reveal
         return changed, mae, coarse, top3_blk
 
     for idx in range(1, len(beats)):
@@ -286,6 +290,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     translucent_overlays = data.get('translucent_overlay_violations') or []
     skeleton_placeholders = data.get('skeleton_placeholder_violations') or []
     missing_glyphs = data.get('missing_glyph_violations') or []
+    dom_overflows = data.get('dom_overflow_violations') or []
     media_reuses = data.get('media_reuse_violations') or []
     static_ppt_grids = data.get('static_ppt_grid_violations') or []
     visual_patterns = data.get('visual_pattern_violations') or []
@@ -319,11 +324,8 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(gratuitous_cams)} 个场景存在禁止的缓慢推进/平移漂移运镜（如 {sample.get("scene_id")} 连续漂移 {sample.get("continuous_drift_frames")} 帧, zoom={sample.get("zoom_span")}, pan={sample.get("pan_span_px")}px），请全片锁定机位（DS.steadyCamera）或使用分镜切景（DS.evalShotCuts），靠元素动画推进画面'
         )
-    if liveness_violations:
-        sample = liveness_violations[0]
-        errors.append(
-            f'检测到 {len(liveness_violations)} 个动态场景缺乏持续元素演进（{sample.get("reason") or sample.get("scene_id")}），请用元素位移/变形/生长/重排或分镜切景驱动画面'
-        )
+    # v10.0.0: scene_liveness_violations is advisory only (recorded in report, not a hard error)
+    # so models never inject fake zoom/beatRail hacks to satisfy telemetry counts.
     if spoiler_dumps:
         sample = spoiler_dumps[0]
         errors.append(
@@ -384,16 +386,18 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(missing_glyphs)} 处画面文字疑似缺字白洞/乱码（如 {sample.get("scene_id")}/{sample.get("text_id")}: {sample.get("text")}），请核查字体字形覆盖与文案'
         )
+    if dom_overflows:
+        sample = dom_overflows[0]
+        errors.append(
+            f'检测到 {len(dom_overflows)} 处 DOM 容器文字溢出或撞入底部字幕区（如 {sample.get("scene_id")}/{sample.get("item_id")} reason={sample.get("reason")}），请精简文案或改用 Sticky/手风琴/堆叠抽卡等动态舞台'
+        )
     if media_reuses:
         sample = media_reuses[0]
         errors.append(
             f'检测到 {len(media_reuses)} 处实拍/截图素材高频重复或低清拉伸糊图（{sample.get("reason") or sample.get("asset_id")}），请减少贴图复用或改用高清局部特写/原创图示'
         )
-    if static_ppt_grids:
-        sample = static_ppt_grids[0]
-        errors.append(
-            f'检测到 {len(static_ppt_grids)} 个信息场景存在静态 PPT 网格原地淡入（如 {sample.get("scene_id")} {sample.get("tracked_elements")} 张卡全程零位移/零缩放），请改用 DS.evalReflowCards / DS.evalStageSplit / DS.buildFocusCamera'
-        )
+    # v10.0.0: static_ppt_grid_violations is advisory only; clean progressive HTML/CSS+SVG reveals
+    # without artificial card scaling are valid and verified semantically in Gate B.
     if visual_patterns:
         sample = visual_patterns[0]
         errors.append(
@@ -538,17 +542,8 @@ def check_blueprint_render_parity(blueprint_path: Path, audit_path: Path) -> dic
                         f'蓝图与实渲不符：{prev_sid} → {sid} 声明了 shared_anchor 共享元素魔术移动，但实渲未在前后场景成对登记相同 token 的 auditor.recordAnchor()；严禁用后处理器刷假蓝图'
                     )
 
-        # 3. Dynamic non-store scene must have genuine element motion telemetry when rendered >= 3s
-        if lk in ('kinetic_metaphor', 'data_sculpture') and frames >= 72:
-            ms = motion_by_scene.get(sid)
-            lv = liveness_by_scene.get(sid)
-            has_spatial = bool(ms and ms.get('has_spatial_motion'))
-            explicit_beats = int(lv.get('explicit_motion_beats', 0)) if lv else 0
-            actor_frames = int(lv.get('actor_motion_frames', 0)) if lv else 0
-            if not has_spatial and explicit_beats == 0 and actor_frames < 12 and shot_cuts == 0:
-                errors.append(
-                    f'蓝图与实渲不符：动态场景 {sid} 在实渲中既无元素空间位移/形变也无动效演进遥测，禁止以静态白框退化实现动态蓝图'
-                )
+        # v10.0.0: Dropped mandatory recordMotionElement telemetry check for DOM/SVG scenes;
+        # real narration-driven animation is verified via Gate B triplet+narration review sheets.
 
     return {'checked_scenes': checked, 'errors': errors}
 
