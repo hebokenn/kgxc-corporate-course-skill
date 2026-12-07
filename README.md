@@ -6,7 +6,7 @@
 
 源自酷果星创门店培训的真实制课实践，教学设计与制作流程可替换为自有品牌复用。
 
-[![Skill Version](https://img.shields.io/badge/Skill-v11.0.0-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v11.0.0)
+[![Skill Version](https://img.shields.io/badge/Skill-v11.0.1-1E2430?style=flat-square)](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v11.0.1)
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-234B9A?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Verified-macOS_Apple_Silicon-595E6A?style=flat-square)](docs/DEPENDENCIES.md)
 [![Agents](https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex_%7C_Cursor-1A7454?style=flat-square)](#安装与使用)
@@ -14,7 +14,7 @@
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v71/kgxc-v71-promo-poster.jpg" width="760" alt="69 秒演示片封面"></a><br>
 <sub>69 秒演示片由 Antigravity 调用本套件实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v71/kgxc-v71-promo.mp4">下载 1080p MP4</a> · <a href="docs/media/v71/kgxc-v71-promo.srt">下载 SRT 字幕</a> · <a href="docs/media/v71/kgxc-v71-promo-cover.png">查看第 0 帧封面</a></sub>
 
-[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [在线体验实时动效](https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v11.0.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip)
+[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [在线体验实时动效](https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v11.0.1](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.1/kgxc-course-suite-v11.0.1.zip)
 
 </div>
 
@@ -81,7 +81,7 @@ Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source i
 | **AI 偷懒用同一套柱图和版式凑数** | 写渲染代码前先检查全集视觉多样化排期，限制同一内置图表与现成舞台反复套用，要求大部分信息场景按业务现场原创定制图形并先写出本场的动态演变剧本 |
 | **留空等填空、靠慢推/晃镜或开场填满静态白框冒充动画** | 全片默认锁定机位，不靠镜头缓慢推进或左右摇晃凑动态感；实景人物展示道具或细节时支持干脆的分镜切换（如全景切近景/特写），每镜内部保持稳固。开场由当前唯一视觉主角居中撑起重心，随口播推进平滑缩移、变形或重排展开后续要点，禁止为凑像素密度在开头一次性画满后续结论，并自动追踪卡片运动与整场节拍演进 |
 | **小样好看、正片水准掉档，或蓝图写一套、代码做另一套** | 试听小样与全集正片共用同一套导演内核；画面随旁白开口时刻逐项浮现，自动拦截连续数秒高频换屏、大卡片快闪翻页、无意义慢推/晃镜与开场剧透填屏，并将规划蓝图与实渲遥测交叉对账（蓝图声明分镜切换或跨场共享锚点但实渲未落地时直接拦截） |
-| **多要点清单、商业算账与系统操作页容易退化成静态白框 PPT** | 非实景信息页默认采用 HTML/CSS + SVG + CSS 3D 网页级动效舞台，内置 30 种阻尼弹簧驱动的动态组件（逐词点亮、焦点接力、堆叠抽卡、横向推轨、瀑布算账桥接图、趋势曲线游标、转化漏斗、3D 悬浮设备扫光、虚拟光标放大镜操作演示、贝塞尔协作拓扑、逐行对比矩阵与外部视频/大图底片混排），并支持明亮编辑浅色与深色高潮舞台交替节奏 |
+| **多要点清单、商业算账与系统操作页容易退化成静态白框 PPT** | 非实景信息页默认采用 HTML/CSS + SVG + CSS 3D 网页级动效舞台，内置 30 种阻尼弹簧驱动的动态组件（逐词点亮、焦点接力、堆叠抽卡、横向推轨、瀑布算账桥接图、趋势曲线游标、转化漏斗、3D 悬浮设备扫光、虚拟光标放大镜操作演示、贝塞尔协作拓扑、逐行对比矩阵与外部视频/大图底片混排）；自动读取本课专属 16 套高对比浅色色板并按主辅色派生同色系深色高潮舞台，支持单场按红线/高光/成果微调氛围 |
 | **开工前看静态截图看不出真实动效和转场手感** | 扩展全片前先挑 3 场典型场景打包成单文件交互式 HTML 实时预览页，双击浏览器即可实时播放真动效、拖拽时间轴逐帧细看、切换倍速与一键跳场（支持无配音先看动效或同步试听配音）；确认满意后同一份源码直接压制默认 30fps 正片，不必维护两套文件 |
 | **场景之间像一张张割裂的 PPT 翻页** | 优先把同主题讲解合成连续演进大幕；DOM 双舞台支持跨场共享元素魔术移动（前后场同名核心数字或卡片平滑飞移形变）、斜切揭幕、景深切换、推轨与光带扫屏，切场时顶部品牌栏、单行字幕与底部分段进度条保持稳固不动 |
 | **强依赖门店照或后台截图的实操课被贴成循环糊图** | 当课程需要使用真实照片、评价或后台界面截图时，提前限制单张底图在全集中的重复次数并拦截相邻连贴与低清小图过度拉伸；截图类主画面须配合局部放大特写、高亮标注或清晰重绘，避免整张糊图缩贴与文字裁断 |
@@ -446,12 +446,12 @@ flowchart TD
 <details>
 <summary>手动安装 / 环境体检（doctor）/ 校验清单</summary>
 
-1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v11.0.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
+1. **下载 ZIP 双击安装**：[下载 `kgxc-course-suite-v11.0.1.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.1/kgxc-course-suite-v11.0.1.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、设置与已有课程工程；仅同步 Skill 可运行 `./install.sh --skill-only --agent both`）。
 2. **命令行体检（核验 FFmpeg / Chromium / 本地 Qwen3-TTS）**：
    ```sh
    "$HOME/.local/bin/kgxc-course" doctor
    ```
-3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
+3. **校验与依赖**：[SHA256SUMS 校验清单](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.1/SHA256SUMS) · [完整依赖说明](docs/DEPENDENCIES.md) · [已停用的 v7.2.0 历史插件归档](docs/ARCHIVE.md#历史-dsh-桌面插件安装备份已停用仅作历史存档)
 
 </details>
 
@@ -523,6 +523,11 @@ flowchart TD
 ---
 
 ## 版本更新
+
+### 11.0.1 · 2026-12-07 · 16 色板自动联动明暗双氛围
+
+- **课程专属 16 套色板自动注入网页舞台**：渲染器与实时 HTML 预览器自动读取本课色板配置，浅色常规舞台直接继承本课底色、主辅色与柔光晕，不再回退为千课一色的默认冷蓝模板。
+- **按本课主色派生深色高潮舞台**：高潮、开篇与红线场景切入深色模式时，自动按本课主辅色派生同色系深色极光舞台与高对比顶/底栏，并支持单场按红线警示、暖金高光与成果亮绿微调氛围；色板变动同步触发增量缓存自动失效。
 
 ### 11.0.0 · 2026-12-07 · 网页动效舞台、魔术转场与实时预览
 

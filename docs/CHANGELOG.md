@@ -4,6 +4,15 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 16 套课程色板自动注入与同色系深色高潮舞台派生：核心 11.0.1 · 2026-12-07
+
+- **课程色板自动发现与增量缓存联动（`scripts/render_director_incremental.mjs` / `scripts/build_live_preview.mjs`）**：
+  - 新增 `discoverCoursePalette()`（支持 `--palette` 显式指定或自动向上查找工程内 `project/palette-plan.json`），将本课抽得的 16 套 WCAG ≥ 4.5 浅色色板之一自动注入 `renderData.epMeta.pal`，并纳入 `globalMetaHash` 确保更换色板时增量缓存自动失效重渲。
+- **明暗双氛围按本课主辅色动态派生（`workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html`）**：
+  - 新增 `window.applyCoursePalette()`：浅色常规舞台自动将本课色板映射至 `:root` CSS 变量（`--canvas` / `--surface` / `--accent` / `--secondary` / `--light-glow-1/2` 等）；深色高潮舞台（`theme: 'dark'`）不再写死深靛蓝，而是按本课主辅色与墨色自动混合派生同色系深色极光舞台与高对比顶/底栏，并支持单场语义微调（`theme: 'dark-red' | 'dark-gold' | 'dark-emerald'`）。
+- **验证范围**：
+  - 在 macOS arm64 实机渲染 `apple-silver-red`（晴雪银与星创红）与 `violet-sand`（紫罗兰与沙金）两套色板的浅色常规与派生深色高潮 1080p 帧并目视核验；扩展 `test_v8_tools.py::test_v11_0_webmotion_dom_bridges_and_live_preview` 断言 `palette-plan.json` 自动注入与 `applyCoursePalette` 生效，全套 17 项引擎单测及发布校验均通过。
+
 ## HTML/CSS+SVG+3D 网页动效舞台、双舞台魔术转场、实时交互预览与 30fps 混合渲染：核心 11.0.0 · 2026-12-07
 
 - **HTML/CSS + SVG + CSS 3D 混合动效舞台与 30 个确定性原语（`workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html` / `web_motion_v10.js`）**：

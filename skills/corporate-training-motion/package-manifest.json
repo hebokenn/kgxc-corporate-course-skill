@@ -1,6 +1,6 @@
 {
   "name": "corporate-training-motion",
-  "version": "11.0.0",
+  "version": "11.0.1",
   "usage": "KGXC course production suite",
   "files": {
     "INSTALL.md": "0e17f6dd8f7ec133ad47ec904535e6346a5010619a246a7bea6fbe4bed4f4076",
@@ -916,7 +916,7 @@
     "scripts/test_storyboard_workflow.py": "bd6ff067bf52af2dc9de64aa4107ad8aefd9dc050ea8d41f47cf11100ed17a35",
     "scripts/test_unified_workflow.py": "32534f994ec45240692f8ba82d822ff10397cde79d5d0463df89d89795406815",
     "scripts/test_v7_tools.py": "0575451b438d85cb982a46139fa003b105fe2cf0e7ea2210a4b8a0698ddc6632",
-    "scripts/test_v8_tools.py": "15014d3208f7bf1df09b33431839dda76da4842952c0c75b8948551e1ea4482e",
+    "scripts/test_v8_tools.py": "a3344bf4113bae6561cbe8e98efb62eaa2b414158662bbf1cc51bb74f6a10064",
     "scripts/test_validate.py": "69daa92b1c27a499ee436a9231ecb773916a79944152d45d917458fae7536911",
     "scripts/test_visual_hygiene.py": "c4a8b6e0c4dce9b0c18d617b28bbb71950566ab477c69358b115f92dff7c6b48",
     "scripts/test_visual_identity.py": "9023d56388d5d78b14d340c6f7a30460f79c621bd825236f2eac77a5630ec121",
@@ -986,7 +986,7 @@
     "workbench/material_library.py": "9eedea69f043008250fcdb2c8f58fdc140bbda19e54c704263c404db0144e4f5",
     "workbench/media_frames.py": "5bee51577c21f8af574d9d1f3f77fcf08f797684271d546761accd4015e29e09",
     "workbench/motion/actors_v3_cute.js": "9505c44cd30924bb5c97ac500e1301d12b9034626a61599b10d7427159643ed9",
-    "workbench/motion/director_stage.js": "c815915f01b55eec63d1da979a7f7cb35c58bb81310f9c49bb2ddbbdd347a155",
+    "workbench/motion/director_stage.js": "c1271b74b6e4262538f7ba4adaa83f4bcc41aea6df483157f22e4184b36fe827",
     "workbench/motion/director_v10_dom_base.html": "a76cfc7de180235c08c4917ef78ffc735941a3a9b2503f4f6cdb4d833f6041ca",
     "workbench/motion/director_v11_dom_base.html": "a76cfc7de180235c08c4917ef78ffc735941a3a9b2503f4f6cdb4d833f6041ca",
     "workbench/motion/effects.js": "9982ec69aaf242c5f301723ed9842877fc7089e3385d61604c7f34c59e450534",
@@ -1052,6 +1052,6 @@
     "workbench/visual_hygiene.py": "f0bbe628cd9fd8d9371dd248714a240a39c1f2d2b160569b147d40e633f1205a",
     "workbench/visual_identity.py": "3dcdd642161d0d81504e35cbc4dad51408c6e1ebf134d297f424900498e12fed",
     "workbench/visual_styles.py": "d8de9eab5d34e0f7448e64cf6fe4825d4953fb1fe5b867be733f3564fa0010ca",
-    "workbench/workflow.py": "d0889496d2681acaf3748268ee65e4048d65ec6af31e80dda98a02bf3b295147"
+    "workbench/workflow.py": "94deb6a29ac0f808f44c8846b0cb807033bced0b23f2a7c11cb3e1c5bc461807"
   }
 }

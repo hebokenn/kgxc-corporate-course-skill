@@ -1,5 +1,5 @@
 {
-  "version": "11.0.0",
+  "version": "11.0.1",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -11,8 +11,8 @@
   ],
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "11.0.0",
+    "corporate-training-motion": "11.0.1",
     "elearning-course-design": "2.1.2"
   },
-  "release_status": "11.0.0 introduces the HTML/CSS+SVG+CSS3D hybrid web-motion stage with 30 deterministic primitives (analytical spring physics, waterfall/trend/funnel charts, 3D device showcase, UI cursor/loupe walkthrough, Bezier node graph, comparison matrix, impact stamp, and frame-synced video/image media stage), dual-stage DOM transitions with data-magic FLIP Magic Move, Light Editorial + Dark Keynote dual atmosphere themes, persistent mount/update scene lifecycle, default 30fps incremental rendering, interactive 60fps browser live HTML pilot previewer (build_live_preview.mjs), and DOM overflow Gate A + triplet Gate B review"
+  "release_status": "11.0.1 automatically injects each course's palette-plan.json (from the 16 curated WCAG>=4.5 light palettes) into the v11 HTML/SVG/3D stage, deriving hue-matched Dark Keynote aurora themes (plus per-scene dark-red/dark-gold/dark-emerald semantic accents) and including palette changes in incremental cache invalidation"
 }
