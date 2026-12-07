@@ -14,7 +14,7 @@
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v71/kgxc-v71-promo-poster.jpg" width="760" alt="69 秒演示片封面"></a><br>
 <sub>69 秒演示片由 Antigravity 调用本套件实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v71/kgxc-v71-promo.mp4">下载 1080p MP4</a> · <a href="docs/media/v71/kgxc-v71-promo.srt">下载 SRT 字幕</a> · <a href="docs/media/v71/kgxc-v71-promo-cover.png">查看第 0 帧封面</a></sub>
 
-[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v11.0.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip)
+[在线看演示](https://hebokenn.github.io/kgxc-corporate-course-skill/) · [在线体验实时动效](https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html) · [适用场景](#适用场景) · [流程图](#制作流程) · [环境要求](#环境要求与局限) · [一句话安装](#安装与使用) · [换成自己的品牌](#换成自己的品牌) · [常见问题](#常见问题) · [联系作者](#相关文档) · [下载 v11.0.0](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.0.0/kgxc-course-suite-v11.0.0.zip)
 
 </div>
 
@@ -89,29 +89,39 @@ Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): the source i
 | **长视频找不到当前章节、品牌标徽缺失或配色发灰** | 画面底部按各章真实音频时长生成三态分段进度胶囊与独立单行无标点字幕，搭配 16 套高对比浅色画布；渲染器自动注入紧裁高清品牌 Logo 并在缺图时直接报错拦截，确保封面、页眉与实景灯箱清晰一致 |
 | **改一两个画面就要整集重渲** | 自动按场景主体与交界短转场分别切片并做内容指纹缓存，颗粒度细化到“每个场景实际调用了哪些公共绘制代码”：只改封面或只调某个转场样式时正片场景全部复用，只改某个公用画法（如桌面展机）时仅重渲真正用到它的那几个场景，局部调整时未改动片段直接无损复用并在数秒内拼回成片 |
 
-#### 9.0 引擎实渲画面画廊（公开脱敏示例）
+#### v11.0 引擎实渲画面画廊（公开演示样例）
 
-以下 4 张 1080p 画面均由本套件 9.0 引擎直接代码实渲，展示实景角色演绎与多样化信息图的交替节奏：
+以下 1080p 画面均由本套件 v11.0 引擎直接代码实渲，展示网页级动效舞台、深浅双氛围、3D 设备操作演示、浏览器实时预览与门店实景演绎的交替节奏（点击 [在线体验 6 场实时交互动效预览](https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html) 可在浏览器直接播放动效与跨场魔术移动转场）：
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/media/v90/editorial-spotlight-infographic.png" alt="聚光灯高亮与人像点阵体感翻译" /><br>
-      <sub><b>聚光灯高亮 × 人像点阵</b>：唯一大标题、非焦点条退阶，右侧用 3×3 人像点阵把数字翻译成现场体感</sub>
+      <img src="docs/media/v11/v11-dark-keynote-hero.png" alt="深色聚光高潮开篇与弹簧落印" /><br>
+      <sub><b>深色高潮舞台 × 阻尼弹簧落印</b>：用于开篇定调与关键红线，顶栏与进度条自动切换高对比深色</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/media/v90/skeleton-action-checklist.png" alt="12 栏无框行动清单与虚线占位槽" /><br>
-      <sub><b>12 栏无框清单 × 虚线骨架占位</b>：未讲到的步骤以虚线编号槽占位，避免剧透同时保持整屏平衡</sub>
+      <img src="docs/media/v11/v11-waterfall-bridge.png" alt="动态瀑布桥接算账图与魔术移动承接" /><br>
+      <sub><b>瀑布算账桥接图 × 魔术移动承接</b>：核心差价卡片跨场飞移落位，逐柱拆解售价、补贴与最终实付</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/media/v90/cinematic-store-handover.png" alt="3 层视差门店实景演绎与锚定屏幕特写" /><br>
-      <sub><b>门店实景演绎 × 接地道具互动</b>：可动矢量角色接地步态、手持真机、手部引导线特写与避让气泡</sub>
+      <img src="docs/media/v11/v11-3d-device-ui-loupe.png" alt="CSS 3D 悬浮设备与虚拟光标放大镜演示" /><br>
+      <sub><b>3D 悬浮设备 × 光标放大镜操作演示</b>：三维设备动态扫光搭配虚拟光标、局部放大核对与操作提示反馈</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/media/v90/journey-funnel-showcase.png" alt="横向服务旅程断点图与步骤拆解" /><br>
-      <sub><b>横向旅程断点图 × 定制视觉</b>：按业务动线定制流程断点图与引导线拆解，避免单集反复套用同一模板</sub>
+      <img src="docs/media/v11/v11-live-preview-hud.png" alt="浏览器交互式实时动效预览器" /><br>
+      <sub><b>交互式 HTML 实时动效预览器</b>：开工前浏览器秒开播放真动效与转场，确认后同一份源码直出 30fps 成片</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/media/v11/v11-trend-funnel.png" alt="趋势折线游标与转化漏斗" /><br>
+      <sub><b>趋势折线游标 × 转化漏斗</b>：曲线光点带动实时数值气泡，并联动展示全链路转化漏斗</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/media/v90/cinematic-store-handover.png" alt="门店实景演绎与可动矢量角色交互" /><br>
+      <sub><b>门店实景演绎 × 接地道具互动</b>：可动矢量角色接地步态、手持真机、手部引导线特写与避让气泡</sub>
     </td>
   </tr>
 </table>
