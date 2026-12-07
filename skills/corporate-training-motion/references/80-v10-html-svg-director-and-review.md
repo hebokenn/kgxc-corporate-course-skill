@@ -11,8 +11,9 @@
    - 保持 `(st, t, steps, env) => htmlString` 极简写法；
    - 新增持久化对象写法 `{ theme?: 'dark'|'light', mount(el, env), update(el, st, t, steps, env), unmount?(el) }`，同场仅挂载一次 DOM，原生承载 `<video>` 录屏/AI 短片/实拍底片与持久化 SVG/Canvas；
    - 渲染器自动等待 `window.__WAIT_FRAME_READY__()`（调用 `WM.syncMediaElements` 精确 seek `<video data-wm-video-time>` 与 decode `<img>`），确保混合媒体 0 黑帧、0 错帧。
-3. **明暗双氛围节奏（Light Editorial + Dark Keynote）**：
-   - 常规信息页使用明亮编辑浅色风；章节高潮、重磅金句、合规红线与 3D 产品亮相可声明 `theme: 'dark'`（给场景对象加 `theme: 'dark'`、给场景函数挂 `fn.theme = 'dark'`，或行参数 `theme: 'dark'`），自动切换极光深靛底、网格微纹理与深色高对比顶/底栏。
+3. **16 套课程色板自动联动明暗双氛围（Light Editorial + 派生 Dark Keynote）**：
+   - `render_director_incremental.mjs` 与 `build_live_preview.mjs` 自动读取本课 `project/palette-plan.json`（或 `--palette` / `epMeta.pal`）并注入 `director_v11_dom_base.html`；
+   - 常规信息页自动继承本课抽到的 16 套高对比浅色色板之一（含专属底色、主辅色与柔光晕）；高潮/开篇/红线场声明 `theme: 'dark'` 时，自动按本课主辅色派生同色系深色极光舞台与高对比顶/底栏（还支持 `theme: 'dark-red' | 'dark-gold' | 'dark-emerald'` 按语义微调聚光色），彻底告别千课一色。
 4. **物理弹簧内核 + 30 个高阶动效原语 + 默认 30fps**：
    - `WebMotion` 内置解析解阻尼弹簧 `WM.spring(sT, at, { preset: 'snappy'|'bouncy'|'smooth'|'heavy' })` 与 `WM.stagger`，新增 9 个商业/UI/3D/媒体原语（详见 [81-v10-web-motion-menu.md](81-v10-web-motion-menu.md)）；
    - `render_director_incremental.mjs` 默认 `30fps`（支持 `--fps 24` 兼容旧工程），推轨、3D 翻牌、弹簧回弹与转场全面丝滑。

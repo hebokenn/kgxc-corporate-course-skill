@@ -49,6 +49,33 @@ function findChromePath(explicitPath) {
   throw new Error('Could not find Chrome/Chromium binary. Pass --chrome or set CHROME_PATH.');
 }
 
+function discoverCoursePalette(explicitPath, ...hints) {
+  const candidates = [];
+  if (explicitPath) candidates.push(path.resolve(explicitPath));
+  for (const h of hints) {
+    if (!h) continue;
+    let cur = path.resolve(h);
+    if (fs.existsSync(cur) && fs.statSync(cur).isFile()) cur = path.dirname(cur);
+    for (let d = 0; d < 4; d++) {
+      candidates.push(path.join(cur, 'palette-plan.json'));
+      candidates.push(path.join(cur, 'project', 'palette-plan.json'));
+      const parent = path.dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      try {
+        const obj = JSON.parse(fs.readFileSync(p, 'utf8'));
+        const pal = obj?.palette || (obj?.canvas && obj?.accent ? obj : null);
+        if (pal && pal.canvas && pal.accent) return pal;
+      } catch {}
+    }
+  }
+  return null;
+}
+
 function sha256(input) {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
@@ -901,6 +928,7 @@ export async function renderDirectorIncremental(options) {
     introMp4 = null,
     outroMp4 = null,
     blueprintPath = null,
+    palettePath = null,
     transitions = null,
     autoTransitions = true,
     enableTransitionSfx = true,
@@ -971,11 +999,16 @@ export async function renderDirectorIncremental(options) {
   const inlinedHtmlPath = path.resolve(absTmpDir, `${epId}_director_inlined.html`);
   fs.writeFileSync(inlinedHtmlPath, inlinedHtml, 'utf8');
 
-  // 2. Load audio manifest, subtitles, and optional blueprint transition plan
+  // 2. Load audio manifest, subtitles, course palette, and optional blueprint transition plan
   const manifest = JSON.parse(fs.readFileSync(path.join(absAudioDir, 'audio_manifest.json'), 'utf8'));
   const subs = parseSrt(path.join(absAudioDir, 'body.srt'));
+  const effectiveEpMeta = (epMeta && typeof epMeta === 'object') ? { ...epMeta } : {};
+  if (!effectiveEpMeta.pal && !effectiveEpMeta.palette) {
+    const autoPal = discoverCoursePalette(palettePath, absHtmlPath, absAudioDir, absOutDir);
+    if (autoPal) effectiveEpMeta.pal = autoPal;
+  }
   const renderData = {
-    epMeta,
+    epMeta: effectiveEpMeta,
     totalDuration: manifest.total_duration,
     lines: manifest.lines,
     subs,
@@ -1048,9 +1081,9 @@ export async function renderDirectorIncremental(options) {
     const mergedSceneFnMap = { ...staticSceneFnMap, ...sceneFnMap };
     const sharedBaseHash = sha256(sharedBase);
     const fullHtmlHash = sha256(inlinedHtml);
-    const bodyEpMeta = epMeta && typeof epMeta === 'object'
-      ? { ...epMeta, cover: undefined, transitions: undefined }
-      : epMeta;
+    const bodyEpMeta = effectiveEpMeta && typeof effectiveEpMeta === 'object'
+      ? { ...effectiveEpMeta, cover: undefined, transitions: undefined }
+      : effectiveEpMeta;
     const globalMetaHash = sha256(JSON.stringify({
       version: DS.VERSION,
       fps,
@@ -1435,6 +1468,7 @@ function parseCliArgs(argv) {
     else if (a === '--tmp-dir') opts.tmpDir = argv[++i];
     else if (a === '--meta-json') opts.metaJson = argv[++i];
     else if (a === '--blueprint') opts.blueprintPath = argv[++i];
+    else if (a === '--palette') opts.palettePath = argv[++i];
     else if (a === '--intro') opts.introMp4 = argv[++i];
     else if (a === '--outro') opts.outroMp4 = argv[++i];
     else if (a === '--logo') opts.logoPath = argv[++i];

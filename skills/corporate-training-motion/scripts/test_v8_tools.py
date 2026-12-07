@@ -2181,7 +2181,15 @@ console.log('V11_JS_OK');
             chk = verify_delivery.check_render_audit(aud)
             self.assertTrue(any('DOM 容器文字溢出或撞入底部字幕区' in e for e in chk['errors']), chk['errors'])
 
-            # 3. Verify build_live_preview.mjs builds a valid self-contained silent HTML preview
+            # 3. Verify build_live_preview.mjs builds a valid self-contained silent HTML preview & auto-loads palette-plan.json
+            (p / 'palette-plan.json').write_text(json.dumps({
+                'schema': 'course-palette-plan/1',
+                'palette': {
+                    'id': 'violet-sand', 'name': '紫罗兰与沙金', 'canvas': '#F7F3FC', 'ink': '#30203F',
+                    'accent': '#7034A9', 'secondary': '#8A5715', 'stroke': '#D7CDE3', 'muted': '#695875',
+                    'surface': '#FFFFFF', 'error': '#A52C45', 'soft': '#E6DAF1',
+                },
+            }, ensure_ascii=False), encoding='utf-8')
             demo_html = p / 'pilot.html'
             demo_html.write_text(
                 base_v11.read_text(encoding='utf-8')
@@ -2201,6 +2209,8 @@ console.log('V11_JS_OK');
             html_out = out_preview.read_text(encoding='utf-8')
             self.assertIn('kgxc-preview-hud', html_out)
             self.assertIn('window.renderDomBridge', html_out)
+            self.assertIn('window.applyCoursePalette', html_out)
+            self.assertIn('#7034A9', html_out)
 
 
 if __name__ == '__main__':

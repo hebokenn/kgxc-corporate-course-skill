@@ -427,6 +427,33 @@ function buildPreviewOverlayCode(previewPayloadJson) {
 </script>`;
 }
 
+function discoverCoursePalette(explicitPath, ...hints) {
+  const candidates = [];
+  if (explicitPath) candidates.push(path.resolve(explicitPath));
+  for (const h of hints) {
+    if (!h) continue;
+    let cur = path.resolve(h);
+    if (fs.existsSync(cur) && fs.statSync(cur).isFile()) cur = path.dirname(cur);
+    for (let d = 0; d < 4; d++) {
+      candidates.push(path.join(cur, 'palette-plan.json'));
+      candidates.push(path.join(cur, 'project', 'palette-plan.json'));
+      const parent = path.dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      try {
+        const obj = JSON.parse(fs.readFileSync(p, 'utf8'));
+        const pal = obj?.palette || (obj?.canvas && obj?.accent ? obj : null);
+        if (pal && pal.canvas && pal.accent) return pal;
+      } catch {}
+    }
+  }
+  return null;
+}
+
 export function buildLivePreview(options) {
   const {
     htmlPath,
@@ -434,6 +461,7 @@ export function buildLivePreview(options) {
     audioDir = null,
     metaJson = null,
     blueprintPath = null,
+    palettePath = null,
     logoPath = null,
     kgOrigPath = null,
     fps = 30,
@@ -481,6 +509,10 @@ export function buildLivePreview(options) {
   const epMeta = metaJson && fs.existsSync(metaJson)
     ? JSON.parse(fs.readFileSync(metaJson, 'utf8'))
     : { ep_id: 'pilot', ep_label: '样板动效预览', short_title: '实时 HTML 交互预演' };
+  if (!epMeta.pal && !epMeta.palette) {
+    const autoPal = discoverCoursePalette(palettePath, absHtml, audioDir, absOut);
+    if (autoPal) epMeta.pal = autoPal;
+  }
 
   let manifest = null;
   let subs = [];
@@ -580,6 +612,7 @@ function parseArgs(argv) {
     else if (a === '--audio-dir') opts.audioDir = argv[++i];
     else if (a === '--meta-json') opts.metaJson = argv[++i];
     else if (a === '--blueprint') opts.blueprintPath = argv[++i];
+    else if (a === '--palette') opts.palettePath = argv[++i];
     else if (a === '--logo') opts.logoPath = argv[++i];
     else if (a === '--kg-orig') opts.kgOrigPath = argv[++i];
     else if (a === '--fps') opts.fps = parseInt(argv[++i], 10);

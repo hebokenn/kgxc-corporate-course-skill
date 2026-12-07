@@ -41,23 +41,23 @@
     padding: 96px 120px 144px 120px;
     display: flex; flex-direction: column;
     color: var(--ink);
-    background: radial-gradient(1200px 680px at 14% 8%, rgba(31,73,163,0.065), transparent 60%),
-                radial-gradient(960px 560px at 88% 90%, rgba(152,43,91,0.055), transparent 60%),
+    background: radial-gradient(1200px 680px at 14% 8%, var(--light-glow-1, rgba(31,73,163,0.065)), transparent 60%),
+                radial-gradient(960px 560px at 88% 90%, var(--light-glow-2, rgba(152,43,91,0.055)), transparent 60%),
                 var(--canvas);
     overflow: hidden;
     will-change: transform, opacity, clip-path;
   }
   .theme-dark {
-    --canvas: #0B1222;
-    --surface: #131D35;
-    --surface-soft: rgba(25, 37, 66, 0.72);
+    --canvas: var(--dark-canvas, #0B1222);
+    --surface: var(--dark-surface, #131D35);
+    --surface-soft: var(--dark-surface-soft, rgba(25, 37, 66, 0.72));
     --ink: #F8FAFC;
     --muted: #B4C2DC;
     --faint: #7E90B2;
-    --accent: #5A9BFF;
-    --accent-soft: rgba(90, 155, 255, 0.16);
-    --secondary: #F472B6;
-    --secondary-soft: rgba(244, 114, 182, 0.16);
+    --accent: var(--dark-accent, #5A9BFF);
+    --accent-soft: var(--dark-accent-soft, rgba(90, 155, 255, 0.16));
+    --secondary: var(--dark-secondary, #F472B6);
+    --secondary-soft: var(--dark-secondary-soft, rgba(244, 114, 182, 0.16));
     --ok: #34D399;
     --ok-soft: rgba(52, 211, 153, 0.16);
     --error: #FB7185;
@@ -70,10 +70,10 @@
   }
   .dom-stage-layer.theme-dark {
     background:
-      radial-gradient(1080px 620px at 18% 12%, rgba(59, 130, 246, 0.20), transparent 62%),
-      radial-gradient(880px 520px at 84% 84%, rgba(168, 85, 247, 0.16), transparent 62%),
-      radial-gradient(640px 420px at 52% 48%, rgba(16, 185, 129, 0.08), transparent 64%),
-      linear-gradient(160deg, #090F1E 0%, #0E172D 54%, #0A1120 100%);
+      radial-gradient(1080px 620px at 18% 12%, var(--dark-glow-1, rgba(59, 130, 246, 0.20)), transparent 62%),
+      radial-gradient(880px 520px at 84% 84%, var(--dark-glow-2, rgba(168, 85, 247, 0.16)), transparent 62%),
+      radial-gradient(640px 420px at 52% 48%, rgba(16, 185, 129, 0.07), transparent 64%),
+      linear-gradient(160deg, var(--dark-bg-0, #090F1E) 0%, var(--dark-bg-1, #0E172D) 54%, var(--dark-bg-0, #0A1120) 100%);
   }
   .dom-stage-layer.theme-dark::before {
     content: "";
@@ -205,6 +205,86 @@ __WEB_MOTION_V10_JS__
   const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
   window.__COURSE_PAL__ = PAL;
 
+  // Color helpers to derive harmonious Light & Dark Keynote themes from any of the 16 course palettes
+  function _hexToRgb(hex) {
+    const m = String(hex || '').trim().match(/^#([0-9a-f]{6})$/i);
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function _rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  }
+  function _mixHex(h1, h2, t) {
+    const a = _hexToRgb(h1), b = _hexToRgb(h2);
+    if (!a || !b) return h1 || h2 || '#1F49A3';
+    return _rgbToHex(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
+  }
+  function _rgba(hex, alpha) {
+    const c = _hexToRgb(hex);
+    return c ? `rgba(${c[0]},${c[1]},${c[2]},${alpha})` : `rgba(31,73,163,${alpha})`;
+  }
+
+  let _appliedPalKey = '';
+  function applyCoursePalette(rawPal) {
+    if (!rawPal || typeof rawPal !== 'object') return;
+    const key = JSON.stringify([rawPal.id, rawPal.canvas, rawPal.accent, rawPal.secondary, rawPal.ink]);
+    if (key === _appliedPalKey) return;
+    _appliedPalKey = key;
+
+    // 1. Update LIGHT_PAL in place (keeps PAL / window.__COURSE_PAL__ references live)
+    const keys = ['id', 'name', 'canvas', 'surface', 'ink', 'muted', 'faint', 'accent', 'secondary', 'stroke', 'line', 'lineStrong', 'error', 'soft', 'ok', 'gold'];
+    keys.forEach(k => { if (rawPal[k]) LIGHT_PAL[k] = rawPal[k]; });
+    if (rawPal.stroke && !rawPal.line) LIGHT_PAL.line = rawPal.stroke;
+    if (rawPal.stroke && !rawPal.lineStrong) LIGHT_PAL.lineStrong = _mixHex(rawPal.stroke, LIGHT_PAL.ink, 0.16);
+    if (rawPal.muted && !rawPal.faint) LIGHT_PAL.faint = _mixHex(rawPal.muted, LIGHT_PAL.canvas, 0.36);
+    LIGHT_PAL.accentBright = _mixHex(LIGHT_PAL.accent, '#FFFFFF', 0.22);
+
+    // 2. Derive harmonious DARK_PAL from the course's own hue (no more one-size-fits-all blue!)
+    const darkBg0 = _mixHex(LIGHT_PAL.ink, '#070A12', 0.72);
+    const darkBg1 = _mixHex(LIGHT_PAL.ink, '#0D1322', 0.56);
+    const darkSurface = _mixHex(LIGHT_PAL.ink, '#141B2D', 0.48);
+    const darkAccent = _mixHex(LIGHT_PAL.accent, '#FFFFFF', 0.36);
+    const darkSecondary = _mixHex(LIGHT_PAL.secondary, '#FFFFFF', 0.36);
+    DARK_PAL.canvas = darkBg0;
+    DARK_PAL.surface = darkSurface;
+    DARK_PAL.accent = darkAccent;
+    DARK_PAL.accentBright = _mixHex(darkAccent, '#FFFFFF', 0.20);
+    DARK_PAL.secondary = darkSecondary;
+    DARK_PAL.soft = _rgba(darkAccent, 0.18);
+
+    // 3. Push both Light and Dark tokens into :root CSS variables
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--canvas', LIGHT_PAL.canvas);
+    rootStyle.setProperty('--surface', LIGHT_PAL.surface);
+    rootStyle.setProperty('--ink', LIGHT_PAL.ink);
+    rootStyle.setProperty('--muted', LIGHT_PAL.muted);
+    rootStyle.setProperty('--faint', LIGHT_PAL.faint);
+    rootStyle.setProperty('--accent', LIGHT_PAL.accent);
+    rootStyle.setProperty('--accent-soft', LIGHT_PAL.soft || _rgba(LIGHT_PAL.accent, 0.11));
+    rootStyle.setProperty('--secondary', LIGHT_PAL.secondary);
+    rootStyle.setProperty('--secondary-soft', _rgba(LIGHT_PAL.secondary, 0.11));
+    rootStyle.setProperty('--error', LIGHT_PAL.error);
+    rootStyle.setProperty('--error-soft', _rgba(LIGHT_PAL.error, 0.11));
+    rootStyle.setProperty('--line', LIGHT_PAL.line);
+    rootStyle.setProperty('--line-strong', LIGHT_PAL.lineStrong);
+    rootStyle.setProperty('--light-glow-1', _rgba(LIGHT_PAL.accent, 0.07));
+    rootStyle.setProperty('--light-glow-2', _rgba(LIGHT_PAL.secondary, 0.06));
+
+    rootStyle.setProperty('--dark-canvas', darkBg0);
+    rootStyle.setProperty('--dark-surface', darkSurface);
+    rootStyle.setProperty('--dark-surface-soft', _rgba(darkSurface, 0.78));
+    rootStyle.setProperty('--dark-accent', darkAccent);
+    rootStyle.setProperty('--dark-accent-soft', _rgba(darkAccent, 0.18));
+    rootStyle.setProperty('--dark-secondary', darkSecondary);
+    rootStyle.setProperty('--dark-secondary-soft', _rgba(darkSecondary, 0.18));
+    rootStyle.setProperty('--dark-glow-1', _rgba(LIGHT_PAL.accent, 0.24));
+    rootStyle.setProperty('--dark-glow-2', _rgba(LIGHT_PAL.secondary, 0.19));
+    rootStyle.setProperty('--dark-bg-0', darkBg0);
+    rootStyle.setProperty('--dark-bg-1', darkBg1);
+  }
+  window.applyCoursePalette = applyCoursePalette;
+
   const LOGO_IMG = new Image();
   LOGO_IMG.src = '__LOGO_DATA_URI__';
   const KG_ORIG = new Image();
@@ -282,16 +362,36 @@ __SCENES_JS__
   }
 
   function renderSceneInto(container, frameIdx, t, data, opts = {}) {
+    applyCoursePalette(data?.epMeta?.pal || data?.epMeta?.palette || window.__COURSE_PAL_OVERRIDE__);
     const st = DS.resolveTimeline(data.lines, t);
     st._frameIdx = frameIdx;
     const steps = getSceneSteps(data.lines, st.sceneId);
     const isStore = st.layoutKind === 'cinematic_store';
     const renderer = SCENE_RENDERERS[st.sceneId] || Object.values(SCENE_RENDERERS)[0];
-    const theme = isStore ? 'light' : resolveSceneTheme(renderer, st);
-    const activePal = theme === 'dark' ? DARK_PAL : LIGHT_PAL;
+    const rawTheme = isStore ? 'light' : String(resolveSceneTheme(renderer, st) || 'light');
+    const isDark = rawTheme === 'dark' || rawTheme.startsWith('dark-');
+    const theme = isDark ? 'dark' : 'light';
+    const activePal = isDark ? DARK_PAL : LIGHT_PAL;
 
     container.classList.toggle('store-mode', isStore);
-    container.classList.toggle('theme-dark', theme === 'dark');
+    container.classList.toggle('theme-dark', isDark);
+
+    // Optional per-scene semantic dark tint (e.g. 'dark-red' warning / 'dark-gold' / 'dark-emerald')
+    const tintMap = {
+      'dark-red': ['#FB7185', 'rgba(225,29,72,0.28)'],
+      'dark-gold': ['#FBBF24', 'rgba(217,119,6,0.26)'],
+      'dark-emerald': ['#34D399', 'rgba(16,185,129,0.25)'],
+    };
+    const tint = tintMap[rawTheme];
+    if (tint) {
+      container.style.setProperty('--accent', tint[0]);
+      container.style.setProperty('--accent-soft', _rgba(tint[0], 0.18));
+      container.style.setProperty('--dark-glow-1', tint[1]);
+    } else {
+      container.style.removeProperty('--accent');
+      container.style.removeProperty('--accent-soft');
+      container.style.removeProperty('--dark-glow-1');
+    }
 
     if (opts.paintStore !== false) {
       storeCanvas.style.display = isStore ? 'block' : 'none';
