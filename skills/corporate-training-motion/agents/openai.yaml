@@ -1,4 +1,4 @@
 interface:
-  display_name: "酷果星创课程设计与制作（11.4.0）"
-  short_description: "11.4.0 HTML/CSS+SVG+3D 网页动效舞台、30 个含弹簧物理与商业图表/3D设备/混合媒体原语、DOM 双舞台 Magic Move 转场与交互式 HTML 实时样板预览"
-  default_prompt: "使用 $corporate-training-motion（11.4.0）设计或继续制作当前课程，恢复有效确认；视频严格遵循 80-v10-html-svg-director-and-review.md 与 81-v10-web-motion-menu.md，先过视觉蓝图并以 build_live_preview.mjs 输出 3 场可浏览器 60fps 实时播放的交互式 HTML 动效样板确认定调，再基于 director_v11_dom_base.html + WebMotion（30 原语）+ CourseActorsCute 以默认 30fps 增量并行渲染全片，经门禁 A 与 MP4 三联帧门禁 B 核验后交付。"
+  display_name: "酷果星创课程设计与制作（2.3.0）"
+  short_description: "2.3.0 去 PPT/Excel 卡片感 + Keynote 级构件生命周期（WM.actor）与聚焦归位（WM.focusDockStage）、虚拟摄像机（WM.cameraRig）、Magic Move 2.0 跨场神奇移动、分段全景预览墙与手机大字号硬门禁"
+  default_prompt: "使用 $corporate-training-motion（2.3.0）设计或继续制作当前课程：彻底去 PPT 母版壳子与卡片墙，优先使用 WM.focusDockStage、WM.actor、WM.cameraRig、WM.svgMorph 与 data-magic 跨场神奇移动，严格执行 80-v10-html-svg-director-and-review.md 与 81-v10-web-motion-menu.md，通过 build_scene_preview.mjs 与 audit_live_preview.mjs 完成全景分镜预览墙及 S/B/C 体检后再交用户拍板并同源渲染 MP4。"

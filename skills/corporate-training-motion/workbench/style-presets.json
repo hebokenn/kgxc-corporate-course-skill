@@ -1,6 +1,6 @@
 {
   "schema": "course-style-presets/3",
-  "version": "11.4.0",
+  "version": "2.1.0",
   "default_course_style": "editorial-print",
   "default_promo_style": "apple-liquid-glass",
   "local_custom_styles_dir": "~/.local/share/kgxc-course/styles",
@@ -127,7 +127,7 @@
         "ink": "#111111",
         "muted": "#444444",
         "faint": "#767676",
-        "line": "#111111",
+        "line": "rgba(17, 17, 17, 0.22)",
         "line_strong": "#111111",
         "stage_bg": "#F7F4EC"
       },

@@ -39,13 +39,17 @@ ALLOWED_CHOREOGRAPHY_MODES = {
     'radial_cycle', 'timeline_spotlight', 'editorial_strip',
     'bespoke_metaphor', 'custom_choreo',
     'camera_tour', 'actor_staging', 'steady_board',
+    'conveyor_gate', 'balance_ledger', 'money_pipe', 'relay_track',
+    'stamp_verdict', 'radar_zones', 'store_stage', 'stage_3d',
 }
 BUILTIN_SINGLE_USE_STAGES = {
     'radial_cycle', 'timeline_spotlight', 'editorial_strip',
     'hero_to_dock', 'center_grow_row',
+    'conveyor_gate', 'balance_ledger', 'money_pipe', 'relay_track',
+    'stamp_verdict', 'radar_zones', 'stage_3d',
 }
 LAZY_MOTION_PLAN_RE = re.compile(
-    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns|开场画满|全屏画满|开场铺满|提前画出|逐步点亮|像素密度|铺满率)',
+    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns|开场画满|全屏画满|开场铺满|提前画出|预先铺满|逐步点亮|变亮展示|先灰后亮|像素密度|铺满率|vDim|dim-opacity|四列卡片|三列等宽)',
     re.IGNORECASE,
 )
 
@@ -131,17 +135,22 @@ def validate_blueprint(data) -> dict:
     seen_ids = set()
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
-    is_v10 = bp_version.startswith('10.')
+    is_v22 = bp_version.startswith(('2.2', '2.3', '3.'))
+    is_v21 = bp_version.startswith(('2.1', '2.2', '2.3', '3.'))
+    is_v10 = bp_version.startswith('10.') or (is_v21 and not is_v22)
     strict_v91 = (
         bp_version.startswith(('9.1', '9.2', '9.3', '9.4', '9.5'))
+        or is_v21
         or (isinstance(data, dict) and data.get('require_motion_plan') is True)
     )
     strict_v93 = (
         bp_version.startswith(('9.3', '9.4', '9.5'))
+        or is_v21
         or (isinstance(data, dict) and data.get('require_transitions') is True)
     )
     strict_v94 = (
         bp_version.startswith(('9.4', '9.5'))
+        or is_v21
         or (isinstance(data, dict) and data.get('require_continuity') is True)
     )
     media_asset_scenes = {}
@@ -358,6 +367,11 @@ def validate_blueprint(data) -> dict:
         if is_custom:
             custom_visual_count += 1
 
+        if is_v21 and isinstance(sc.get('estimated_sec'), (int, float)) and float(sc['estimated_sec']) > 36.0:
+            errors.append(
+                f'{sid}: v2.1 禁止超长静态大场景（estimated_sec={sc["estimated_sec"]}s > 36s），请按动作单元拆分为 10–20s 连续小场景并配 magic_move / push_slide 衔接'
+            )
+
         if not (primary.startswith('custom:') or primary.startswith('custom_')) and primary in BUILTIN_SINGLE_USE_CHARTS:
             pattern_scenes.setdefault(primary, []).append(sid)
 
@@ -389,7 +403,7 @@ def validate_blueprint(data) -> dict:
                 consec_skeleton_scenes = []
             prev_non_store = {'scene_id': sid, 'skeleton': skeleton, 'primary': primary}
 
-    max_builtin_repeat = 3 if is_v10 else 1
+    max_builtin_repeat = 1 if is_v22 else (3 if is_v10 else 1)
     for pat, sids in sorted(pattern_scenes.items()):
         if len(sids) > max_builtin_repeat:
             errors.append(
@@ -397,9 +411,9 @@ def validate_blueprint(data) -> dict:
             )
 
     for stg, sids in sorted(stage_scenes.items()):
-        if len(sids) > max_builtin_repeat and (strict_v91 or is_v10):
+        if len(sids) > max_builtin_repeat and (strict_v91 or is_v10 or is_v22):
             errors.append(
-                f'同一集内现成舞台原语 "{stg}" 重复出现 {len(sids)} 次（上限 {max_builtin_repeat} 次）：{", ".join(sids)}；请按内容语义错开版式节奏'
+                f'同一集内预置动效原语 "{stg}" 重复出现 {len(sids)} 次（上限 {max_builtin_repeat} 次）：{", ".join(sids)}；请按本场业务内容新画专属定制 SVG/HTML 图形转化组件'
             )
 
     if non_store_with_skeleton >= 4:
@@ -409,7 +423,12 @@ def validate_blueprint(data) -> dict:
                     f'版式骨架 "{sk}" 在非实景场景中占比过高（{len(sids)}/{non_store_with_skeleton} > 50%：{", ".join(sids)}），请在居中留白、全宽流程、上下分层与左右交替间切换构图'
                 )
 
-    if not is_v10:
+    if is_v22:
+        if non_store_count >= 4 and custom_visual_count * 10 < non_store_count * 6:
+            errors.append(
+                f'v2.2 反模板复用硬门禁要求单集业务定制图形 (custom:*) 占比 ≥ 60%（当前 {custom_visual_count}/{non_store_count}），请为每场内容量身新画图形转化组件，勿反复套天平/管道/雷达'
+            )
+    elif not is_v10:
         if non_store_count >= 4 and custom_visual_count == 0:
             errors.append(
                 f'本集有 {non_store_count} 个非实景信息场景，但未规划任何业务现场定制图形 (custom:*)；严禁整集纯套内置组件排列组合'

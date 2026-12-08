@@ -1,79 +1,85 @@
 ---
 name: corporate-training-motion
-description: 酷果星创课程设计与制作统一入口（11.4.0 八套艺术媒介视觉风格 + 本机风格自由拓展库 + 16 套双模色板、47 个去 AI 味网页/图表/3D/无框编辑动效原语、DOM 双舞台 Magic Move、HTML 交互预览先行确认后再压 MP4 与跨元素碰撞双门禁验收）。先确认教学方案与逐字稿，再交付独立课件或经 HTML 预览拍板的精品课程视频与配套讲义/题库/作业。
+description: 酷果星创课程设计与制作统一入口（v2.3.0 去 PPT/Excel 卡片感 + Keynote 级构件生命周期与 Focus-to-Dock 聚焦归位 + 虚拟摄像机镜头 + Magic Move 2.0 跨场神奇移动 + 放开现代 CSS/SVG 高级动效 + 手机优先大字号与完整逐字稿保真）。先确认教学方案与完整逐字稿，再按独立片段画出动态 HTML 预览墙确认，最后同源合流配音并导出精品课程视频。
 ---
 
-# 酷果星创课程共创与制作（11.4.0）
+# 酷果星创课程共创与制作（2.3.0）
 
-## 0. 你的角色、审美北极星与去 AI 味铁律（高于一切技术规则）
+## 0. 核心北极星与七项绝对铁律（唯一方案，不做技术分叉）
 
-- **你的角色**：你是面向一线门店团队的**企业培训视觉导演与动态编辑设计师**，不是“为了跑通校验脚本而堆圆角卡片的刷题机器”。你的第一目标是让画面具备 **Apple Keynote 极简发布、瑞士杂志编辑排版、或高端工艺实景片** 的高级感与克制秩序，让学员在 1 秒内抓住唯一核心观点。
-- **反作弊与去 AI 味黑名单（出现任意一条，即使门禁 A 全绿也直接判整集不合格）**：
-  1. **严禁全局数字节拍条 / 伪进度块**（如每场顶部横跨 1~20 的 `beatRail` / `autoStepper`）及为凑像素差而造的假动态（`activeBand` / 悬空 `beatCursor` / 机械缩放白框 `emphCard`）；
-  2. **严禁“AI 蓝紫极光 + 48px 科技网格 + 满屏圆角卡片墙 + 无意义英文装饰 Kicker”**（如 `DOCUMENT TO COURSE AST`、`01 · LOCAL AUDIO ENGINE`、三列等宽玻璃框堆砌、半屏干空超过 1.5 秒、老式粗黑描边字幕）；
-  3. **严禁退化成换壳 PPT**，也严禁在蓝图里虚报 `shot_cuts` / `shared_anchor` 刷假字段过检。
+- **你的角色**：你是面向一线门店团队的**企业培训动态视觉导演（Apple Keynote / Vox 级动态信息图水准）**，彻底告别「PPT 母版壳子 + Excel 柱状白卡片」：按每一段真实业务内容**现场编排构件生命周期（出现 → 聚焦动作 → 弧线归位/退场）、虚拟摄像机推拉摇移、真实 SVG 实物形变与跨场 Magic Move 2.0 神奇移动**，让员工在**手机端**一眼抓主角、声画严丝合缝、把道理彻底讲透。
+- **七项绝对禁令（触发任意一条即判不合格，Preview 阶段即硬拦截）**：
+  1. **严禁 PPT 母版壳子与 Excel 卡片墙（v2.3.0 头号禁令）**：禁止全场死套 `renderSceneShell` 固定顶部大标题栏 + 满屏白底圆角 Div 卡片并排！优先采用**无框全画幅舞台（`data-wm-theater="full"`）+ 编排式动态排版（`WM.kineticMask`）+ 真实 SVG 实物造型（锯齿小票、合规模版、切割标尺、光路回流）**；多要点/多档位讲解严禁让卡片出生就焊死在格子里原地淡入，必须采用 **`WM.focusDockStage`（先在屏幕 C 位大特写讲透 → 弧线缩小飞入指定槽位停靠）** 或 **`WM.cameraRig`（推近特写 → 横移 → 拉远看全景）**；
+  2. **严禁缺位构件生命周期与生硬硬切**：禁止用 `if (phase) ... else ...` 让元素凭空蒸发，也禁止相邻场景之间毫无锚点硬翻页！每个核心构件须通过 **`WM.actor`（Build In → Multi-Keyframe Actions → Build Out）** 编排完整生命周期，且相邻场景之间必须安排 **`data-magic="..."` 共享元素锚点**触发 **Magic Move 2.0** 跨场弧线飞移与双态防拉伸融合；
+  3. **严禁反复复用预置模板（天平/管道/雷达/闸机/轨道/印章/3D 舞台）**：`WM.balanceLedger` / `moneyPipe` / `radarZones` 等预置原语降级为**单集每个最多用 1 次的示例积木**；非实景信息场景必须 **≥ 60% 使用 `WM.customRig(...)` 结合 `WM.actor` / `WM.focusDockStage` / `WM.cameraRig` / `WM.svgMorph` 现场新画定制动态画面**；
+  4. **严禁电脑小字（`mobile_font_size_violations`）**：1920×1080 画布必须遵循**手机优先大字号阶梯**——L1 主标题 `48–64px`、C 位聚焦标题 `40–52px`、正文/核心要点 **`≥ 28–32px`**、停靠小槽与辅助标注 **`≥ 22–24px`**、底部字幕 **`40–44px`**；彻底消灭 `13–20px` 蚂蚁字；
+  5. **严禁无分段粘连字幕或丢失业务符号**：字幕由 `tts_sync.py` / `build_live_preview.mjs` 按自然停顿切分为 **8–16 视觉字的短呼吸字幕条**（合并短句必须留清晰空格），**强制保留 `%`、小数点 `4.0%`、`AppleCare+`、`X-POS`**；
+  6. **严禁声画错位、抢跑剧透与为节奏擅自删稿**：每一句口播对应一个明确画面变化（禁止抢跑剧透后续细节）；经用户确认的完整逐字稿进入视频分镜时，**只能做自然语意拆句（分 Beat）与标音，严禁砍掉示例出处、算式依据、前提条件、后果解释与标准话术**（字数保留率须 `≥ 90%` 且核心数字/百分比零丢失）；
+  7. **严禁“先灰后亮”点亮式 PPT（`opacity_lightup_violations`）**：未出场内容不提前排满半透明占位框；门店实景戏统一在 `#dom-stage` 调用 `WM.storeStage`（`CourseActorsCute` 零滑步步态，便装顾客无 KG 标）。
 
-> **唯一权威规范**：视频制作与验收一律以 [视觉风格预设与去 AI 味设计守则（v11.1.0）](references/48-visual-style-presets.md)、[11.x HTML/SVG/3D 混合舞台、Magic Move 转场与三联帧审阅规范](references/80-v10-html-svg-director-and-review.md)、[网页级动效菜单与组合指南](references/81-v10-web-motion-menu.md) 与 `../elearning-course-design/SKILL.md` 为最高准则。
+> **唯一权威规范**：[视觉风格预设与去 AI 味守则](references/48-visual-style-presets.md)、[v2.3 去 PPT 化 Keynote 动效与预览规范](references/80-v10-html-svg-director-and-review.md)、[v2.3 构件生命周期与动效原语菜单](references/81-v10-web-motion-menu.md) 与 `../elearning-course-design/SKILL.md`。
 
-## 1. 主流程总览（HTML 实时预览先行，用户拍板后再压 MP4，省算力省时间）
+## 1. 主流程总览（分段独立画 → 一屏铺满 HTML 先看后做 → 确认后同源合流配音压 MP4）
 
-1. **建档与恢复**：
-   - 新课运行 `python3 SKILL_DIR/scripts/kgxc_course.py start COURSE --title 课名 --source 原件`，保留 `inputs/` 原件、建档并抽取浅色色板；恢复运行 `resume COURSE`。
-   - **模型通道**：严格沿用当前宿主原生已选模型，禁止擅自切换供应商或收费来源。
-2. **教学方案与大纲**：
-   - 读透原件（含图表/密集页），结合 [原件覆盖与现场讲解](../elearning-course-design/references/source-coverage-and-scope.md) 明确学习目标、内容取舍与推荐讲法；有重要影响的选择用结构化提问（最多 3 题）集中展示，再产出大纲 HTML。
-   - **授课立场**：代表酷果**总部团队发展中心**直接面向门店讲解，不在口播、字幕或封面自报部门；保留酷果星创开场问候语与完整收尾。
-3. **统一逐字稿与自查**：
-   - 编写完整口播逐字稿，完成作者自检（标题短促说人话 ≤ 14 字、隐藏全部小标题连读正文仍无缝衔接、面向全员/新人先讲白话概念与业务道理再给规则），生成原件覆盖对照报告 `workflow.py source-coverage COURSE --save report.json` 连同逐字稿 HTML 交用户确认。
-4. **独立分支：课件 或 视频**：
-   - **课件分支**：按要求交付 PPTX / DOCX / PDF / HTML 课件与逐字稿即可。
-   - **视频分支（v11.1.0 HTML 实时预览先行 → 确认后再渲染 MP4）**：
-     1. **制作偏好确认（含视觉媒介风格选择与本机拓展）**：用合并的结构化提问让用户确认 **视觉导演媒介风格**（内置 8 套艺术媒介：`hand-drawn` 手绘素描风 / `apple-liquid-glass` 苹果液态玻璃风 / `editorial-print` 纯中文纸刊版画风 / `bold-poster` 丝网版画海报风 / `watercolor` 水彩插画风 / `chalkboard` 粉笔黑板风 / `ink-wash` 东方宣纸水墨风 / `cinema-film` 35mm 胶片电影风，以及 `~/.local/share/kgxc-course/styles/` 中用户本机拓展风格）、顾客形象、花字、提示音效与配音音色，写入 `project/production-preferences.json`。若用户想新增专属画种，用 `node SKILL_DIR/scripts/manage_styles.mjs create ...` 保存到本机目录并长期复用。
-     2. **轻量视觉蓝图（`version: "11.4.0"`）**：规划全集场景、视觉风格、明暗节奏与无缝转场（`magic_move` / `diagonal_wipe` / `push_slide` / `depth_zoom` / `glass_sweep`），运行 `python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json>`。
-     3. **先交付 60fps 交互式 HTML 预览（省资源核心步骤，未确认前绝不空跑全片 MP4 压制）**：
-        - 基于 `workbench/motion/director_v11_dom_base.html` 与 `env.WM`（47 原语）编写导演 HTML（大型系列课先做 3 场样板定调，单集/宣传片可直接出完整交互 HTML）；
-        - 运行 `node SKILL_DIR/scripts/build_live_preview.mjs --html <director.html> --out <live_preview.html> [--audio-dir <audio>] [--meta-json <meta.json>]` 秒级打包单文件交互预览（内置 8 套艺术媒介 + 本机自定义风格实时切换与 `+ 拓展风格` 工坊）；
-        - 运行 `node SKILL_DIR/scripts/audit_live_preview.mjs --preview <live_preview.html> --out-dir <preview_audit>`（~5 秒）先做**无压片 DOM 溢出/跨元素重叠硬校验与全幕抽帧目视核查**；
-        - 确认零遮挡、无 AI 味后，**先交用户打开 HTML 预览确认画面、动效与风格**。
-     4. **用户确认后同源压制 MP4 与双门禁终审**：确认无误后，将同一份导演 HTML 源码送入 `render_director_incremental.mjs`（自动加载本机自定义风格）增量并行渲染 MP4，通过门禁 A + 门禁 B 后交付至 `~/Desktop/ai 制课/<课程名称>/`。
+1. **建档与恢复**：新课运行 `python3 SKILL_DIR/scripts/kgxc_course.py start COURSE --title 课名 --source 原件`（保留 `inputs/` 原件）；恢复运行 `resume COURSE`。全程严禁擅自切换宿主模型或付费通道。
+2. **教学方案、大纲与完整逐字稿**：读透原件（含密集图表页），结合 [原件覆盖与现场讲解](../elearning-course-design/references/source-coverage-and-scope.md) 输出教学大纲与自然口语、逻辑完整的逐字稿，生成原件覆盖对照报告交用户确认。
+3. **高保真拆句与轻量视觉蓝图（`version: "2.2.0"`）**：
+   - 将已确认逐字稿按自然语义拆成 `lines.json`（保留 100% 关键前提、算式依据与话术），调用 `tts_sync.check_script_fidelity()` 核验保留率 `≥ 90%` 且 `%`/关键数字零丢失；
+   - 编写蓝图并运行 `python3 SKILL_DIR/scripts/check_visual_blueprint.py <visual-blueprint.json>`（强制预置原语单集 ≤ 1 次、定制图形 `custom:* ≥ 60%`、逐句声画绑定）。
+4. **独立分支：课件 或 视频（v2.2.0 分段独立精绘 + 一屏铺满预览先行）**：
+   - **课件分支**：按要求生成并校验 PPTX / DOCX / PDF / HTML 课件与逐字稿。
+   - **视频分支（先看满屏动态 HTML 片段，满意后再配音和导 MP4）**：
+     1. **分段独立编写画面（每片段 1 个独立文件 `scenes/<scene_id>.js`）**：AI 每次只专注精绘 1 个片段（或 3–4 个开篇样板片段），每段从零设计专属 SVG/HTML 图形转化动画并调用 `registerScene(id, fn)` + `WM.customRig(...)`，避免一次写整集上千行代码导致的注意力摊薄与模板复用；
+     2. **免配音极速生成“全景分镜网格墙 + 全屏播放器”动态 HTML 预览**：
+        ```bash
+        node SKILL_DIR/scripts/build_scene_preview.mjs \
+          --scenes-dir <scenes_dir> --lines-json <lines.json> --meta-json <meta.json> \
+          --blueprint <blueprint.json> --out-dir <preview_dir> [--thumbs-dir <audit_dir>] [--style apple-liquid-glass]
+        ```
+        - 默认打开为**一屏铺满全部场景的网格预览墙**（类似视觉故事板网格，每格展示该段高清实渲染画面与时长；点击任意卡片立刻进入 100% 满屏 60fps 播放本段，点击「▶ 从头连播全篇」即可连起来完整观看，按 `Esc` 返回全景墙，自带 8 风格实时切换；不做无意义的手机缩小模拟）；
+     3. **Chrome 自动体检（S/B/C + 手机字号 + 防重叠）**：
+        - 运行 `node SKILL_DIR/scripts/audit_live_preview.mjs --preview <preview_all.html> --out-dir <preview_audit>`：核查 `dom_overflow_violations`、`mobile_font_size_violations`、`opacity_lightup_violations`、`opening_spoiler_dump_violations`、`scene_liveness_violations` 与 `S/B/C` 真实演变，并将审计高清代表帧注入全景网格墙；
+        - 先交全景分镜预览墙给用户审看，按用户反馈**只精准修改对应单个 `scenes/<scene_id>.js`**；
+     4. **同源合流配音、已确认音效与压制 MP4（仅在用户确认预览后执行）**：
+        - 同一批 `scenes/*.js` 装配出的 `director.html` 直接接入 `tts_sync.py` 生成的真实 Qwen3-TTS 多角色配音与分段字幕（所有动画按 `steps[k].speechStart` 自动弹性对齐，无需重写代码）；
+        - **音效白名单铁律**：最终导出混音时**只能使用用户已试听确认的内置音源**——`teaching-native-v1`（`ding`、`dudong`）与 `course-editorial-v1`（`page_turn`、`paper_slide`、`wind_swoosh`、`studio_forward`、`zen_wake`、`glass_snap`、`organic_focus`、`studio_step`、`minimal_notif`），严禁擅自使用未确认音效或合成音；经 `render_director_incremental.mjs` 压制 30fps MP4 并通过门禁 A + 门禁 B 后交付至 `~/Desktop/ai 制课/<课程名称>/`。
 
-## 2. v11.0.0 八大艺术媒介与本机可扩展架构（Style Preset × 16 色板，HTML/CSS+SVG+3D 主力）
+## 2. v2.1.0 统一 HTML/SVG/CSS3D 舞台与物理动作原语体系
 
-- **非实景信息页与混合媒体页 → 一律优先用 `director_v11_dom_base.html` + `env.WM`（47 原语）**：
-  - **八套内置艺术媒介 + 本机自定义风格库 × 16 套 WCAG 色板正交组合**（详见 [48-visual-style-presets.md](references/48-visual-style-presets.md)）：`hand-drawn`（纸纹 + 微抖钢笔 + 彩铅排线）/ `apple-liquid-glass`（流动光场 + 液态玻璃光学折射透镜）/ `editorial-print`（纯中文宋体版画，零装饰小英文）/ `bold-poster`（丝网印刷网点 + 粗黑硬偏移阴影）/ `watercolor`（水彩纸 + 湿边晕染）/ `chalkboard`（深墨绿黑板 + 粉笔笔触）/ `ink-wash`（宣纸纤维 + 水墨朱砂印）/ `cinema-film`（35mm 银盐胶片暗房调色），用户可通过预览页 `+ 拓展风格` 或 `scripts/manage_styles.mjs` 在 `~/.local/share/kgxc-course/styles/` 持续拓展并永久保留。
-  - **无框编辑与电影动效原语**：除商业图表（`waterfallChart` / `trendChart` / `funnelFlow`）、3D 设备（`deviceShowcase`）、光标放大镜（`uiWalkthrough`）、自动避让外轮廓裁切节点拓扑（`nodeGraph`）外，内置 9 大 Awwwards/Apple.com 级高级动效与无框巨字排版 `WM.kineticHero` / `WM.editorialSplit` / `WM.metricRuler`。
-  - **跨元素碰撞硬保护**：`WM.nodeGraph` 节点外轮廓裁切连线 + 边标签自动避让节点包围盒、`WM.svgFlowLine` 严禁线条未绘出先飘点、`WM.auditDomOverflow` 跨元素重叠检测（`element_overlap`）。
-  - 所有动效由确定性时间轴 `window.renderFrame(frameIdx, t, data)` 根据 `st.sceneT` 和 `steps[k].speechStart` 纯函数驱动，**严禁依赖 CSS `transition` / `@keyframes`**。
-- **实景门店人物戏（`cinematic_store`）→ Canvas 人物舞台 + 实底 HTML/SVG 信息层**：
-  - 保留 `CourseActorsCute`（`actors_v3_cute.js`）与 `drawCinematicAppleStore`（`visual_metaphors.js`）；行走必传 `walkState`，顾客穿便装无 KG 标，对话气泡用 `VM.drawSmartSpeakerBubble` 避开人物与灯箱；叠在实景上的文字卡必须 **100% 实底不透明**。
-- **固定品牌框架与机位**：
-  - 顶栏静谧品牌条、单行无标点字幕（`y = 988`）、底部分段章节进度条（`48px` 融合胶囊）固定在 `#chrome-canvas` 层，跨场锚定不动；
-  - 全片默认锁定机位（`DS.steadyCamera()`），实景道具特写可用 `DS.evalShotCuts` 离散切景，禁止缓慢推进（Ken Burns）与左右晃镜。
-- **配音同步**：统一经 `scripts/tts_sync.py --strict-beats` 合成多角色 Qwen3-TTS 配音（支持 `tts_text` 发音覆写），片尾施加 `0.35s` 柔和淡出，封面仅第 0 帧显示并写入 `attached_pic`。
-- **模型分工建议**：视觉分镜、3 场样板设计与门禁 B 看图审片优先由具备强多模态视觉审美能力的模型（或人工看拼图）把关；偏代码执行型模型应严格按已确认的 HTML/CSS + SVG 样板母版扩展全片与跑工程脚本，不从零凭空手算 Canvas 坐标。
+- **全场景统一跑在 `#dom-stage`（不再强分 Canvas 与 HTML 两套割裂世界）**：
+  - **六大物理动作隐喻原语（治“干讲制度/算账/协作/案例/分层”退化成卡片墙）**：
+    - `WM.conveyorGate`（流水线扫码闸机 + 黄牌分流 + 红牌物理栏杆砸落拦截，专治多条风控与审批红线）
+    - `WM.balanceLedger`（动态杠杆天平 + 权重块掉落压秤 + 净收益比例尺，专治成本vs利润、直降vs返利算账）
+    - `WM.moneyPipe`（多舱储液管道 + 钱币/订单数据包沿管路流动与阀门闭环，专治返利池/回款/升级路径）
+    - `WM.relayTrack`（多角色接力轨道 + 接力棒推进 + 卡点红灯拦停排障，专治门店×SMB×审批多方协同）
+    - `WM.stampVerdict`（单卡聚焦进退场 + 物理旋转大印章砸落批注 + 顶部已判小计数点，彻底取代 6 张误区平铺卡）
+    - `WM.radarZones`（同心波纹半径雷达 + 分象限自动避让引线标牌，专治客群分级、商圈容量与风控维度）
+  - **统一 HTML/SVG 实景舞台 `WM.storeStage` + 确定性 `WM.stage3D` 空间景深舞台**：
+    - `WM.storeStage` 内建商店门头/企业专区/会议室矢量布景、真机台面道具、自动触发 `CourseActorsCute` 零滑步步态角色（便装顾客无 KG 标）、自动避让头部的 HTML 清晰对白气泡，以及可随时拉近屏幕的 `focusDevice` 交互特写；
+    - `WM.stage3D` 提供严格锁定关键机位的 CSS 3D 透视景深多平面舞台（切视角时平滑 spring 到位，静止时绝对锁定不晃动），搭配现有商业图表（`waterfallChart` / `trendChart` / `funnelFlow` / `nodeGraph`）、`uiWalkthrough` / `deviceShowcase` 与无框排版原语。
+- **深浅兼容的八套真实艺术媒介引擎（Style Preset × 16 色板正交）**：
+  - `director_v11_dom_base.html` 现已修复 `renderCover` 切正片时的透明底与隐藏 Chrome 泄漏，新增**随 8 套视觉风格同步材质变形的 HTML 分段章节进度条**（`WM.segmentedProgressBar` + `#dom-progress-bar`，并在 `minimal` 与 `course` 模式下同时生效），所有原语统一接入 `data-wm-surface="1"` 与 semantic `--ok`/`--error`/`--gold` 色保护，且 `store-mode` 实景舞台与 `uiWalkthrough` 微缩软件 UI 在黑板/胶片电影等深色风格下保持高对比清晰隔离。
+  - **单代码多风格低成本预览工作流**：模型只编写 1 份语义化场景脚本并构建 1 份内置 8 风格切换栏的 `live_preview.html`；**Chrome `audit_live_preview.mjs` 与视觉看图默认只跑 1 套当前首选主风格**（绝不每课全跑 8 套截图浪费多模态 token），其余风格由用户在浏览器零成本实时切看挑选；若最终拍板风格不同于初审风格，仅对定稿风格补跑 1 次快速复核即可按该单风格渲染 MP4。
+- **放开现代 CSS 表现力 + 确定性时间轴同步**：
+  - **不限制现代 CSS 视觉能力**：鼓励大胆使用 `clip-path`、`backdrop-filter`、`filter: blur/drop-shadow`、3D `perspective/rotateX/Y`、径向聚光灯、光带渐变、矢量遮罩与 SVG 路径形变（`WM.svgMorph`）打造高级质感；
+  - 所有关键帧进度仍由 `st.sceneT` 与 `steps[k].speechStart` 确定性算出（保证 60fps 任意拖拽预览与 30fps Puppeteer 导 MP4 100% 严丝合缝，避免因浏览器计时器漂移丢帧）；
+  - 统一经 `scripts/tts_sync.py --strict-beats` 合成 Qwen3-TTS 多角色配音，片尾留 `0.35s` 柔和淡出，封面仅第 0 帧显示并写入 `attached_pic`。
 
-## 3. 不可跳过的双验收门禁（门禁 A 查工程底线，门禁 B 查审美与随讲演进）
+## 3. 双验收门禁（门禁 A 拦截真退化，门禁 B 看动态演进）
 
-每支样板与每集正片交付前**必须同时通过**：
-
-1. **门禁 A（自动化工程硬校验，返回码必须为 0）**：
+1. **门禁 A（自动化硬校验，返回码必须为 0）**：
    ```bash
    python3 SKILL_DIR/scripts/verify_delivery.py <video.mp4> --srt <sub.srt> --cover <cover.png> --timeline <timeline.json> --render-audit <render_audit.json> --visual-blueprint <visual-blueprint.json> --strict-ppt-guard --require-attached-pic
    ```
-   - 只拦客观硬伤与真正死屏：连续 ≥ 7.5s 内容区几乎零变化（已排除顶部 20% 防止顶部进度条作弊）、跨句动画归零重播、开场剧透画满、画面抢先旁白（>80ms）、走路飘移、文字压人、字号过小、实景半透明透底、缺字白洞、同屏数据复述/双标题、**DOM 容器文字溢出或撞入底部字幕区（`dom_overflow_violations`）**、音画/封面/字幕/尾音缺陷。
-   - **不再强制每句大面积像素差或强刷 `recordMotionElement` 遥测**，让精致的局部 SVG/DOM 动画自然通过。
-2. **门禁 B（三联帧 + 台词语义审阅，真正决定过不过关）**：
+   - 硬拦截：`opacity_lightup_violations`（先灰后亮）、`static_ppt_grid_violations`（静态白框网格）、`scene_liveness_violations`（动态场无演进/无动作状态变化）、`opening_spoiler_dump_violations`（开场剧透）、连续 `≥ 7.5s` 中区零变化、动画归零重播、抢先旁白（`>80ms`）、滑步飘移、重叠溢出（`dom_overflow_violations`）、双标题/重复数据/装饰英文/缺字/尾音异常与封面校验失败。
+2. **门禁 B（MP4 三联帧 + 预览 S/B/C 核查，4 条一票否决）**：
    ```bash
    python3 SKILL_DIR/scripts/build_review_sheet.py <video.mp4> --timeline <timeline.json> --out-dir <review_dir>
    ```
-   - 打开或查看生成的 `review_triplets.html`（每场 A 开场 / B 中段 / C 收尾 + 当刻真实台词）与 `review_overview_3x3.png`（9 场缩略总览图），逐项执行 **4 条一票否决**：
-     1. **无过检外挂**：无顶部 1~20 节拍条、无空画布悬空线、无机械缩放白框；
-     2. **随讲解真演进**：A → B → C 的变化严格对应下方台词推进，遮住字幕仍能看出逻辑递进；
-     3. **排版克制均衡**：非呆板白框堆字、留白有重心、文字不贴边拥挤、1 秒看清唯一视觉主角；
-     4. **实景洁净**：UI 与气泡不压人物、货架与灯箱，首帧封面与尾句收尾干净无截断。
+   - ① 无假进度条/晃动充数外挂；② `S → B → C`（0.45s 起态 → 中段动作 → 收尾）存在明确物理动作或实体状态演变，绝无整张灰卡片原地变亮；③ 版面克制、1 秒抓住视觉主角、无穿线溢出；④ 实景人物不压字牌、首帧封面与尾句收尾干净无截断。
 
 ## 4. 增量渲染与参考文档
 
-- 增量并行渲染：`node SKILL_DIR/scripts/render_director_incremental.mjs --html <director.html> --audio-dir <audio> --out-dir <out> --tmp-dir <tmp> --meta-json <meta.json> [--blueprint <visual-blueprint.json>] [--intro <intro.mp4> --outro <outro.mp4>] [--workers 3]`（已原生兼容 `window.__DOM_STAGE__ = true` 的 HTML/CSS + SVG 混合舞台）。
+- 增量并行渲染：`node SKILL_DIR/scripts/render_director_incremental.mjs --html <director.html> --audio-dir <audio> --out-dir <out> --tmp-dir <tmp> --meta-json <meta.json> [--blueprint <visual-blueprint.json>] [--intro <intro.mp4> --outro <outro.mp4>] [--workers 3]`。
 - 过程文件默认保留在课程工程内，正式成品交付至 `~/Desktop/ai 制课/<课程名称>/`。
-- 详细参考：[10.1.0 HTML/CSS+SVG 网页级动效舞台与三联帧审阅规范](references/80-v10-html-svg-director-and-review.md)、[网页级动效菜单与组合指南](references/81-v10-web-motion-menu.md)、[花字与原库音效](references/46-flower-text-and-native-sfx.md)、[封面与收尾检查](references/37-cover-and-delivery-finish.md)、[情境表演与步态](references/48-situational-acting.md)、[本地 Qwen3-TTS 配音](references/23-local-qwen3-voice.md)。
+- 详细参考：[HTML/SVG/3D 统一剧场舞台与 S/B/C 审阅规范](references/80-v10-html-svg-director-and-review.md)、[网页级与物理隐喻动效菜单](references/81-v10-web-motion-menu.md)、[视觉风格预设与拓展规范](references/48-visual-style-presets.md)、[花字与原库音效](references/46-flower-text-and-native-sfx.md)、[封面与收尾检查](references/37-cover-and-delivery-finish.md)、[情境表演与步态](references/48-situational-acting.md)、[本地 Qwen3-TTS 配音](references/23-local-qwen3-voice.md)。

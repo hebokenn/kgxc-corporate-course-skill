@@ -142,16 +142,18 @@ async function main() {
       await new Promise(r => setTimeout(r, 100));
     }
 
-    // Hide HUD + optionally apply style override + read segments
+    // Hide HUD + optionally apply style override + read segments + init preview process auditor
     const initEv = await cdp.send('Runtime.evaluate', {
       expression: `(() => {
         window.__PREVIEW_API__.setHudVisible(false);
         ${args.style ? `window.__PREVIEW_API__.setStyle(${JSON.stringify(args.style)});` : ''}
+        if (typeof window.initAudit === 'function') window.initAudit({ previewMode: true });
         return {
           fps: window.__PREVIEW_API__.fps,
           totalDur: window.__PREVIEW_API__.totalDur,
           segments: window.__PREVIEW_API__.segments,
           bridges: window.__PREVIEW_API__.bridges,
+          lines: (window.__DATA__ && window.__DATA__.lines) || [],
           hasCover: typeof window.renderCover === 'function',
         };
       })()`,
@@ -162,41 +164,66 @@ async function main() {
     const violations = [];
     const snapshots = [];
 
-    // Optional Cover snapshot
+    // Optional Cover snapshot (must NEVER leak transparent bg or hidden chrome into subsequent scenes!)
     if (info.hasCover) {
       await cdp.send('Runtime.evaluate', {
-        expression: 'window.renderCover(window.__DATA__.epMeta || {})',
+        expression: `(() => {
+          const out = window.renderCover(window.__DATA__.epMeta || {});
+          const ds = document.getElementById('dom-stage');
+          const pb = document.getElementById('dom-progress-bar');
+          if (pb) pb.style.display = 'none';
+          if (typeof out === 'string' && ds) {
+            ds.innerHTML = out;
+            const cc = document.getElementById('chrome-canvas');
+            if (cc) cc.style.display = 'none';
+          }
+          return true;
+        })()`,
         returnByValue: true,
       });
       await new Promise(r => setTimeout(r, 60));
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 });
       const coverPath = path.join(absOut, '00_cover.jpg');
       fs.writeFileSync(coverPath, Buffer.from(shot.data, 'base64'));
-      snapshots.push({ scene_id: 'cover', t: 0, file: coverPath });
+      snapshots.push({ scene_id: 'cover', tag: 'COVER', t: 0, file: coverPath });
     }
 
-    // Check A/B/C checkpoints for each scene + snapshot peak frame (C/0.78)
+    // Check every beat midpoint + S/B/C checkpoints with full DOM & anti-PPT process telemetry,
+    // and capture S (start 0.45s), B (mid 54%), and C (end 86%) keyframes for visual progression review.
     for (let idx = 0; idx < info.segments.length; idx++) {
       const seg = info.segments[idx];
       const tStart = seg.startFrame / fps;
       const tEnd = seg.endFrame / fps;
       const dur = Math.max(0.2, tEnd - tStart);
+      const sceneBeats = (info.lines || []).filter(ln => ln.scene_id === seg.scene_id);
       const checkpoints = [
-        { tag: 'A', t: tStart + dur * 0.16 },
-        { tag: 'B', t: tStart + dur * 0.54 },
-        { tag: 'C', t: tStart + dur * 0.84 },
-      ];
+        { tag: 'S', t: Math.min(tEnd - 0.08, tStart + Math.min(0.45, dur * 0.12)), saveShot: true },
+        ...sceneBeats.map((ln, bi) => ({
+          tag: `beat_${ln.id || bi}`,
+          t: clampTime((Number(ln.start || tStart) + Number(ln.end || tEnd)) * 0.5, tStart + 0.05, tEnd - 0.05),
+          saveShot: false,
+        })),
+        { tag: 'B', t: tStart + dur * 0.54, saveShot: true },
+        { tag: 'C', t: tStart + dur * 0.86, saveShot: true },
+      ].sort((a, b) => a.t - b.t);
+
+      function clampTime(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
       for (const cp of checkpoints) {
         const res = await cdp.send('Runtime.evaluate', {
           expression: `(async () => {
-            window.__PREVIEW_API__.seekTo(${cp.t.toFixed(4)});
+            const fIdx = Math.max(0, Math.round(${cp.t.toFixed(4)} * ${fps}));
+            window.renderFrame(fIdx, ${cp.t.toFixed(4)}, window.__DATA__, { skipAudit: false });
             if (typeof window.__WAIT_FRAME_READY__ === 'function') await window.__WAIT_FRAME_READY__();
-            const found = [];
-            const mockAuditor = { recordDomOverflow(id, detail) { found.push({ id, ...detail }); } };
             const domStage = document.getElementById('dom-stage');
-            const captionTopY = (window.__STYLE_PRESET__?.chrome_mode === 'course') ? 934 : 958;
-            window.WebMotion.auditDomOverflow(domStage, mockAuditor, { captionTopY });
-            return found;
+            const chromeCanvas = document.getElementById('chrome-canvas');
+            const bgInline = domStage ? domStage.style.background : '';
+            const isStoreMode = domStage ? domStage.classList.contains('store-mode') : false;
+            const chromeHidden = chromeCanvas ? getComputedStyle(chromeCanvas).display === 'none' : false;
+            const coverLeaked = (bgInline === 'transparent' && !isStoreMode) || chromeHidden;
+            return { coverLeaked, bgInline, chromeHidden };
           })()`,
           awaitPromise: true,
           returnByValue: true,
@@ -204,16 +231,48 @@ async function main() {
         if (res.exceptionDetails) {
           throw new Error(`Scene ${seg.scene_id}@${cp.tag} threw: ${res.exceptionDetails.exception?.description || res.exceptionDetails.text}`);
         }
-        const list = Array.isArray(res.result?.value) ? res.result.value : [];
-        for (const v of list) {
-          violations.push({ scene_id: seg.scene_id, checkpoint: cp.tag, t: Number(cp.t.toFixed(2)), ...v });
+        const stRes = res.result?.value || {};
+        if (stRes.coverLeaked) {
+          violations.push({
+            scene_id: seg.scene_id,
+            checkpoint: cp.tag,
+            t: Number(cp.t.toFixed(2)),
+            reason: 'cover_leak_stage_transparent_or_chrome_hidden',
+            bgInline: stRes.bgInline,
+            chromeHidden: stRes.chromeHidden,
+          });
         }
-        if (cp.tag === 'C') {
+        if (cp.saveShot) {
           const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 });
-          const fname = `${String(idx + 1).padStart(2, '0')}_${seg.scene_id}.jpg`;
+          const fname = `${String(idx + 1).padStart(2, '0')}_${seg.scene_id}_${cp.tag}.jpg`;
           const fpath = path.join(absOut, fname);
           fs.writeFileSync(fpath, Buffer.from(shot.data, 'base64'));
-          snapshots.push({ scene_id: seg.scene_id, t: Number(cp.t.toFixed(2)), file: fpath });
+          snapshots.push({ scene_id: seg.scene_id, tag: cp.tag, t: Number(cp.t.toFixed(2)), file: fpath });
+        }
+      }
+    }
+
+    const finEv = await cdp.send('Runtime.evaluate', {
+      expression: 'typeof window.finalizeAudit === "function" ? window.finalizeAudit() : null',
+      returnByValue: true,
+    });
+    const processAudit = finEv.result?.value || null;
+    if (processAudit) {
+      const hardGroups = [
+        'dom_overflow_violations',
+        'mobile_font_size_violations',
+        'double_headline_violations',
+        'decorative_english_violations',
+        'opacity_lightup_violations',
+        'static_ppt_grid_violations',
+        'opening_spoiler_dump_violations',
+        'scene_liveness_violations',
+        'text_actor_overlap_violations',
+        'floating_walk_violations',
+      ];
+      for (const grp of hardGroups) {
+        for (const item of (processAudit[grp] || [])) {
+          violations.push({ type: grp, ...item });
         }
       }
     }

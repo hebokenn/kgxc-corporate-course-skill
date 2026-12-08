@@ -76,10 +76,168 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     height: 1080px;
     flex: 0 0 auto;
     overflow: hidden;
-    border-radius: 14px;
-    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.10);
+    border-radius: 0;
+    box-shadow: none;
     transform-origin: center center;
   }
+  body.mode-wall {
+    background: #F4F6FA !important;
+    overflow-y: auto !important;
+    display: block !important;
+  }
+  body.mode-wall > #kgxc-preview-viewport,
+  body.mode-wall #kgxc-preview-hud,
+  body.mode-wall #kgxc-hud-hint {
+    display: none !important;
+  }
+  .kgxc-wall-thumb #kgxc-preview-viewport {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    transform-origin: top left !important;
+    z-index: 4 !important;
+    display: block !important;
+  }
+  .kgxc-mini-stage-wrap {
+    position: absolute;
+    left: 0; top: 0;
+    width: 1920px; height: 1080px;
+    transform-origin: top left;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .kgxc-mini-stage-wrap .dom-stage-layer {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+  }
+  .kgxc-mini-sub {
+    position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+    padding: 10px 28px; border-radius: 14px;
+    background: rgba(18, 22, 32, 0.84); color: #FAFAFC;
+    font-size: 38px; font-weight: 800; white-space: nowrap; z-index: 8;
+  }
+  .kgxc-wall-card.is-inline-playing {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35), 0 14px 36px rgba(37, 99, 235, 0.16);
+  }
+  .kgxc-wall-card.is-inline-playing .kgxc-wall-play-overlay,
+  .kgxc-wall-card.is-inline-playing .kgxc-wall-dur,
+  .kgxc-wall-card.is-inline-playing .kgxc-mini-stage-wrap {
+    display: none !important;
+  }
+  .kgxc-inline-ctrl {
+    display: none; align-items: center; gap: 8px;
+    padding: 8px 12px; background: #0F172A; color: #F8FAFC;
+    font-size: 12px; font-weight: 700;
+  }
+  .kgxc-wall-card.is-inline-playing .kgxc-inline-ctrl { display: flex; }
+  .kgxc-inline-ctrl input[type="range"] {
+    flex: 1; min-width: 60px; accent-color: #38BDF8; cursor: pointer;
+  }
+  .kgxc-inline-btn {
+    border: 1px solid rgba(148, 163, 184, 0.32); background: rgba(30, 41, 59, 0.9);
+    color: #F8FAFC; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .kgxc-inline-btn:hover { background: rgba(51, 65, 85, 0.95); }
+  .kgxc-inline-btn.is-accent { background: #2563EB; border-color: #3B82F6; }
+  #kgxc-wall-root {
+    display: none;
+    min-height: 100vh;
+    padding: 20px 28px 44px;
+    box-sizing: border-box;
+    color: #141824;
+  }
+  body.mode-wall #kgxc-wall-root { display: block; }
+  .kgxc-wall-top {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; margin: -20px -28px 22px;
+    background: rgba(244, 246, 250, 0.92); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .kgxc-wall-title { font-size: 20px; font-weight: 900; color: #111827; display: flex; align-items: center; gap: 10px; }
+  .kgxc-wall-sub { font-size: 13px; font-weight: 700; color: #64748B; }
+  .kgxc-wall-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .kgxc-wall-playall {
+    border: 0; border-radius: 10px; padding: 9px 18px; cursor: pointer;
+    background: #2563EB; color: #FFFFFF; font-size: 14px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+  }
+  .kgxc-wall-playall:hover { background: #1D4ED8; }
+  .kgxc-wall-styles { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .kgxc-wall-style-btn {
+    border: 1px solid #CBD5E1; background: #FFFFFF; color: #334155;
+    border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .kgxc-wall-style-btn.is-active { background: #1E293B; color: #FFFFFF; border-color: #1E293B; }
+  .kgxc-wall-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 22px;
+    width: 100%;
+  }
+  .kgxc-wall-card {
+    background: #FFFFFF; border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    display: flex; flex-direction: column;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+  }
+  .kgxc-wall-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+  }
+  .kgxc-wall-thumb {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #E2E8F0; overflow: hidden;
+  }
+  .kgxc-wall-thumb img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .kgxc-wall-play-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(15, 23, 42, 0.14); opacity: 0; transition: opacity 0.15s ease;
+  }
+  .kgxc-wall-card:hover .kgxc-wall-play-overlay { opacity: 1; }
+  .kgxc-wall-play-circle {
+    width: 58px; height: 58px; border-radius: 999px;
+    background: rgba(37, 99, 235, 0.94); color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; padding-left: 4px;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+  }
+  .kgxc-wall-dur {
+    position: absolute; right: 10px; bottom: 10px;
+    padding: 3px 9px; border-radius: 6px;
+    background: rgba(15, 23, 42, 0.78); color: #F8FAFC;
+    font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+  .kgxc-wall-idx {
+    position: absolute; left: 10px; top: 10px;
+    padding: 3px 9px; border-radius: 6px;
+    background: rgba(37, 99, 235, 0.90); color: #FFFFFF;
+    font-size: 12px; font-weight: 900;
+  }
+  .kgxc-wall-meta {
+    padding: 13px 16px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .kgxc-wall-card-title {
+    font-size: 16px; font-weight: 900; color: #111827; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kgxc-wall-card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .kgxc-wall-card-id { font-size: 12px; font-weight: 700; color: #64748B; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kgxc-wall-card-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .kgxc-wall-mini-btn {
+    border: 1px solid #CBD5E1; background: #F8FAFC; color: #1E293B;
+    border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .kgxc-wall-mini-btn:hover { background: #E2E8F0; }
+  .kgxc-wall-mini-btn.is-primary { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
   #kgxc-preview-hud {
     position: fixed;
     left: 50%;
@@ -264,25 +422,30 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     // 1. Wrap stage layers into a responsive 1920x1080 viewport box
     const vp = document.createElement('div');
     vp.id = 'kgxc-preview-viewport';
-    const layerIds = ['store-canvas', 'dom-stage', 'dom-stage-in', 'dom-magic-layer', 'chrome-canvas'];
+    const layerIds = ['store-canvas', 'dom-stage', 'dom-stage-in', 'dom-magic-layer', 'chrome-canvas', 'dom-progress-bar'];
     for (const id of layerIds) {
       const node = document.getElementById(id);
       if (node) vp.appendChild(node);
     }
+    vp.addEventListener('click', (e) => {
+      const target = e.target && e.target.closest ? e.target.closest('[data-seek-t]') : null;
+      if (!target) return;
+      const tSeek = parseFloat(target.getAttribute('data-seek-t'));
+      if (Number.isFinite(tSeek)) seekTo(tSeek);
+    });
     document.body.prepend(vp);
 
     function fitViewport() {
-      const padW = 36;
-      const padH = hud.classList.contains('is-hidden') ? 36 : 168;
-      const s = Math.min((window.innerWidth - padW) / 1920, (window.innerHeight - padH) / 1080);
+      // Full-viewport edge-to-edge 16:9 fill
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
       vp.style.transform = 'scale(' + Math.max(0.18, s).toFixed(4) + ')';
-      vp.style.marginBottom = hud.classList.contains('is-hidden') ? '0px' : '108px';
+      vp.style.marginBottom = '0px';
     }
 
-    // 2. Build interactive HUD
+    // 2. Build interactive HUD (auto-hides during playback so full screen stays clean)
     const hint = document.createElement('div');
     hint.id = 'kgxc-hud-hint';
-    hint.textContent = '实时动效预览 · 空格播放 · ←/→ 逐帧 · H 隐藏控制条';
+    hint.textContent = '一屏铺满动效预览 · 空格播放 · Esc 返回全景墙 · H 控制条';
     document.body.appendChild(hint);
 
     const hud = document.createElement('div');
@@ -301,11 +464,15 @@ function buildPreviewOverlayCode(previewPayloadJson) {
         ];
     hud.innerHTML =
       '<div class="kgxc-hud-row">' +
+        '<button id="kgxc-back-wall" class="kgxc-btn" title="返回全景分镜墙 (Esc)">⊞ 全景墙</button>' +
         '<button id="kgxc-play" class="kgxc-btn is-primary">▶ 播放</button>' +
+        '<button id="kgxc-prev-seg" class="kgxc-btn" title="上一段">⏮</button>' +
+        '<button id="kgxc-next-seg" class="kgxc-btn" title="下一段">⏭</button>' +
         '<span id="kgxc-time" class="kgxc-time">00:00.0 / 00:00.0</span>' +
         '<div class="kgxc-scrubber-wrap"><input id="kgxc-scrubber" type="range" min="0" max="1000" value="0" step="1" /></div>' +
         '<button id="kgxc-speed" class="kgxc-btn">1.0×</button>' +
-        '<button id="kgxc-kA" class="kgxc-btn" title="本场开场">A</button>' +
+        '<button id="kgxc-loop" class="kgxc-btn" title="单段循环 / 连播切换">🔁 单段循环</button>' +
+        '<button id="kgxc-kA" class="kgxc-btn" title="本场开场">S</button>' +
         '<button id="kgxc-kB" class="kgxc-btn" title="本场中段">B</button>' +
         '<button id="kgxc-kC" class="kgxc-btn" title="本场收尾">C</button>' +
         '<span id="kgxc-state-badge" class="kgxc-badge">LIVE</span>' +
@@ -386,9 +553,294 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     const speeds = [0.5, 1.0, 1.5];
     let speedIdx = 1;
     let playing = false;
+    let loopSegment = segments.length <= 1;
+    let hudAutoHideTimer = null;
     let curT = 0;
     let lastRaf = 0;
     let lastRenderedKey = '';
+    const loopBtn = document.getElementById('kgxc-loop');
+    const backWallBtn = document.getElementById('kgxc-back-wall');
+    if (loopBtn) loopBtn.classList.toggle('is-primary', loopSegment);
+
+    // 2.5 Build Storyboard Gallery Wall (live style-reactive DOM cards + inline mini-player + optional fullscreen)
+    const wallMeta = PREVIEW.sceneCards || [];
+    const hasWall = segments.length > 1 && PREVIEW.defaultView === 'wall';
+    const wallRoot = document.createElement('div');
+    wallRoot.id = 'kgxc-wall-root';
+    document.body.appendChild(wallRoot);
+
+    let inlineIdx = -1;
+
+    function fitWallMiniStages() {
+      wallRoot.querySelectorAll('.kgxc-wall-thumb').forEach(thumb => {
+        const w = thumb.clientWidth || 380;
+        const sc = (w / 1920).toFixed(5);
+        const wrap = thumb.querySelector('.kgxc-mini-stage-wrap');
+        if (wrap) wrap.style.transform = 'scale(' + sc + ')';
+        if (thumb.contains(vp)) {
+          vp.style.transform = 'scale(' + sc + ')';
+          vp.style.marginBottom = '0px';
+        }
+      });
+    }
+
+    function detachInlinePlayer() {
+      if (inlineIdx >= 0) {
+        const prevCard = wallRoot.querySelector('.kgxc-wall-card[data-widx="' + inlineIdx + '"]');
+        if (prevCard) prevCard.classList.remove('is-inline-playing');
+      }
+      inlineIdx = -1;
+      if (vp.parentNode !== document.body) {
+        document.body.prepend(vp);
+      }
+    }
+
+    function openInlineAt(idx, autoPlay) {
+      const seg = segments[idx];
+      if (!seg) return;
+      if (inlineIdx === idx) {
+        setPlaying(!playing);
+        return;
+      }
+      detachInlinePlayer();
+      document.body.classList.add('mode-wall');
+      const card = wallRoot.querySelector('.kgxc-wall-card[data-widx="' + idx + '"]');
+      const thumb = card ? card.querySelector('.kgxc-wall-thumb') : null;
+      if (!card || !thumb) {
+        openPlayerAt(seg.startFrame / fps + 0.01, true, autoPlay);
+        return;
+      }
+      inlineIdx = idx;
+      card.classList.add('is-inline-playing');
+      thumb.appendChild(vp);
+      loopSegment = true;
+      if (loopBtn) loopBtn.classList.toggle('is-primary', true);
+      fitWallMiniStages();
+      lastRenderedKey = '';
+      seekTo(seg.startFrame / fps + 0.01);
+      if (autoPlay !== false) setPlaying(true);
+    }
+
+    function openPlayerAt(tSec, soloLoop, autoPlay) {
+      detachInlinePlayer();
+      document.body.classList.remove('mode-wall');
+      loopSegment = Boolean(soloLoop);
+      if (loopBtn) loopBtn.classList.toggle('is-primary', loopSegment);
+      fitViewport();
+      lastRenderedKey = '';
+      seekTo(tSec);
+      if (autoPlay) setPlaying(true);
+    }
+
+    function openWallView() {
+      setPlaying(false);
+      detachInlinePlayer();
+      document.body.classList.add('mode-wall');
+      requestAnimationFrame(() => {
+        fitWallMiniStages();
+      });
+    }
+
+    function refreshWallThumbnails() {
+      if (!segments.length || !wallRoot.children.length) return;
+      const wasPlaying = playing;
+      const savedIdx = inlineIdx;
+      const savedT = curT;
+      const domStageEl = document.getElementById('dom-stage');
+      const domProgEl = document.getElementById('dom-progress-bar');
+      if (!domStageEl) return;
+
+      const subsArr = (window.__DATA__ && window.__DATA__.subs) || [];
+      const findSub = (sec) => {
+        for (let k = 0; k < subsArr.length; k++) {
+          if (sec >= subsArr[k].start && sec <= subsArr[k].end) return subsArr[k].text;
+        }
+        return '';
+      };
+
+      for (let i = 0; i < segments.length; i++) {
+        const seg = segments[i];
+        const sStart = seg.startFrame / fps;
+        const sDur = Math.max(0.2, (seg.endFrame - seg.startFrame) / fps);
+        const snapT = sStart + sDur * 0.86;
+        const snapF = Math.max(0, Math.min(totalFrames - 1, Math.floor(snapT * fps)));
+        try {
+          window.renderFrame(snapF, snapT, window.__DATA__, { skipAudit: true });
+        } catch {}
+        const wrap = wallRoot.querySelector('.kgxc-wall-card[data-widx="' + i + '"] .kgxc-mini-stage-wrap');
+        if (!wrap) continue;
+        const stageClone = domStageEl.cloneNode(true);
+        stageClone.removeAttribute('id');
+        stageClone.style.display = 'flex';
+        wrap.innerHTML = '';
+        wrap.appendChild(stageClone);
+        if (domProgEl && domProgEl.innerHTML) {
+          const progClone = domProgEl.cloneNode(true);
+          progClone.removeAttribute('id');
+          progClone.style.display = 'block';
+          progClone.style.position = 'absolute';
+          progClone.style.left = '48px';
+          progClone.style.right = '48px';
+          progClone.style.bottom = '12px';
+          progClone.style.height = '44px';
+          progClone.style.zIndex = '6';
+          wrap.appendChild(progClone);
+        }
+        const subTxt = findSub(snapT);
+        if (subTxt) {
+          const sb = document.createElement('div');
+          sb.className = 'kgxc-mini-sub';
+          sb.textContent = subTxt;
+          wrap.appendChild(sb);
+        }
+      }
+      fitWallMiniStages();
+      lastRenderedKey = '';
+      if (savedIdx >= 0 || !document.body.classList.contains('mode-wall')) {
+        paintAt(savedT);
+        if (wasPlaying) setPlaying(true);
+      }
+    }
+
+    if (backWallBtn) {
+      if (segments.length <= 1) backWallBtn.style.display = 'none';
+      backWallBtn.addEventListener('click', openWallView);
+    }
+
+    function renderWall() {
+      const epTitle = (window.__DATA__?.epMeta?.ep_label || '课程场景全景预览墙');
+      const epSub = (window.__DATA__?.epMeta?.short_title || '') + ' · 共 ' + segments.length + ' 个独立片段 · 点击卡片原地小窗播放，也可点击全屏或从头连播';
+      const styleBtnsHtml = builtinStyleOptions.map(s =>
+        '<button class="kgxc-wall-style-btn' + (s.id === currentStyleId ? ' is-active' : '') + '" data-wstyle="' + s.id + '">' + s.label + '</button>'
+      ).join('');
+      const cardsHtml = segments.map((seg, idx) => {
+        const meta = wallMeta.find(m => m.scene_id === seg.scene_id) || {};
+        const dur = ((seg.endFrame - seg.startFrame) / fps).toFixed(1);
+        const title = meta.title || seg.scene_id;
+        return '<div class="kgxc-wall-card" data-widx="' + idx + '">' +
+          '<div class="kgxc-wall-thumb">' +
+            '<div class="kgxc-mini-stage-wrap"></div>' +
+            '<span class="kgxc-wall-idx">' + String(idx + 1).padStart(2, '0') + '</span>' +
+            '<span class="kgxc-wall-dur">' + dur + 's</span>' +
+            '<div class="kgxc-wall-play-overlay"><div class="kgxc-wall-play-circle">▶</div></div>' +
+          '</div>' +
+          '<div class="kgxc-inline-ctrl" data-ctrl-idx="' + idx + '">' +
+            '<button class="kgxc-inline-btn is-accent" data-in-toggle="' + idx + '">⏸</button>' +
+            '<input type="range" min="0" max="1000" value="0" step="1" data-in-scrub="' + idx + '" />' +
+            '<span data-in-time="' + idx + '" style="font-variant-numeric:tabular-nums;">0.0s</span>' +
+            '<button class="kgxc-inline-btn" data-in-full="' + idx + '" title="放大到全屏播放">⛶ 全屏</button>' +
+            '<button class="kgxc-inline-btn" data-in-close="' + idx + '" title="关闭小窗">✕</button>' +
+          '</div>' +
+          '<div class="kgxc-wall-meta">' +
+            '<div class="kgxc-wall-card-title" title="' + title + '">' + title + '</div>' +
+            '<div class="kgxc-wall-card-foot">' +
+              '<span class="kgxc-wall-card-id">' + seg.scene_id + (meta.chapter ? ' · ' + meta.chapter : '') + '</span>' +
+              '<div class="kgxc-wall-card-btns">' +
+                '<button class="kgxc-wall-mini-btn is-primary" data-play-solo="' + idx + '">▶ 小窗播</button>' +
+                '<button class="kgxc-wall-mini-btn" data-play-full="' + idx + '">⛶ 全屏</button>' +
+                '<button class="kgxc-wall-mini-btn" data-play-from="' + idx + '">⏭ 连播</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      wallRoot.innerHTML =
+        '<div class="kgxc-wall-top">' +
+          '<div><div class="kgxc-wall-title">' + epTitle + '</div><div class="kgxc-wall-sub">' + epSub + '</div></div>' +
+          '<div class="kgxc-wall-actions">' +
+            '<div class="kgxc-wall-styles">' + styleBtnsHtml + '</div>' +
+            '<button id="kgxc-wall-playall" class="kgxc-wall-playall">▶ 从头连播全篇</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="kgxc-wall-grid">' + cardsHtml + '</div>';
+
+      const playAllBtn = document.getElementById('kgxc-wall-playall');
+      if (playAllBtn) playAllBtn.addEventListener('click', () => openPlayerAt(0.01, false, true));
+      wallRoot.querySelectorAll('[data-wstyle]').forEach(b => {
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setStyle(b.getAttribute('data-wstyle'));
+        });
+      });
+      wallRoot.querySelectorAll('.kgxc-wall-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const i = parseInt(card.getAttribute('data-widx'), 10) || 0;
+          openInlineAt(i, true);
+        });
+      });
+      wallRoot.querySelectorAll('[data-play-solo]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const i = parseInt(btn.getAttribute('data-play-solo'), 10) || 0;
+          openInlineAt(i, true);
+        });
+      });
+      wallRoot.querySelectorAll('[data-play-full]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const i = parseInt(btn.getAttribute('data-play-full'), 10) || 0;
+          openPlayerAt(segments[i].startFrame / fps + 0.01, true, true);
+        });
+      });
+      wallRoot.querySelectorAll('[data-play-from]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const i = parseInt(btn.getAttribute('data-play-from'), 10) || 0;
+          openPlayerAt(segments[i].startFrame / fps + 0.01, false, true);
+        });
+      });
+      wallRoot.querySelectorAll('.kgxc-inline-ctrl').forEach(ctrl => {
+        ctrl.addEventListener('click', ev => ev.stopPropagation());
+      });
+      wallRoot.querySelectorAll('[data-in-toggle]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setPlaying(!playing);
+        });
+      });
+      wallRoot.querySelectorAll('[data-in-scrub]').forEach(inp => {
+        inp.addEventListener('input', (ev) => {
+          ev.stopPropagation();
+          const i = parseInt(inp.getAttribute('data-in-scrub'), 10) || 0;
+          const sg = segments[i];
+          if (!sg) return;
+          const s0 = sg.startFrame / fps, sDur = Math.max(0.1, (sg.endFrame - sg.startFrame) / fps);
+          seekTo(s0 + (Number(inp.value) / 1000) * sDur);
+        });
+      });
+      wallRoot.querySelectorAll('[data-in-full]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openPlayerAt(curT, true, true);
+        });
+      });
+      wallRoot.querySelectorAll('[data-in-close]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          setPlaying(false);
+          detachInlinePlayer();
+        });
+      });
+    }
+
+    function scheduleHudHide() {
+      if (hudAutoHideTimer) clearTimeout(hudAutoHideTimer);
+      if (!playing) return;
+      hudAutoHideTimer = setTimeout(() => {
+        if (playing && !hud.matches(':hover')) {
+          hud.classList.add('is-hidden');
+          hint.style.opacity = '0.35';
+        }
+      }, 2200);
+    }
+    function revealHud() {
+      hud.classList.remove('is-hidden');
+      hint.style.opacity = '1';
+      scheduleHudHide();
+    }
+    window.addEventListener('mousemove', (e) => {
+      if (e.clientY >= window.innerHeight - 170) revealHud();
+    });
 
     function fmt(sec) {
       const s = Math.max(0, sec);
@@ -442,6 +894,16 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       chipButtons.forEach(item => {
         item.btn.classList.toggle('is-active', Boolean(sg && item.seg.scene_id === sg.scene_id));
       });
+      if (inlineIdx >= 0 && segments[inlineIdx]) {
+        const isg = segments[inlineIdx];
+        const s0 = isg.startFrame / fps;
+        const sDur = Math.max(0.1, (isg.endFrame - isg.startFrame) / fps);
+        const rel = Math.max(0, Math.min(sDur, clampedT - s0));
+        const inScrub = wallRoot.querySelector('[data-in-scrub="' + inlineIdx + '"]');
+        const inTime = wallRoot.querySelector('[data-in-time="' + inlineIdx + '"]');
+        if (inScrub) inScrub.value = String(Math.round((rel / sDur) * 1000));
+        if (inTime) inTime.textContent = rel.toFixed(1) + 's / ' + sDur.toFixed(1) + 's';
+      }
     }
 
     function seekTo(t) {
@@ -455,6 +917,10 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     function setPlaying(next) {
       playing = next;
       playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+      if (inlineIdx >= 0) {
+        const inToggle = wallRoot.querySelector('[data-in-toggle="' + inlineIdx + '"]');
+        if (inToggle) inToggle.textContent = playing ? '⏸' : '▶';
+      }
       if (audio) {
         audio.playbackRate = speeds[speedIdx];
         if (playing) {
@@ -465,7 +931,10 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       }
       if (playing) {
         lastRaf = performance.now();
+        scheduleHudHide();
         requestAnimationFrame(tick);
+      } else {
+        revealHud();
       }
     }
 
@@ -473,12 +942,16 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       if (!playing) return;
       const dt = Math.min(0.1, (now - lastRaf) / 1000) * speeds[speedIdx];
       lastRaf = now;
+      const curSegBefore = activeSegment(Math.floor(curT * fps));
       if (audio && !audio.paused && Number.isFinite(audio.currentTime)) {
         curT = audio.currentTime;
       } else {
         curT += dt;
       }
-      if (curT >= totalDur - 0.01) {
+      if (loopSegment && curSegBefore && curT >= (curSegBefore.endFrame / fps) - 0.02) {
+        curT = curSegBefore.startFrame / fps + 0.01;
+        if (audio) { try { audio.currentTime = curT; } catch {} }
+      } else if (curT >= totalDur - 0.01) {
         curT = 0;
         if (audio) { try { audio.currentTime = 0; } catch {} }
       }
@@ -487,6 +960,23 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     }
 
     playBtn.addEventListener('click', () => setPlaying(!playing));
+    const stepSegment = (delta) => {
+      if (!segments.length) return;
+      const curSeg = activeSegment(Math.floor(curT * fps));
+      const idx = curSeg ? segments.findIndex(s => s.scene_id === curSeg.scene_id) : 0;
+      const nextIdx = (idx + delta + segments.length) % segments.length;
+      seekTo(segments[nextIdx].startFrame / fps + 0.01);
+    };
+    const prevSegBtn = document.getElementById('kgxc-prev-seg');
+    const nextSegBtn = document.getElementById('kgxc-next-seg');
+    if (prevSegBtn) prevSegBtn.addEventListener('click', () => stepSegment(-1));
+    if (nextSegBtn) nextSegBtn.addEventListener('click', () => stepSegment(1));
+    if (loopBtn) {
+      loopBtn.addEventListener('click', () => {
+        loopSegment = !loopSegment;
+        loopBtn.classList.toggle('is-primary', loopSegment);
+      });
+    }
     scrubber.addEventListener('input', () => {
       const nextT = (Number(scrubber.value) / 1000) * totalDur;
       seekTo(nextT);
@@ -512,9 +1002,13 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     });
 
     window.addEventListener('keydown', e => {
+      if (e.code === 'Escape' && segments.length > 1) { openWallView(); return; }
+      if (document.body.classList.contains('mode-wall')) return;
       if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
       else if (e.code === 'ArrowRight') { e.preventDefault(); setPlaying(false); seekTo(curT + 1 / fps); }
       else if (e.code === 'ArrowLeft') { e.preventDefault(); setPlaying(false); seekTo(curT - 1 / fps); }
+      else if (e.key === '[') { e.preventDefault(); stepSegment(-1); }
+      else if (e.key === ']') { e.preventDefault(); stepSegment(1); }
       else if (e.key === 'h' || e.key === 'H') { hud.classList.toggle('is-hidden'); fitViewport(); }
     });
     const styleBarEl = document.getElementById('kgxc-style-bar');
@@ -536,6 +1030,9 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       Array.from(styleBarEl.querySelectorAll('.kgxc-style-btn')).forEach(b => {
         b.classList.toggle('is-active', b.getAttribute('data-style-id') === activeId);
       });
+      Array.from(wallRoot.querySelectorAll('[data-wstyle]')).forEach(b => {
+        b.classList.toggle('is-active', b.getAttribute('data-wstyle') === activeId);
+      });
     }
     function setStyle(styleId) {
       if (!styleId) return;
@@ -545,6 +1042,9 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       }
       if (typeof window.applyStylePreset === 'function') window.applyStylePreset(styleId);
       syncStyleBtns(styleId);
+      if (segments.length > 1 && wallRoot.children.length) {
+        refreshWallThumbnails();
+      }
       lastRenderedKey = '';
       paintAt(curT);
     }
@@ -623,6 +1123,10 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       setStyle,
       registerCustomStyle(spec) { persistAndApplyCustom(spec); },
       setHudVisible(vis) {
+        if (!vis) {
+          detachInlinePlayer();
+          document.body.classList.remove('mode-wall');
+        }
         hud.classList.toggle('is-hidden', !vis);
         hud.style.display = vis ? '' : 'none';
         hint.style.display = vis ? '' : 'none';
@@ -632,19 +1136,34 @@ function buildPreviewOverlayCode(previewPayloadJson) {
           vp.style.borderRadius = '0px';
           vp.style.boxShadow = 'none';
         } else {
-          vp.style.borderRadius = '14px';
           fitViewport();
         }
       },
+      openWall: openWallView,
+      openPlayer: openPlayerAt,
+      openInline: openInlineAt,
       segments,
       bridges,
       fps,
       totalDur,
     };
 
-    window.addEventListener('resize', fitViewport);
-    fitViewport();
-    paintAt(0.2);
+    window.addEventListener('resize', () => {
+      if (document.body.classList.contains('mode-wall')) fitWallMiniStages();
+      else fitViewport();
+    });
+    if (segments.length > 1) {
+      renderWall();
+      if (hasWall) {
+        document.body.classList.add('mode-wall');
+      } else {
+        fitViewport();
+      }
+      refreshWallThumbnails();
+    } else {
+      fitViewport();
+      paintAt(0.2);
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -683,17 +1202,144 @@ function discoverCoursePalette(explicitPath, ...hints) {
   return null;
 }
 
+function formatCaptionChunkJs(text) {
+  let s = String(text || '');
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i], prev = i > 0 ? s[i - 1] : '', next = i + 1 < s.length ? s[i + 1] : '';
+    if (ch === '%' || ch === '+') { out += ch; continue; }
+    if ((ch === '.' || ch === ',') && /\d/.test(prev) && /\d/.test(next)) { out += ch; continue; }
+    if (ch === '-' && /[A-Za-z0-9]/.test(prev) && /[A-Za-z0-9]/.test(next)) { out += ch; continue; }
+    if (/[，、；：—–\/]/.test(ch)) { out += ' '; continue; }
+    if (/[。！？!?"“”'‘’《》【】（）()\[\]]/.test(ch)) { out += /[。！？!?]/.test(ch) ? ' ' : ''; continue; }
+    out += ch;
+  }
+  out = out.replace(/\s+/g, ' ').trim();
+  out = out.replace(/([0-9%A-Za-z+])([\u4e00-\u9fff])/g, '$1 $2');
+  out = out.replace(/([\u4e00-\u9fff])([0-9A-Za-z])/g, '$1 $2');
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function visualEmLenJs(s) {
+  let w = 0;
+  for (const ch of String(s || '').replace(/\s+/g, '')) w += ch.charCodeAt(0) > 127 ? 1 : 0.55;
+  return w;
+}
+
+function splitCaptionClauseJs(clause, maxEm = 16) {
+  if (visualEmLenJs(clause) <= maxEm) return [clause];
+  const tokens = clause.split(' ').filter(Boolean);
+  if (tokens.length >= 2) {
+    const total = tokens.reduce((a, t) => a + visualEmLenJs(t), 0);
+    let acc = 0, bestIdx = 1, bestDiff = 999;
+    for (let i = 1; i < tokens.length; i++) {
+      acc += visualEmLenJs(tokens[i - 1]);
+      const diff = Math.abs(acc - total / 2);
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    }
+    const left = tokens.slice(0, bestIdx).join(' ').trim();
+    const right = tokens.slice(bestIdx).join(' ').trim();
+    if (left && right) return [...splitCaptionClauseJs(left, maxEm), ...splitCaptionClauseJs(right, maxEm)];
+  }
+  const mid = Math.floor(clause.length / 2);
+  for (let d = 0; d <= Math.max(2, Math.floor(clause.length / 3)); d++) {
+    for (const pos of [mid + d, mid - d]) {
+      if (pos >= 4 && pos <= clause.length - 4 && /[和与或但就再并把给向在的了]/.test(clause[pos - 1])) {
+        return [clause.slice(0, pos).trim(), clause.slice(pos).trim()];
+      }
+    }
+  }
+  return [clause];
+}
+
+function splitCaptionsForBeatJs(text, start, duration, maxEm = 16) {
+  const rawParts = String(text || '').trim().split(/(?<=[，。！？；：——])/).map(s => s.trim()).filter(Boolean);
+  const cleanParts = [];
+  for (const p of rawParts) {
+    const cp = formatCaptionChunkJs(p);
+    if (cp) cleanParts.push(...splitCaptionClauseJs(cp, maxEm));
+  }
+  const chunks = [];
+  for (const cp of cleanParts) {
+    if (chunks.length && (visualEmLenJs(chunks[chunks.length - 1]) <= 4 || visualEmLenJs(cp) <= 4) && (visualEmLenJs(chunks[chunks.length - 1]) + visualEmLenJs(cp) <= 15)) {
+      chunks[chunks.length - 1] = `${chunks[chunks.length - 1]}  ${cp}`;
+    } else {
+      chunks.push(cp);
+    }
+  }
+  while (chunks.length > 1) {
+    const totalW = chunks.reduce((a, c) => a + Math.max(1, visualEmLenJs(c)), 0) || 1;
+    const spans = chunks.map(c => duration * (Math.max(1, visualEmLenJs(c)) / totalW));
+    let minI = 0;
+    for (let i = 1; i < spans.length; i++) if (spans[i] < spans[minI]) minI = i;
+    if (spans[minI] >= 0.62) break;
+    const cands = [];
+    if (minI > 0) cands.push([minI - 1, visualEmLenJs(chunks[minI - 1]) + visualEmLenJs(chunks[minI])]);
+    if (minI + 1 < chunks.length) cands.push([minI, visualEmLenJs(chunks[minI]) + visualEmLenJs(chunks[minI + 1])]);
+    cands.sort((a, b) => a[1] - b[1]);
+    if (cands[0][1] > 18.5) break;
+    const pos = cands[0][0];
+    chunks.splice(pos, 2, `${chunks[pos]}  ${chunks[pos + 1]}`);
+  }
+  const finalChunks = chunks.length ? chunks : [formatCaptionChunkJs(text)].filter(Boolean);
+  const totalW = finalChunks.reduce((a, c) => a + Math.max(1, visualEmLenJs(c)), 0) || 1;
+  let cur = start;
+  return finalChunks.map(c => {
+    const sp = duration * (Math.max(1, visualEmLenJs(c)) / totalW);
+    const cue = { start: Number(cur.toFixed(3)), end: Number((cur + sp).toFixed(3)), text: c };
+    cur += sp;
+    return cue;
+  });
+}
+
+function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
+  const allowSet = Array.isArray(filterScenes) && filterScenes.length ? new Set(filterScenes) : null;
+  const rows = (Array.isArray(rawLines) ? rawLines : []).filter(ln => !allowSet || allowSet.has(ln.scene_id || ln.scene));
+  let cur = 0.22;
+  const lines = [];
+  const subs = [];
+  for (let i = 0; i < rows.length; i++) {
+    const it = rows[i];
+    const txt = String(it.text || '').trim();
+    const emLen = Math.max(4, visualEmLenJs(formatCaptionChunkJs(txt)));
+    const speechDur = Number(it.est_dur) || Math.max(1.55, Math.min(7.2, emLen / 4.35 + 0.35));
+    const start = Number(cur.toFixed(3));
+    const speechStart = Number((cur + 0.08).toFixed(3));
+    const speechEnd = Number((speechStart + speechDur).toFixed(3));
+    const end = Number((speechEnd + 0.14).toFixed(3));
+    lines.push({
+      ...it,
+      id: it.id || `est_${i + 1}`,
+      scene_id: it.scene_id || it.scene || 'scene_01',
+      layout_kind: it.layout_kind || 'kinetic_metaphor',
+      start,
+      speech_start: speechStart,
+      speech_end: speechEnd,
+      end,
+      duration: Number((end - start).toFixed(3)),
+    });
+    subs.push(...splitCaptionsForBeatJs(txt, speechStart, Math.max(0.4, speechEnd - speechStart), 16));
+    cur = end + 0.22;
+  }
+  const totalDuration = Number((cur + 0.35).toFixed(3));
+  return { manifest: { total_duration: totalDuration, lines }, subs };
+}
+
 export function buildLivePreview(options) {
   const {
     htmlPath,
     outPath,
     audioDir = null,
+    linesJson = null,
+    filterScenes = null,
     metaJson = null,
     blueprintPath = null,
     palettePath = null,
     logoPath = null,
     kgOrigPath = null,
     stylePreset = null,
+    thumbsDir = null,
+    defaultView = null,
     fps = 30,
     embedAudio = false,
     skillDir = SKILL_DIR,
@@ -760,13 +1406,37 @@ export function buildLivePreview(options) {
         audioSrc = 'file://' + encodeURI(path.resolve(wavPath));
       }
     }
+  } else if (linesJson && fs.existsSync(linesJson)) {
+    const rawLines = JSON.parse(fs.readFileSync(linesJson, 'utf8'));
+    const est = synthesizeEstimatedTimelineFromLines(Array.isArray(rawLines) ? rawLines : (rawLines.lines || []), filterScenes);
+    manifest = est.manifest;
+    subs = est.subs;
   } else {
-    // Silent instant preview fallback: infer scene IDs from SCENE_RENDERERS keys (5s each)
-    const blockMatch = html.match(/SCENE_RENDERERS\s*=\s*\{([\s\S]*?)\n\s*\};/);
+    // Silent instant preview fallback: infer top-level scene IDs from SCENE_RENDERERS = { ... } (5s each)
     const keys = [];
-    if (blockMatch) {
-      for (const m of blockMatch[1].matchAll(/^\s{2,6}([A-Za-z0-9_]+)\s*:/gm)) {
-        if (!keys.includes(m[1])) keys.push(m[1]);
+    const srIdx = html.search(/\bSCENE_RENDERERS\s*=\s*\{/);
+    if (srIdx >= 0) {
+      const openIdx = html.indexOf('{', srIdx);
+      let depth = 0, inStr = null, esc = false, lineStart = true, tok = '';
+      for (let i = openIdx; i < html.length; i++) {
+        const ch = html[i];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === '\\') esc = true;
+          else if (ch === inStr) inStr = null;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') { inStr = ch; continue; }
+        if (ch === '{') { depth++; tok = ''; lineStart = false; continue; }
+        if (ch === '}') { depth--; if (depth <= 0) break; tok = ''; continue; }
+        if (depth === 1) {
+          if (ch === '\n' || ch === ',') { lineStart = true; tok = ''; }
+          else if (lineStart) {
+            if (/[A-Za-z0-9_$]/.test(ch)) tok += ch;
+            else if (ch === ':' && tok) { if (!keys.includes(tok)) keys.push(tok); tok = ''; lineStart = false; }
+            else if (!/\s/.test(ch)) lineStart = false;
+          }
+        }
       }
     }
     const sceneIds = keys.length ? keys : ['scene_01'];
@@ -806,11 +1476,41 @@ export function buildLivePreview(options) {
   const styleCatalog = loadAllStyles(skillDir);
   if (stylePreset) epMeta.style_preset = stylePreset;
 
+  // Build Storyboard Wall metadata & optional embedded B-frame thumbnails from thumbsDir
+  let bpScenes = [];
+  if (blueprintPath && fs.existsSync(blueprintPath)) {
+    try {
+      const bpObj = JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
+      if (Array.isArray(bpObj?.scenes)) bpScenes = bpObj.scenes;
+    } catch {}
+  }
+  const thumbFiles = (thumbsDir && fs.existsSync(thumbsDir)) ? fs.readdirSync(thumbsDir) : [];
+  const sceneCards = partition.segments.map((seg, idx) => {
+    const bpRow = bpScenes.find(s => s.scene_id === seg.scene_id) || {};
+    const matchName = thumbFiles.find(f => f.endsWith(`_${seg.scene_id}_C.jpg`))
+      || thumbFiles.find(f => f.endsWith(`_${seg.scene_id}_B.jpg`))
+      || thumbFiles.find(f => f.endsWith(`_${seg.scene_id}_S.jpg`));
+    let thumb = '';
+    if (matchName) {
+      const buf = fs.readFileSync(path.join(thumbsDir, matchName));
+      thumb = `data:image/jpeg;base64,${buf.toString('base64')}`;
+    }
+    return {
+      scene_id: seg.scene_id,
+      index: idx + 1,
+      title: bpRow.l1_headline || seg.scene_id,
+      chapter: bpRow.chapter || '',
+      thumb,
+    };
+  });
+
   const payload = {
     fps,
     audioSrc,
     segments: partition.segments,
     bridges: transitionPlan.bridges || [],
+    defaultView: defaultView || (partition.segments.length > 1 ? 'wall' : 'player'),
+    sceneCards,
     localStylesDir: styleCatalog.localDir,
     manageStylesScript: path.join(skillDir, 'scripts', 'manage_styles.mjs'),
     builtinStyles: styleCatalog.builtin.map(s => ({ id: s.id, label: s.short_name || s.name || s.id })),
@@ -847,6 +1547,8 @@ function parseArgs(argv) {
     if (a === '--html') opts.htmlPath = argv[++i];
     else if (a === '--out') opts.outPath = argv[++i];
     else if (a === '--audio-dir') opts.audioDir = argv[++i];
+    else if (a === '--lines-json') opts.linesJson = argv[++i];
+    else if (a === '--scenes') opts.filterScenes = String(argv[++i] || '').split(',').map(s => s.trim()).filter(Boolean);
     else if (a === '--meta-json') opts.metaJson = argv[++i];
     else if (a === '--blueprint') opts.blueprintPath = argv[++i];
     else if (a === '--palette') opts.palettePath = argv[++i];
@@ -854,6 +1556,8 @@ function parseArgs(argv) {
     else if (a === '--kg-orig') opts.kgOrigPath = argv[++i];
     else if (a === '--fps') opts.fps = parseInt(argv[++i], 10);
     else if (a === '--style') opts.stylePreset = argv[++i];
+    else if (a === '--thumbs-dir') opts.thumbsDir = argv[++i];
+    else if (a === '--default-view') opts.defaultView = argv[++i];
     else if (a === '--embed-audio') opts.embedAudio = true;
   }
   return opts;

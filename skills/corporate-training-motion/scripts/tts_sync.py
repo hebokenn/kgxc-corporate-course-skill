@@ -119,14 +119,40 @@ def compute_phrase_anchors(text: str, speech_start: float, speech_end: float, cu
 
 
 def _strip_all_punctuation(text: str) -> str:
+    """Strip decorative punctuation for caption display while preserving semantic symbols (%, decimal ., +, X-POS)
+    and converting pause marks (、，；：) into clean spacing so clauses never glue together."""
     import unicodedata
+    s = str(text or '')
     out = []
-    for ch in text:
+    n = len(s)
+    for i, ch in enumerate(s):
+        prev_c = s[i - 1] if i > 0 else ''
+        next_c = s[i + 1] if i + 1 < n else ''
+        # Preserve semantic business symbols: %, decimal point (4.0), plus (AppleCare+, T+1), hyphenated tokens (X-POS)
+        if ch == '%' or ch == '+':
+            out.append(ch)
+            continue
+        if ch == '.' and prev_c.isdigit() and next_c.isdigit():
+            out.append('.')
+            continue
+        if ch == ',' and prev_c.isdigit() and next_c.isdigit():
+            out.append(',')
+            continue
+        if ch == '-' and (prev_c.isalnum() and next_c.isalnum()):
+            out.append('-')
+            continue
+        if ch in '，、；：；—–/':
+            out.append(' ')
+            continue
         if unicodedata.category(ch).startswith('P'):
-            out.append(' ' if ch in '-—–/' else '')
+            out.append(' ' if ch in '。！？!?' else '')
         else:
             out.append(ch)
-    return re.sub(r'\s+', ' ', ''.join(out)).strip()
+    res = re.sub(r'\s+', ' ', ''.join(out)).strip()
+    # Add subtle breathing space between %/ASCII-num and adjacent CJK characters so '3%Mac' or '10%保护壳' never collide
+    res = re.sub(r'([0-9%A-Za-z+])([\u4e00-\u9fff])', r'\1 \2', res)
+    res = re.sub(r'([\u4e00-\u9fff])([0-9A-Za-z])', r'\1 \2', res)
+    return re.sub(r'\s+', ' ', res).strip()
 
 
 _ZH_CHAPTER_DIGITS = {'1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六', '7': '七', '8': '八', '9': '九'}
@@ -161,33 +187,120 @@ def normalize_spoken_text(text: str) -> str:
     return spoken
 
 
-def split_single_line_captions(text: str, start: float, duration: float, max_chars: int = 24) -> list:
-    parts = [s.strip() for s in re.split(r'(?<=[，。！？；：——])', text.strip()) if s.strip()]
-    chunks, cur = [], ''
-    for part in parts:
-        clean_part = _strip_all_punctuation(part)
-        if not clean_part:
-            continue
-        if len(cur) + len(clean_part) <= max_chars:
-            cur += clean_part
+def _cjk_char_len(s: str) -> float:
+    """Visual character width in CJK em units (CJK=1.0, ASCII/digit/symbol=0.55)."""
+    total = 0.0
+    for ch in re.sub(r'\s+', '', str(s or '')):
+        total += 1.0 if ord(ch) > 127 else 0.55
+    return total
+
+
+def _split_long_clause(clause: str, max_chars: float = 16.0) -> list:
+    if _cjk_char_len(clause) <= max_chars:
+        return [clause]
+    # Prefer splitting at existing spaces (from 顿号、/pause) near the middle
+    tokens = [t for t in clause.split(' ') if t]
+    if len(tokens) >= 2:
+        best_idx, best_diff = 1, 999.0
+        total = sum(_cjk_char_len(t) for t in tokens)
+        acc = 0.0
+        for idx in range(1, len(tokens)):
+            acc += _cjk_char_len(tokens[idx - 1])
+            diff = abs(acc - total / 2)
+            if diff < best_diff:
+                best_diff = diff
+                best_idx = idx
+        left = ' '.join(tokens[:best_idx]).strip()
+        right = ' '.join(tokens[best_idx:]).strip()
+        if left and right:
+            return _split_long_clause(left, max_chars) + _split_long_clause(right, max_chars)
+    # Fallback: split near middle on safe Chinese connectors without cutting numbers/ASCII words
+    mid = len(clause) // 2
+    for delta in range(0, max(2, len(clause) // 3)):
+        for pos in (mid + delta, mid - delta):
+            if 4 <= pos <= len(clause) - 4:
+                if clause[pos - 1] in '和与或但就再并把给向在的了':
+                    return [clause[:pos].strip(), clause[pos:].strip()]
+    return [clause]
+
+
+def split_single_line_captions(text: str, start: float, duration: float, max_chars: float = 16.0) -> list:
+    """v2.2.0: Segment captions by natural breathing clauses (8-16 CJK em per cue) instead of gluing clauses together.
+    Only merges tiny fragments (<=4 em) with a visible double-space gap so mobile viewers read effortlessly."""
+    raw_parts = [s.strip() for s in re.split(r'(?<=[，。！？；：——])', str(text or '').strip()) if s.strip()]
+    clean_parts = []
+    for part in raw_parts:
+        cp = _strip_all_punctuation(part)
+        if cp:
+            clean_parts.extend(_split_long_clause(cp, max_chars=max_chars))
+
+    # Merge only ultra-short fragments (<=4 em) with neighbor when combined <= 15 em, keeping '  ' pause gap
+    chunks = []
+    for cp in clean_parts:
+        if chunks and (_cjk_char_len(chunks[-1]) <= 4.0 or _cjk_char_len(cp) <= 4.0) and (_cjk_char_len(chunks[-1]) + _cjk_char_len(cp) <= 15.0):
+            chunks[-1] = f'{chunks[-1]}  {cp}'
         else:
-            if cur:
-                chunks.append(cur)
-            cur = clean_part
-    if cur:
-        chunks.append(cur)
+            chunks.append(cp)
+
+    # Guard minimum readable duration (>= 0.62s for any single cue when mergeable <= 18 em)
+    while len(chunks) > 1:
+        total_w = sum(max(1.0, _cjk_char_len(c)) for c in chunks) or 1.0
+        spans = [duration * (max(1.0, _cjk_char_len(c)) / total_w) for c in chunks]
+        min_i = min(range(len(spans)), key=lambda i: spans[i])
+        if spans[min_i] >= 0.62:
+            break
+        cands = []
+        if min_i > 0:
+            cands.append((min_i - 1, _cjk_char_len(chunks[min_i - 1]) + _cjk_char_len(chunks[min_i])))
+        if min_i + 1 < len(chunks):
+            cands.append((min_i, _cjk_char_len(chunks[min_i]) + _cjk_char_len(chunks[min_i + 1])))
+        best_pos, comb_len = min(cands, key=lambda x: x[1])
+        if comb_len > 18.5:
+            break
+        chunks[best_pos:best_pos + 2] = [f'{chunks[best_pos]}  {chunks[best_pos + 1]}']
+
     if not chunks:
-        cleaned = _strip_all_punctuation(text).replace(' ', '')
+        cleaned = _strip_all_punctuation(text)
         if cleaned:
-            chunks = [cleaned[i:i + max_chars] for i in range(0, len(cleaned), max_chars)]
-    total_len = sum(len(c) for c in chunks) or 1
+            chunks = _split_long_clause(cleaned, max_chars=max_chars)
+    total_len = sum(max(1.0, _cjk_char_len(c)) for c in chunks) or 1.0
     cursor = start
     cues = []
     for chunk in chunks:
-        span = duration * (len(chunk) / total_len)
+        span = duration * (max(1.0, _cjk_char_len(chunk)) / total_len)
         cues.append({'start': round(cursor, 3), 'end': round(cursor + span, 3), 'text': chunk})
         cursor += span
     return cues
+
+
+def check_script_fidelity(source_text: str, lines: list, min_ratio: float = 0.88) -> dict:
+    """v2.2.0: Verify that beat-split lines faithfully preserve an approved full script without silent truncation."""
+    # Strip markdown headings/separators from source script
+    src_body_lines = []
+    for ln in str(source_text or '').splitlines():
+        s = ln.strip()
+        if not s or s.startswith('#') or s.startswith('---'):
+            continue
+        src_body_lines.append(s)
+    src_clean = re.sub(r'[^\u4e00-\u9fffA-Za-z0-9%.+]+', '', ''.join(src_body_lines))
+    dst_clean = re.sub(r'[^\u4e00-\u9fffA-Za-z0-9%.+]+', '', ''.join(str(x.get('text') or '') for x in (lines or [])))
+    ratio = (len(dst_clean) / len(src_clean)) if src_clean else 1.0
+    src_pcts = set(re.findall(r'\d+(?:\.\d+)?%', ''.join(src_body_lines)))
+    dst_pcts = set(re.findall(r'\d+(?:\.\d+)?%', ' '.join(str(x.get('text') or '') for x in (lines or []))))
+    missing_pcts = sorted(src_pcts - dst_pcts)
+    src_nums = set(re.findall(r'\d[\d,]*(?:\.\d+)?', ''.join(src_body_lines)))
+    dst_joined = ' '.join(str(x.get('text') or '') for x in (lines or []))
+    dst_nums_norm = {n.replace(',', '') for n in re.findall(r'\d[\d,]*(?:\.\d+)?', dst_joined)}
+    missing_nums = sorted({n for n in src_nums if len(n.replace(',', '')) >= 3 and n.replace(',', '') not in dst_nums_norm})
+    ok = ratio >= min_ratio and not missing_pcts
+    return {
+        'ok': ok,
+        'source_chars': len(src_clean),
+        'lines_chars': len(dst_clean),
+        'retention_ratio': round(ratio, 3),
+        'missing_percents': missing_pcts,
+        'missing_key_numbers': missing_nums[:20],
+    }
 
 
 def fmt_srt(sec: float) -> str:
@@ -198,7 +311,7 @@ def fmt_srt(sec: float) -> str:
 def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
                      lead_seconds: float = 0.18, tail_pad_seconds: float = 0.30,
                      mix_out: Path = None, srt_out: Path = None, no_punctuation: bool = True,
-                     max_beat_chars: int = 28, max_beat_seconds: float = 5.8,
+                     max_beat_chars: int = 36, max_beat_seconds: float = 7.5,
                      max_screen_chars: int = 35, strict_beats: bool = False,
                      normalize_spoken: bool = True) -> dict:
     """Synthesize 1-beat-1-visual Qwen3-TTS clips, check tail safety and beat granularity, and emit manifest + SRT."""

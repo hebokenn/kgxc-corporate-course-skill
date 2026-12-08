@@ -688,11 +688,48 @@
   }
 
   /**
-   * v9.4.0: Block static PPT grid builds where >= 3 tracked content cards never move, resize, or
-   * scale across a multi-second info scene. Camera motion NEVER excuses static elements.
+   * v2.1.0: Detect DOM "light-up PPT" regression where a scene pre-renders >= 55% of cards upfront at
+   * dim opacity (0.06..0.65) and later only brightens opacity without spatial choreography or rig action.
    */
-  function evaluateStaticPptGridViolations(motionSummary = [], cameraSummary = []) {
+  function evaluateOpacityLightupViolations(domProcessSummary = [], motionSummary = [], evalOpts = {}) {
+    const minFrames = Number(evalOpts.minFrames ?? 72);
+    const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
+    const violations = [];
+    for (const dp of (domProcessSummary || [])) {
+      if (!dp || !dp.scene_id) continue;
+      if (dp.layout_kind === 'cinematic_store' || dp.layout_kind === 'summary_board') continue;
+      if (Number(dp.frames || 0) < minFrames || Number(dp.total_beats || 0) < 2) continue;
+      if (dp.has_active_rig) continue;
+      const cards = Array.isArray(dp.cards) ? dp.cards.filter(c => !c.has_rig_parent) : [];
+      if (cards.length < 3) continue;
+      const dimStaticCards = cards.filter(c => {
+        const shift = Math.hypot((c.max_x || 0) - (c.min_x || 0), (c.max_y || 0) - (c.min_y || 0));
+        const sizeChg = Math.max(Math.abs((c.max_w || 0) - (c.min_w || 0)), Math.abs((c.max_h || 0) - (c.min_h || 0)));
+        return c.early_dim && (c.max_opacity || 0) >= 0.72 && shift < 16 && sizeChg < 16;
+      });
+      const ms = motionByScene.get(dp.scene_id);
+      const hasSpatial = Boolean(ms && ms.has_spatial_motion);
+      if (dimStaticCards.length >= 2 && (dimStaticCards.length / cards.length) >= 0.5 && !hasSpatial) {
+        violations.push({
+          scene_id: dp.scene_id,
+          layout_kind: dp.layout_kind || 'kinetic_metaphor',
+          dim_card_count: dimStaticCards.length,
+          total_cards: cards.length,
+          reason: `场景 ${dp.scene_id} 在开场已提前排满 ${dimStaticCards.length}/${cards.length} 张半透明占位卡片（先灰后亮），后续仅靠改 opacity 点亮且无位移/形变/实体动作演进，属换壳 PPT 退化；请改用 WM 动作舞台或单焦点进退场重排`,
+        });
+      }
+    }
+    return violations;
+  }
+
+  /**
+   * v9.4.0+: Block static PPT grid builds where >= 3 tracked content cards never move, resize, or
+   * scale across a multi-second info scene (unless driven by an active progressive WM rig).
+   */
+  function evaluateStaticPptGridViolations(motionSummary = [], cameraSummary = [], domProcessSummary = [], evalOpts = {}) {
+    const minFrames = Number(evalOpts.minFrames ?? 72);
     const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const domByScene = new Map((domProcessSummary || []).map(d => [d.scene_id, d]));
     const violations = [];
     for (const ms of (motionSummary || [])) {
       if (!ms || !ms.scene_id) continue;
@@ -700,7 +737,9 @@
       if (ms.choreography === 'steady_board' || ms.choreography === 'actor_staging') continue;
       if (Number(ms.tracked_elements || 0) < 3) continue;
       const cam = camByScene.get(ms.scene_id);
-      if (cam && Number(cam.frames || 0) < 72) continue;
+      if (cam && Number(cam.frames || 0) < minFrames) continue;
+      const dp = domByScene.get(ms.scene_id);
+      if (dp && dp.has_active_rig) continue;
       if (!ms.has_spatial_motion) {
         violations.push({
           scene_id: ms.scene_id,
@@ -710,7 +749,7 @@
           max_shift_px: ms.max_shift_px,
           max_size_change_px: ms.max_size_change_px,
           max_scale_span: ms.max_scale_span,
-          reason: `信息场景 ${ms.scene_id} 的 ${ms.tracked_elements} 个内容卡片全程原地静态淡入（最大位移 ${ms.max_shift_px}px / 形变 ${ms.max_size_change_px}px / 缩放 ${ms.max_scale_span}），禁止靠慢推运镜冒充动画，请改用 DS.evalTransformChain / DS.evalReflowCards / DS.evalStageSplit 做元素空间编舞`,
+          reason: `信息场景 ${ms.scene_id} 的 ${ms.tracked_elements} 个内容卡片全程原地静态展示（最大位移 ${ms.max_shift_px}px / 形变 ${ms.max_size_change_px}px / 缩放 ${ms.max_scale_span}），禁止静态多列网格冒充动效，请改用 WM 实体隐喻组件或 DS.evalReflowCards / DS.evalStageSplit 动作编排`,
         });
       }
     }
@@ -722,9 +761,11 @@
    * Blocks: (1) omitting motion telemetry on multi-beat dynamic scenes, (2) static tracked elements
    * (cannot be excused by fake recordMotionBeat or camera motion), and (3) "moves on beat 1, frozen rest".
    */
-  function evaluateSceneLivenessViolations(livenessSummary = [], motionSummary = [], cameraSummary = []) {
+  function evaluateSceneLivenessViolations(livenessSummary = [], motionSummary = [], cameraSummary = [], domProcessSummary = [], evalOpts = {}) {
+    const minFrames = Number(evalOpts.minFrames ?? 72);
     const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
     const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const domByScene = new Map((domProcessSummary || []).map(d => [d.scene_id, d]));
     const violations = [];
     for (const lv of (livenessSummary || [])) {
       if (!lv || !lv.scene_id) continue;
@@ -732,7 +773,9 @@
       if (lk !== 'kinetic_metaphor' && lk !== 'data_sculpture' && lk !== 'cinematic_store') continue;
       const cam = camByScene.get(lv.scene_id);
       const frames = Number(lv.frames || (cam && cam.frames) || 0);
-      if (frames < 72) continue;
+      if (frames < minFrames) continue;
+      const dp = domByScene.get(lv.scene_id);
+      if (dp && dp.has_active_rig) continue;
       const totalBeats = Number(lv.total_beats || 0);
       const activeBeats = Number(lv.active_beat_count || 0);
       const actorMotionFrames = Number(lv.actor_motion_frames || 0);
@@ -788,9 +831,11 @@
    * v9.5.0: Block "opening full-screen spoiler dump" where an AI pre-draws >= 85% of a multi-beat
    * scene's content cards on Beat 0 with zero spatial reflow just to inflate pixel fill density.
    */
-  function evaluateOpeningSpoilerDumpViolations(livenessSummary = [], motionSummary = [], cameraSummary = []) {
+  function evaluateOpeningSpoilerDumpViolations(livenessSummary = [], motionSummary = [], cameraSummary = [], domProcessSummary = [], evalOpts = {}) {
+    const minFrames = Number(evalOpts.minSpoilerFrames ?? (evalOpts.minFrames != null ? evalOpts.minFrames : 144));
     const motionByScene = new Map((motionSummary || []).map(m => [m.scene_id, m]));
     const camByScene = new Map((cameraSummary || []).map(c => [c.scene_id, c]));
+    const domByScene = new Map((domProcessSummary || []).map(d => [d.scene_id, d]));
     const violations = [];
     for (const lv of (livenessSummary || [])) {
       if (!lv || !lv.scene_id) continue;
@@ -799,12 +844,14 @@
       const cam = camByScene.get(lv.scene_id);
       const frames = Number(lv.frames || (cam && cam.frames) || 0);
       const totalBeats = Number(lv.total_beats || 0);
-      if (frames < 144 || totalBeats < 4) continue;
+      if (frames < minFrames || totalBeats < 3) continue;
+      const dp = domByScene.get(lv.scene_id);
+      if (dp && dp.has_active_rig) continue;
       const totalCards = Number(lv.all_card_count || 0);
       const b0Cards = Number(lv.beat0_card_count || 0);
       const ms = motionByScene.get(lv.scene_id);
       const hasSpatial = Boolean(ms && ms.has_spatial_motion);
-      if (totalCards >= 3 && (b0Cards / totalCards) >= 0.85 && !hasSpatial) {
+      if (totalCards >= 3 && (b0Cards / totalCards) >= 0.80 && !hasSpatial) {
         violations.push({
           scene_id: lv.scene_id,
           layout_kind: lk,
@@ -845,6 +892,7 @@
     const skeletonPlaceholderViolations = [];
     const missingGlyphViolations = [];
     const domOverflowViolations = [];
+    const mobileFontViolations = [];
     const seenPrematureKeys = new Set();
     const seenOverwriteKeys = new Set();
     const seenFloatingPropKeys = new Set();
@@ -856,6 +904,7 @@
     const seenSkeletonPlaceholderKeys = new Set();
     const seenMissingGlyphKeys = new Set();
     const seenDomOverflowKeys = new Set();
+    const seenMobileFontKeys = new Set();
     const seenMetricSlotsByScene = new Map();
     const seenPersistentTextsByScene = new Map();
     const panelTimelineByScene = new Map();
@@ -866,6 +915,7 @@
     const sceneLivenessByScene = new Map();
     const seenRevealVisibleByScene = new Map();
     const anchorsByScene = new Map();
+    const domProcessByScene = new Map();
     const beatLayouts = new Map();
     const beatOrder = [];
     const sceneCameras = new Map();
@@ -1722,7 +1772,49 @@
         }));
         motionSummary.push(summarizeSceneMotion(sid, sData.layout_kind, choreographyByScene.get(sid) || '', elems));
       }
-      const staticPptGridViolations = evaluateStaticPptGridViolations(motionSummary, cameraSummary);
+      const domProcessSummary = Array.from(domProcessByScene.values()).map(dp => {
+        const rigs = Array.from(dp.rigs.values()).map(rg => {
+          const stateCount = rg.states.size;
+          const progressSpan = Number((rg.maxProgress - rg.minProgress).toFixed(4));
+          return {
+            id: rg.id,
+            kind: rg.kind,
+            state_count: stateCount,
+            states: Array.from(rg.states).slice(0, 12),
+            progress_span: progressSpan,
+            progressive: rg.progressive,
+            active: stateCount >= 2 || progressSpan >= 0.08,
+          };
+        });
+        const cards = Array.from(dp.cards.values()).map(c => ({
+          id: c.id,
+          has_rig_parent: c.hasRigParent,
+          early_dim: c.earlyDim,
+          min_opacity: Number(c.minOpacity.toFixed(3)),
+          max_opacity: Number(c.maxOpacity.toFixed(3)),
+          min_x: Number(c.minX.toFixed(1)),
+          max_x: Number(c.maxX.toFixed(1)),
+          min_y: Number(c.minY.toFixed(1)),
+          max_y: Number(c.maxY.toFixed(1)),
+          min_w: Number(c.minW.toFixed(1)),
+          max_w: Number(c.maxW.toFixed(1)),
+          min_h: Number(c.minH.toFixed(1)),
+          max_h: Number(c.maxH.toFixed(1)),
+        }));
+        const hasActiveRig = rigs.some(r => r.active);
+        return {
+          scene_id: dp.scene_id,
+          layout_kind: dp.layout_kind,
+          frames: dp.frames,
+          total_beats: dp.beats.size,
+          has_active_rig: hasActiveRig,
+          rigs,
+          cards,
+        };
+      });
+      const evalOpts = opts.previewMode ? { minFrames: 2, minSpoilerFrames: 2 } : {};
+      const staticPptGridViolations = evaluateStaticPptGridViolations(motionSummary, cameraSummary, domProcessSummary, evalOpts);
+      const opacityLightupViolations = evaluateOpacityLightupViolations(domProcessSummary, motionSummary, evalOpts);
       const livenessSummary = Array.from(sceneLivenessByScene.values()).map(lv => ({
         scene_id: lv.scene_id,
         layout_kind: lv.layout_kind,
@@ -1739,8 +1831,8 @@
         actor_motion_frames: lv.actorMotionFrames,
         explicit_motion_beats: lv.explicitMotionBeats,
       }));
-      const sceneLivenessViolations = evaluateSceneLivenessViolations(livenessSummary, motionSummary, cameraSummary);
-      const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(livenessSummary, motionSummary, cameraSummary);
+      const sceneLivenessViolations = evaluateSceneLivenessViolations(livenessSummary, motionSummary, cameraSummary, domProcessSummary, evalOpts);
+      const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(livenessSummary, motionSummary, cameraSummary, domProcessSummary, evalOpts);
       const anchorSummary = Array.from(anchorsByScene.entries()).map(([sid, aMap]) => ({
         scene_id: sid,
         anchors: Array.from(aMap.values()),
@@ -1762,6 +1854,7 @@
         gratuitous_camera_motion_violations: gratuitousCameraViolations,
         scene_liveness_violations: sceneLivenessViolations,
         opening_spoiler_dump_violations: openingSpoilerDumpViolations,
+        opacity_lightup_violations: opacityLightupViolations,
         premature_reveal_violations: prematureRevealViolations,
         info_overwrite_violations: infoOverwriteViolations,
         floating_prop_violations: floatingPropViolations,
@@ -1774,6 +1867,7 @@
         skeleton_placeholder_violations: skeletonPlaceholderViolations,
         missing_glyph_violations: missingGlyphViolations,
         dom_overflow_violations: domOverflowViolations,
+        mobile_font_size_violations: mobileFontViolations,
         media_reuse_violations: mediaReuseViolations,
         media_asset_summary: mediaAssetSummary,
         static_ppt_grid_violations: staticPptGridViolations,
@@ -1781,6 +1875,7 @@
         visual_pattern_summary: visualPatternSummary,
         motion_summary: motionSummary,
         liveness_summary: livenessSummary,
+        dom_process_summary: domProcessSummary,
         anchor_summary: anchorSummary,
         progress_bar_summary: progressBarInfo ? {
           ...progressBarInfo,
@@ -1789,6 +1884,105 @@
         } : null,
         camera_summary: cameraSummary,
       };
+    }
+
+    /**
+     * v2.1.0: Auto-record live DOM stage rig states & card visibility/opacity trajectories so
+     * HTML/SVG courses cannot bypass anti-PPT, anti-spoiler, or liveness checks.
+     */
+    function recordDomSceneState(snapshot = {}) {
+      if (!cur || !snapshot || typeof snapshot !== 'object') return;
+      const sid = cur.sceneId;
+      let dp = domProcessByScene.get(sid);
+      if (!dp) {
+        dp = {
+          scene_id: sid,
+          layout_kind: cur.layoutKind,
+          frames: 0,
+          firstBeatId: cur.beatId,
+          beats: new Set(),
+          rigs: new Map(),
+          cards: new Map(),
+        };
+        domProcessByScene.set(sid, dp);
+      }
+      dp.frames++;
+      dp.beats.add(cur.beatId);
+      const isEarlyBeat = cur.beatId === dp.firstBeatId;
+      const lv = ensureLiveness(sid, cur.layoutKind);
+      if (!lv.firstBeatId) lv.firstBeatId = cur.beatId;
+
+      for (const r of (snapshot.rigs || [])) {
+        if (!r || !r.id) continue;
+        const rid = String(r.id);
+        let acc = dp.rigs.get(rid);
+        const stateStr = String(r.state ?? '');
+        const pVal = Number.isFinite(Number(r.progress)) ? Number(r.progress) : 0;
+        if (!acc) {
+          acc = {
+            id: rid,
+            kind: String(r.kind || 'rig'),
+            states: new Set(stateStr ? [stateStr] : []),
+            lastState: stateStr,
+            minProgress: pVal,
+            maxProgress: pVal,
+            lastProgress: pVal,
+            progressive: r.progressive !== false,
+          };
+          dp.rigs.set(rid, acc);
+          if (!isEarlyBeat) lv.activeBeats.add(cur.beatId);
+        } else {
+          if (stateStr) acc.states.add(stateStr);
+          if ((stateStr && stateStr !== acc.lastState) || Math.abs(pVal - acc.lastProgress) >= 0.04) {
+            lv.activeBeats.add(cur.beatId);
+            lv.explicitMotionBeats++;
+          }
+          acc.lastState = stateStr;
+          acc.minProgress = Math.min(acc.minProgress, pVal);
+          acc.maxProgress = Math.max(acc.maxProgress, pVal);
+          acc.lastProgress = pVal;
+        }
+      }
+
+      for (const c of (snapshot.cards || [])) {
+        if (!c || !c.id) continue;
+        const cid = String(c.id);
+        const op = Number.isFinite(Number(c.opacity)) ? Number(c.opacity) : 1;
+        const x = Number(c.x || 0), y = Number(c.y || 0), w = Number(c.w || 0), h = Number(c.h || 0);
+        const hasRigParent = Boolean(c.hasRigParent);
+        let acc = dp.cards.get(cid);
+        if (!acc) {
+          acc = {
+            id: cid,
+            hasRigParent,
+            earlyDim: isEarlyBeat && op >= 0.06 && op <= 0.65,
+            minOpacity: op,
+            maxOpacity: op,
+            minX: x, maxX: x, minY: y, maxY: y,
+            minW: w, maxW: w, minH: h, maxH: h,
+          };
+          dp.cards.set(cid, acc);
+        } else {
+          acc.hasRigParent = acc.hasRigParent || hasRigParent;
+          acc.minOpacity = Math.min(acc.minOpacity, op);
+          acc.maxOpacity = Math.max(acc.maxOpacity, op);
+          acc.minX = Math.min(acc.minX, x);
+          acc.maxX = Math.max(acc.maxX, x);
+          acc.minY = Math.min(acc.minY, y);
+          acc.maxY = Math.max(acc.maxY, y);
+          acc.minW = Math.min(acc.minW, w);
+          acc.maxW = Math.max(acc.maxW, w);
+          acc.minH = Math.min(acc.minH, h);
+          acc.maxH = Math.max(acc.maxH, h);
+        }
+        if (!hasRigParent && op >= 0.06) {
+          lv.allCards.add(cid);
+          if (isEarlyBeat) lv.beat0Cards.add(cid);
+          if (cur.layoutKind !== 'summary_board' && cur.layoutKind !== 'cinematic_store') {
+            recordMotionElement(cid, { x, y, w, h }, { scale: Number(c.scale ?? 1) });
+          }
+        }
+      }
     }
 
     function recordDomOverflow(itemId, detail = {}) {
@@ -1808,12 +2002,29 @@
       });
     }
 
+    function recordMobileFontViolation(itemId, detail = {}) {
+      if (!cur) return;
+      const txtKey = String(detail.text || itemId || '').slice(0, 20);
+      const key = `${cur.sceneId || ''}:${txtKey}:${detail.font_px || ''}`;
+      if (seenMobileFontKeys.has(key)) return;
+      seenMobileFontKeys.add(key);
+      mobileFontViolations.push({
+        frame: cur.frame,
+        t: Number(cur.t.toFixed(3)),
+        scene_id: cur.sceneId,
+        beat_id: cur.beatId,
+        item_id: String(itemId || 'dom_text'),
+        reason: 'mobile_font_too_small',
+        ...detail,
+      });
+    }
+
     return {
       beginFrame, recordActor, recordText, recordReveal, recordProgressBar,
       recordMetricSlot, recordProp, recordPanel,
       recordDataCarrier, recordHeadline, recordVisualPattern, recordMediaAsset,
       recordMotionElement, recordMotionBeat, recordAnchor, recordChoreography, recordSkeletonPlaceholder,
-      recordDomOverflow,
+      recordDomOverflow, recordMobileFontViolation, recordDomSceneState,
       finalize,
     };
   }
@@ -1895,12 +2106,14 @@
     const skeletonPlaceholderViolations = [];
     const missingGlyphViolations = [];
     const domOverflowViolations = [];
+    const mobileFontViolations = [];
     const seenPatternScenes = new Set();
     const mergedPatternSummary = [];
     const mediaByScene = new Map();
     const mergedMediaOrder = [];
     const motionByScene = new Map();
     const livenessByScene = new Map();
+    const domByScene = new Map();
     const anchorsByScene = new Map();
     const cameraByScene = new Map();
     const cameraSummary = [];
@@ -1939,6 +2152,7 @@
       if (Array.isArray(a.skeleton_placeholder_violations)) skeletonPlaceholderViolations.push(...a.skeleton_placeholder_violations);
       if (Array.isArray(a.missing_glyph_violations)) missingGlyphViolations.push(...a.missing_glyph_violations);
       if (Array.isArray(a.dom_overflow_violations)) domOverflowViolations.push(...a.dom_overflow_violations);
+      if (Array.isArray(a.mobile_font_size_violations)) mobileFontViolations.push(...a.mobile_font_size_violations);
       if (Array.isArray(a.media_asset_summary)) {
         for (const ms of a.media_asset_summary) {
           if (!ms || !ms.scene_id) continue;
@@ -2071,6 +2285,64 @@
           acc.explicitMotionBeats += Number(lv.explicit_motion_beats || 0);
         }
       }
+      if (Array.isArray(a.dom_process_summary)) {
+        for (const dp of a.dom_process_summary) {
+          if (!dp || !dp.scene_id) continue;
+          let acc = domByScene.get(dp.scene_id);
+          if (!acc) {
+            acc = {
+              scene_id: dp.scene_id,
+              layout_kind: dp.layout_kind || 'kinetic_metaphor',
+              frames: 0,
+              total_beats: 0,
+              rigs: new Map(),
+              cards: new Map(),
+            };
+            domByScene.set(dp.scene_id, acc);
+          }
+          acc.frames += Number(dp.frames || 0);
+          acc.total_beats = Math.max(acc.total_beats, Number(dp.total_beats || 0));
+          for (const rg of (dp.rigs || [])) {
+            if (!rg || !rg.id) continue;
+            let rAcc = acc.rigs.get(rg.id);
+            if (!rAcc) {
+              rAcc = {
+                id: rg.id,
+                kind: rg.kind || 'rig',
+                states: new Set(rg.states || []),
+                maxProgressSpan: Number(rg.progress_span || 0),
+                progressive: rg.progressive !== false,
+                active: Boolean(rg.active),
+              };
+              acc.rigs.set(rg.id, rAcc);
+            } else {
+              for (const s of (rg.states || [])) rAcc.states.add(s);
+              rAcc.maxProgressSpan = Math.max(rAcc.maxProgressSpan, Number(rg.progress_span || 0));
+              rAcc.active = rAcc.active || Boolean(rg.active) || rAcc.states.size >= 2;
+            }
+          }
+          for (const c of (dp.cards || [])) {
+            if (!c || !c.id) continue;
+            const prev = acc.cards.get(c.id);
+            if (!prev) {
+              acc.cards.set(c.id, { ...c });
+            } else {
+              prev.has_rig_parent = prev.has_rig_parent || Boolean(c.has_rig_parent);
+              prev.early_dim = prev.early_dim || Boolean(c.early_dim);
+              prev.min_opacity = Number(Math.min(prev.min_opacity, c.min_opacity).toFixed(3));
+              prev.max_opacity = Number(Math.max(prev.max_opacity, c.max_opacity).toFixed(3));
+              prev.min_x = Number(Math.min(prev.min_x, c.min_x).toFixed(1));
+              prev.max_x = Number(Math.max(prev.max_x, c.max_x).toFixed(1));
+              prev.min_y = Number(Math.min(prev.min_y, c.min_y).toFixed(1));
+              prev.max_y = Number(Math.max(prev.max_y, c.max_y).toFixed(1));
+              prev.min_w = Number(Math.min(prev.min_w, c.min_w).toFixed(1));
+              prev.max_w = Number(Math.max(prev.max_w, c.max_w).toFixed(1));
+              prev.min_h = Number(Math.min(prev.min_h, c.min_h).toFixed(1));
+              prev.max_h = Number(Math.max(prev.max_h, c.max_h).toFixed(1));
+            }
+          }
+        }
+      }
       if (Array.isArray(a.anchor_summary)) {
         for (const rec of a.anchor_summary) {
           if (!rec || !rec.scene_id) continue;
@@ -2126,7 +2398,6 @@
     const mergedMotionSummary = Array.from(motionByScene.values()).map(acc =>
       summarizeSceneMotion(acc.scene_id, acc.layout_kind, acc.choreography, Array.from(acc.elements.values()))
     );
-    const staticPptGridViolations = evaluateStaticPptGridViolations(mergedMotionSummary, cameraSummary);
     const mergedLivenessSummary = Array.from(livenessByScene.values()).map(lv => ({
       scene_id: lv.scene_id,
       layout_kind: lv.layout_kind,
@@ -2143,8 +2414,31 @@
       actor_motion_frames: lv.actorMotionFrames,
       explicit_motion_beats: lv.explicitMotionBeats,
     }));
-    const sceneLivenessViolations = evaluateSceneLivenessViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary);
-    const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary);
+    const mergedDomProcessSummary = Array.from(domByScene.values()).map(dp => {
+      const lvMatch = mergedLivenessSummary.find(x => x.scene_id === dp.scene_id);
+      const rigs = Array.from(dp.rigs.values()).map(rg => ({
+        id: rg.id,
+        kind: rg.kind,
+        state_count: rg.states.size,
+        states: Array.from(rg.states).slice(0, 12),
+        progress_span: rg.maxProgressSpan,
+        progressive: rg.progressive,
+        active: rg.active || rg.states.size >= 2 || rg.maxProgressSpan >= 0.08,
+      }));
+      return {
+        scene_id: dp.scene_id,
+        layout_kind: dp.layout_kind,
+        frames: dp.frames,
+        total_beats: lvMatch ? lvMatch.total_beats : dp.total_beats,
+        has_active_rig: rigs.some(r => r.active),
+        rigs,
+        cards: Array.from(dp.cards.values()),
+      };
+    });
+    const staticPptGridViolations = evaluateStaticPptGridViolations(mergedMotionSummary, cameraSummary, mergedDomProcessSummary);
+    const opacityLightupViolations = evaluateOpacityLightupViolations(mergedDomProcessSummary, mergedMotionSummary);
+    const sceneLivenessViolations = evaluateSceneLivenessViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary, mergedDomProcessSummary);
+    const openingSpoilerDumpViolations = evaluateOpeningSpoilerDumpViolations(mergedLivenessSummary, mergedMotionSummary, cameraSummary, mergedDomProcessSummary);
     const mergedAnchorSummary = Array.from(anchorsByScene.entries()).map(([sid, m]) => ({
       scene_id: sid,
       anchors: Array.from(m.values()),
@@ -2166,6 +2460,7 @@
       gratuitous_camera_motion_violations: gratuitousCameraViolations,
       scene_liveness_violations: sceneLivenessViolations,
       opening_spoiler_dump_violations: openingSpoilerDumpViolations,
+      opacity_lightup_violations: opacityLightupViolations,
       premature_reveal_violations: prematureRevealViolations,
       info_overwrite_violations: infoOverwriteViolations,
       floating_prop_violations: floatingPropViolations,
@@ -2178,6 +2473,7 @@
       skeleton_placeholder_violations: skeletonPlaceholderViolations,
       missing_glyph_violations: missingGlyphViolations,
       dom_overflow_violations: domOverflowViolations,
+      mobile_font_size_violations: mobileFontViolations,
       media_reuse_violations: mediaReuseViolations,
       media_asset_summary: mergedMediaSummary,
       static_ppt_grid_violations: staticPptGridViolations,
@@ -2185,6 +2481,7 @@
       visual_pattern_summary: mergedPatternSummary,
       motion_summary: mergedMotionSummary,
       liveness_summary: mergedLivenessSummary,
+      dom_process_summary: mergedDomProcessSummary,
       anchor_summary: mergedAnchorSummary,
       progress_bar_summary: progressBarMeta ? {
         ...progressBarMeta,
@@ -2851,7 +3148,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '11.4.0',
+    VERSION: '2.3.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

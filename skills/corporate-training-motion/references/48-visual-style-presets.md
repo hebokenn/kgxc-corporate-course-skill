@@ -1,6 +1,6 @@
-# 视觉风格预设、本机风格拓展与去 AI 味守则（v11.4.0）
+# 视觉风格预设、本机风格拓展与去 AI 味守则（v2.1.0）
 
-> 一门课的高级感不只是换个主色——必须先选定**视觉艺术媒介（Style Preset）**，再叠加 **16 套高对比色板**，二者正交组合；并支持用户在本机持续拓展专属风格。
+> 一门课的高级感不只是换个主色——必须先选定**视觉艺术媒介（Style Preset）**，再叠加 **16 套高对比色板**，二者正交组合；并支持用户在本机持续拓展专属风格。v2.1.0 将八大风格深度绑定至全部 `WM.*` 实体原语、SVG 笔触滤镜、圆角/直角规范与语义色保护。
 
 ## 1. 八套真正不同艺术媒介的内置视觉风格（像“素描 / 液态玻璃 / 版画 / 水彩 / 黑板 / 水墨 / 胶片”的画种区别）
 
@@ -51,9 +51,10 @@
 3. **禁止无意义的英文装饰 Kicker**：中文课程页面严禁在标题上方硬塞 `DOCUMENT TO COURSE AST`、`01 · LOCAL AUDIO ENGINE`、`LAYER 02 · DOM STAGE`、`ZERO DRIFT` 这类装饰性全大写英文；需要眉标时用克制的中文编号或业务短词（如 `01 / 价格口径`）。
 4. **禁止半屏干空超过 1.5 秒**：等待下一句台词期间，舞台不得空置大半屏或飘浮孤立的圆点/线条；用前置构图锚点或渐进视觉铺垫保持画面平衡。
 5. **禁止老式粗黑描边字幕**：统一走 `VM.drawCleanCaption` 现代排版字幕（`cinema` / `editorial` / `glass_pill`），不再使用厚重黑框描边白字。
+6. **禁止场景根容器写死不透明底色 & 必须标注 `data-wm-surface="1"`**：所有非实景场景的最外层 `<div>` 必须使用 `background:transparent;`（严禁覆盖 `.dom-stage-layer` 的底幕），信息主面板/卡片标注 `data-wm-surface="1"`（所有 `env.WM` 物理原语已自动注入），语义正/误高亮标注 `data-wm-tone="ok|bad|warn"` 以免在深色黑板或胶片风中被统一漂白，确保切换 8 套风格时纸纹/水彩/黑板/液态玻璃/网点/胶片材质及 SVG 线条滤镜联动生效。
 
-## 3. 省资源标准流程：先交互式 HTML 预览确认，再压制全片 MP4
+## 3. 一码多皮省 Token 标准流程：1 套主风格过审 → 用户自选 → 定稿压制 MP4
 
-1. **先出 60fps HTML 实时预览**：用 `build_live_preview.mjs` 在 1 秒内打包单文件交互预览页（同步配音与转场，内置 8 套艺术媒介 + 本机自定义风格实时切换与 `+ 拓展风格` 工坊）。
-2. **先跑 5 秒无压片自检**：运行 `node SKILL_DIR/scripts/audit_live_preview.mjs --preview <live_preview.html> --out-dir <audit_dir>`，直接对 HTML 预览执行 **DOM 溢出 + 字幕区碰撞 + 跨元素文字/节点重叠（`element_overlap`）** 硬检验，并导出各场高清截图供目视核查。
-3. **用户拍板后再压 MP4**：把通过自检的交互式 HTML 预览发给用户（双击浏览器即看 60fps 真动效，还能切风格、拓展新风格）；**待用户明确确认画面、节奏和风格后**，再调用 `render_director_incremental.mjs` 渲染最终 MP4 与双门禁终审，避免反复白渲视频浪费算力与时间。
+1. **一码多皮（只写 1 份语义场景脚本）**：使用 `var(--surface)` / `var(--ink)` / `var(--accent)` 等语义变量与 `data-wm-surface="1"` 构建单份 `scenes.js`，`build_live_preview.mjs` 1 秒内打包出自带 8 套视觉媒介切换栏的 `live_preview.html`；底部 HTML 分段章节进度条（`#dom-progress-bar`）同步适配各风格材质，实景剧场与软件 UI 特写自动屏蔽深色底色倒灌。
+2. **省 Token 审计纪律（只审 1 套主风格，禁全量 8 套读图）**：模型默认**仅针对当次选定的 1 套默认/首选风格**执行 `node SKILL_DIR/scripts/audit_live_preview.mjs --style <chosen>` 过 S/B/C 三时刻与过程防退化门槛（`dom_overflow` / `opacity_lightup` / `opening_spoiler_dump` / `static_ppt_grid` / `cover_leak`），严禁每次把 8 套全部截图读入上下文浪费视觉 Token；其余 7 套风格完全留给用户在浏览器里零成本自由点选对比。
+3. **用户拍板后再压单风格 MP4**：发给用户交互式 HTML 预览后，若用户拍板改用了另一套风格，**只需针对最终拍板的那 1 套风格补跑 1 次快速抽帧比对确认无误**，随后调用 `render_director_incremental.mjs` 按这 1 套风格渲染最终 MP4 与双门禁终审。

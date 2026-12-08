@@ -4,6 +4,33 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## Keynote 级构件生命周期、聚焦归位、跨场神奇移动 2.0 与全景分镜预览：核心 2.3.0 · 2026-12-08
+
+- **Keynote 级确定性动效底座（`workbench/motion/web_motion_v10.js`）**：
+  - 新增 Apple 物理缓动曲线（`WM.easeApple` / `WM.easeAppleInOut` / `WM.easeBackOut`）与声明式构件三段生命周期引擎 **`WM.actor(id, spec, sT)`**（支持 7 种 Build-In、多关键帧 Actions 含二次贝塞尔弧线 `arc` 与飞行倾角 `tilt`、5 种 Build-Out 与 `magicId` 透传），取代散乱的 `if/else` 硬切与原地淡入。
+  - 新增一键焦点归位编排器 **`WM.focusDockStage(items, sT, opts)`**（C 位大特写聚光 + 背景景深柔焦 → 弧线缩小飞入目标槽位停靠，几何/圆角连续插值且 `heroHtml` 与 `dockHtml` 在飞行中段交叉融合防文字拉伸）、虚拟摄像机 **`WM.cameraRig(keyframes, sT, worldHtml, opts)`**（支持 `opts.hudHtml` 固定顶栏不随镜头缩放裁边）、零外部依赖矢量路径插值 **`WM.svgMorph`**、动态排版 **`WM.kineticMask`** 与全屏无边径向聚光灯 **`WM.spotlightBackdrop`**；同步升级 `WM.auditDomOverflow` 以分层区分前景聚焦层/飞行态与同层静态碰撞，并支持手机端最小字号像素检测（`mobile_font_size_violations`）。
+- **跨场 Magic Move 2.0 与现代 CSS 材质舞台（`workbench/motion/director_v11_dom_base.html`）**：
+  - 升级 `window.renderDomBridge` 的 `magic_move` 分支：执行三段式编排（旧非共享退场 → 共享 `[data-magic]` 元素沿贝塞尔微弧带倾角飞行 → 新场景展开），采用单层外框 `wm-magic-shell` 接管边框背景、清除内层克隆边框并收紧交叉淡入窗口，消除跨形态融合时的双边框重影与文字压扁；新增 `.wm-glass-card`、`.wm-receipt-zig`、`.wm-doc-sheet` 等现代 CSS 材质类并解除规范中对现代 CSS 表现力的不必要限制。
+- **分段独立精绘、全景分镜预览墙与高保真短字幕（`scripts/build_scene_preview.mjs` / `build_live_preview.mjs` / `audit_live_preview.mjs` / `tts_sync.py` / `check_visual_blueprint.py` / `director_stage.js`）**：
+  - 新增 `scripts/build_scene_preview.mjs` 支持按 `scenes/<scene_id>.js` 分段独立编写并免配音装配一屏铺满全景分镜预览墙（支持点击任一格满屏 60fps 播放及整篇连播展示跨场 Magic Move）；升级 `tts_sync.py` 自然气口短字幕切分与 `%`/小数点/`+` 符号保留及逐字稿保真校验。
+  - 同步更新 `SKILL.md`、`80-v10-html-svg-director-and-review.md` 与 `81-v10-web-motion-menu.md`，补充 `WM.cameraRig` 顶栏进 HUD 防裁边与 `data-magic` 在上一场尾帧及下一场 `sT = 0` 渲染真实宽高的硬规范。
+- **验证范围**：
+  - macOS arm64 本机以企业购 SMB 上篇 4 段样片（`sc01_open` ~ `sc04_five_tiers_rebate`，含 3 组跨场 `magic_move`、`WM.focusDockStage` 四联单与五档悬吊价签、`WM.cameraRig` 刀切价格尺）运行 `build_scene_preview.mjs` + 无头 Chrome `audit_live_preview.mjs`：`violation_count = 0`（溢界/字幕碰撞/同层重叠/手机小字/点亮式 PPT 全为 0），并完成全部 S/B/C 关键帧与跨场飞行帧目视复检。
+  - 同步通过 `scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_streamlined_v700.py`、`skills/corporate-training-motion/scripts/test_v8_tools.py` 与 `scripts/build_release.py` 构建与哈希校验。
+
+## 统一 HTML 动作剧场、八大物理隐喻组件与防点亮 PPT 硬门禁：核心 2.1.0 · 2026-12-08
+
+- **八大物理实体隐喻与统一 HTML 实景门店舞台（`workbench/motion/web_motion_v10.js`）**：
+  - 新增 `WM.conveyorGate`（流水线扫码闸机+分流+红牌物理拦阻）、`WM.balanceLedger`（杠杆天平动态称重算账）、`WM.moneyPipe`（储液与资金管道流转闭环）、`WM.relayTrack`（多角色接力跑道与排障）、`WM.stampVerdict`（单卡聚焦进退场+物理大印章砸落）、`WM.radarZones`（同心雷达分区与避让引线）、`WM.stage3D`（锁定关键机位的确定性 CSS 3D 景深舞台）及统一 HTML/SVG 实景舞台 `WM.storeStage`（底层通过 `hydrateStoreCanvases` 自动绑定 `CourseActorsCute` 零滑步步态与别名归一化，自动避让头像摆放 HTML 对白气泡并支持 `focusDevice` 交互特写），同时将 `WM.deviceShowcase` 默认改为零持续晃动。
+- **修复封面切正片透明底/藏 Chrome 泄漏与 8 大媒介深度联动（`workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html`）**：
+  - `resetStageStyles()` 强制清空 `domStage.style.background`、`domStageIn.style.background`、恢复 `chromeCanvas.style.display = 'block'` 与清除残留状态类，彻底解决调用 `renderCover()` 后进入正文触发黑底黑字或顶栏消失的问题。
+  - 修复风格切换仅换底纹且在黑板/胶片中漂白红绿提示色的问题：为物理组件与矢量图层自动应用 `data-wm-surface="1"`、SVG 笔触滤镜（手绘/粉笔）、宋体版画刊头（纸刊）及 `[data-wm-tone="ok|bad|warn"]` 语义色保护。
+- **DOM 过程级防“先灰后亮”点亮 PPT、S/B/C 三时刻预览审计与蓝图/音画脚本收紧（`director_stage.js` / `audit_live_preview.mjs` / `build_live_preview.mjs` / `verify_delivery.py` / `check_visual_blueprint.py` / `elearning-course-design`）**：
+  - `DirectorStage.createFrameAuditor` 与 `mergeFrameAudits` 新增 `recordDomSceneState` 与 `opacity_lightup_violations` 检测（拦截开场预铺 ≥55% 半透明占位卡片仅靠改 `opacity` 点亮），配合 `WM.auditDomScene` 自动上报 DOM/SVG 原语演变状态；`verify_delivery.py` 将 `opacity_lightup_violations`、`static_ppt_grid_violations` 与 `scene_liveness_violations` 列为硬拦截并将主场景节奏窗口调整为更自然的 `10–20s` 动作单元；`check_visual_blueprint.py` 新增 `2.1.0` 校验（拦截 `vDim` 占位计划与 `> 36s` 静态巨幕）。
+  - 修复 `build_live_preview.mjs` 静默无配音回退模式下误把对象型渲染器内 `layoutKind`/`theater` 属性识别成伪场景的解析缺陷；`audit_live_preview.mjs` 升级为启用 `previewMode` 全检 `S (0.45s) / beats / B (54%) / C (86%)`、校验 `cover_leak` 并导出三时刻对照图。
+- **验证范围**：
+  - macOS arm64 本机通过全套 18 项 `scripts/test_v8_tools.py`（新增 `test_v21_0_physical_rigs_dom_anti_ppt_chrome_audit_and_cover_fix` 实测无头 Chrome 拦截点亮式 PPT 负例、放行 `conveyorGate` + `storeStage` 正例、验证 `0` 封面泄漏与 `COVER/S/B/C` 三时刻输出），并验证 `scripts/check_readme.py`、28 项发布链路与版本单测（`test_release_readme.py`、`test_bump_version.py`、`test_streamlined_v700.py`）与企业购 SMB 课程实测样板。
+
 ## 八套艺术媒介视觉风格、本机风格拓展库、47 种去 AI 味动效原语与 HTML 预览先行：核心 11.4.0 · 2026-12-07
 
 - **八套真实艺术媒介视觉风格与清晰统一字体（`workbench/style-presets.json` / `workbench/motion/director_v11_dom_base.html` / `director_v10_dom_base.html` / `references/48-visual-style-presets.md`）**：

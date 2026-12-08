@@ -233,13 +233,13 @@ def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_d
         'scene_count': len(scene_runs),
         'min_sec': min(scene_durs) if scene_durs else 0.0,
         'median_sec': sorted(scene_durs)[len(scene_durs) // 2] if scene_durs else 0.0,
-        'short_scene_count': sum(1 for d in scene_durs if d < 6.0),
+        'short_scene_count': sum(1 for d in scene_durs if d < 5.5),
     }
     if total_dur >= 30.0 and len(scene_runs) >= 6:
         short_run = []
         max_short_run = []
         for r, d in zip(scene_runs, scene_durs):
-            if d < 6.0:
+            if d < 5.0:
                 short_run.append((r['scene_id'], d))
                 if len(short_run) > len(max_short_run):
                     max_short_run = list(short_run)
@@ -248,12 +248,12 @@ def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_d
         if len(max_short_run) >= 3:
             seq = ', '.join(f'{sid}({d:.1f}s)' for sid, d in max_short_run[:5])
             issues.append(
-                f'连续 {len(max_short_run)} 个场景停留均 <6.0s（{seq}），存在 3 秒快闪换屏风险，请合并为完整微主题场景并在场内累进演进'
+                f'连续 {len(max_short_run)} 个场景停留均 <5.0s（{seq}），存在快闪换屏风险，请合并为 10–20s 连续动作单元场景'
             )
         short_ratio = scene_dwell_stats['short_scene_count'] / len(scene_runs)
-        if scene_dwell_stats['median_sec'] < 8.0 and short_ratio > 0.35:
+        if scene_dwell_stats['median_sec'] < 6.5 and short_ratio > 0.40:
             issues.append(
-                f'全集场景切分过碎（中位停留 {scene_dwell_stats["median_sec"]:.1f}s < 8.0s，短场占比 {short_ratio:.0%} > 35%），请保持主教学场景 12–30s 稳定演进'
+                f'全集场景切分过碎（中位停留 {scene_dwell_stats["median_sec"]:.1f}s < 6.5s，短场占比 {short_ratio:.0%} > 40%），请保持主教学场景 10–20s 动作演进'
             )
 
     return {
@@ -279,6 +279,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     gratuitous_cams = data.get('gratuitous_camera_motion_violations') or []
     liveness_violations = data.get('scene_liveness_violations') or []
     spoiler_dumps = data.get('opening_spoiler_dump_violations') or []
+    opacity_lightups = data.get('opacity_lightup_violations') or []
     premature = data.get('premature_reveal_violations') or []
     info_overwrites = data.get('info_overwrite_violations') or []
     floating_props = data.get('floating_prop_violations') or []
@@ -324,8 +325,16 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(gratuitous_cams)} 个场景存在禁止的缓慢推进/平移漂移运镜（如 {sample.get("scene_id")} 连续漂移 {sample.get("continuous_drift_frames")} 帧, zoom={sample.get("zoom_span")}, pan={sample.get("pan_span_px")}px），请全片锁定机位（DS.steadyCamera）或使用分镜切景（DS.evalShotCuts），靠元素动画推进画面'
         )
-    # v10.0.0: scene_liveness_violations is advisory only (recorded in report, not a hard error)
-    # so models never inject fake zoom/beatRail hacks to satisfy telemetry counts.
+    if liveness_violations:
+        sample = liveness_violations[0]
+        errors.append(
+            f'检测到 {len(liveness_violations)} 个动态场景缺乏真实元素/实体隐喻演进（如 {sample.get("scene_id")}: {sample.get("reason")}）'
+        )
+    if opacity_lightups:
+        sample = opacity_lightups[0]
+        errors.append(
+            f'检测到 {len(opacity_lightups)} 个场景存在先灰后亮“点亮式 PPT”退化（{sample.get("reason") or sample.get("scene_id")}），禁止提前排满半透明卡片仅靠改 opacity 点亮'
+        )
     if spoiler_dumps:
         sample = spoiler_dumps[0]
         errors.append(
@@ -396,8 +405,11 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         errors.append(
             f'检测到 {len(media_reuses)} 处实拍/截图素材高频重复或低清拉伸糊图（{sample.get("reason") or sample.get("asset_id")}），请减少贴图复用或改用高清局部特写/原创图示'
         )
-    # v10.0.0: static_ppt_grid_violations is advisory only; clean progressive HTML/CSS+SVG reveals
-    # without artificial card scaling are valid and verified semantically in Gate B.
+    if static_ppt_grids:
+        sample = static_ppt_grids[0]
+        errors.append(
+            f'检测到 {len(static_ppt_grids)} 个场景退化为静态网格 PPT（{sample.get("reason") or sample.get("scene_id")}），请改用 WM 动作舞台或空间重排动画'
+        )
     if visual_patterns:
         sample = visual_patterns[0]
         errors.append(
@@ -465,6 +477,7 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
         'gratuitous_camera_motion_count': len(gratuitous_cams),
         'scene_liveness_count': len(liveness_violations),
         'opening_spoiler_dump_count': len(spoiler_dumps),
+        'opacity_lightup_count': len(opacity_lightups),
         'premature_reveal_count': len(premature),
         'info_overwrite_count': len(info_overwrites),
         'floating_prop_count': len(floating_props),

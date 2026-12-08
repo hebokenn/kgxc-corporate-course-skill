@@ -1,13 +1,61 @@
-# 11.0.0 网页级动效菜单与组合指南（`window.WebMotion` / `env.WM`，30 原语）
+# 2.3.0 Keynote 级构件生命周期、镜头语言与动效原语菜单（`window.WebMotion` / `env.WM`）
 
-> **设计原则**：门店培训视频不是死板的 Word/PPT，而是面向一线伙伴的**Apple 发布会级互动网页与商业动态信息图作品**。
-> 本清单采用 **「菜单式自由选型与大胆组合 + 两条防退化底线」**：
-> - **正向自由选型**：鼓励跨类混搭、明暗节奏交替（Light Editorial + Dark Keynote 高潮）与跨场 `data-magic` 无缝飞移转场；
-> - **两条防退化底线**：
->   1. 任何非实景信息页**严禁整页只有白框 + 简单 `opacity` 淡入**，每场至少调用 1 种实质动效原语（`WM.*` 或原生 SVG 路径/标尺）；
->   2. **相邻两场不重复同一种主舞台动效结构**，让全片保持持续的视觉新鲜感与吸睛节奏。
+> **设计原则（v2.3.0 最高优先级）**：**彻底消灭 PPT 母版壳子与 Excel 卡片墙！每一场都应具备明确的镜头语言（推拉摇移 / 焦点归位 / 实物形变）、完整的构件生命周期（出现 → 动作 → 归位/退场），以及跨场 Magic Move 2.0 神奇移动衔接。**
+> - **首选核心引擎（≥ 60% 场景必用）**：`WM.focusDockStage`（C 位特写 → 弧线缩小停靠）+ `WM.actor`（构件三段生命周期）+ `WM.cameraRig`（虚拟摄像机推拉摇移）+ `WM.svgMorph`（真实矢量形变）+ `WM.kineticMask`（动态排版）+ `WM.customRig`；
+> - **可选示例积木（单集每个最多用 1 次）**：`conveyorGate` / `balanceLedger` / `moneyPipe` / `relayTrack` / `stampVerdict` / `radarZones` / `stage3D` 仅在业务语义高度贴合时点缀使用。
 
-所有原语已内置于 `workbench/motion/web_motion_v10.js`（v11.0.0，由 `director_v11_dom_base.html` 自动挂载为 `window.WebMotion` / `env.WM`），全部自动适配浅色与 `theme: 'dark'` 深色舞台，**全部为纯函数确定性驱动，严禁使用 CSS `transition` 或 `@keyframes`。**
+所有原语均内置于 `workbench/motion/web_motion_v10.js`（v2.3.0），放开现代 CSS 高级表现（`clip-path`、`backdrop-filter`、`filter: blur`、3D `perspective`、`color-mix`、径向聚光灯），动画数值由 `st.sceneT` 与 `steps[k].speechStart` 确定性计算，**严禁 `font-size < 22px` 的电脑小字**。
+
+---
+
+## 0. v2.3.0 Keynote 级核心导演引擎（绝对主力）
+
+- **`WM.focusDockStage(items, sT, opts)` — 焦点放大 → 弧线缩小停靠（治“卡片生下来就焊死在网格角落”）**：
+  - `items: [{ id, at, dockAt, flyDur?, dockRect: {x,y,w,h}, heroRect?, heroHtml, dockHtml, accent?, bg?, border?, magicId?, out? }]`
+  - 效果：每项出场先占屏幕 C 位大特写（自动触发景深虚化 + 径向聚光灯），讲完后沿优雅二次贝塞尔弧线 + 轻微飞行倾角平滑缩小飞入指定停靠槽位（如左上角 1 号位），外框几何与圆角连续形变，内部从 `heroHtml` 详版无缝交叉切换为 `dockHtml` 摘要版（零拉伸零锯齿）。
+- **`WM.actor(id, spec, sT)` — 构件三段生命周期（Build In → Multi-Keyframe Actions → Build Out）**：
+  - `spec: { rect, radius?, z?, mode?, in: { at, dur, type: 'pop_center'|'mask_up'|'iris'|'slide_left'|'slide_right'|'drop_spring'|'flip_3d' }, actions: [{ at, to, rect?, scale?, rotate?, arc?, tilt?, opacity?, blur?, radius?, z?, mode?, ease? }], out?: { at, dur, type: 'shrink_out'|'blur_fade'|'slide_up'|'slide_left'|'clip_collapse' }, magicId? }`
+  - 效果：任何独立物体/单据/徽章/公式/结论条都拥有完整的出现、任意次空间移动变形与优雅退场。
+- **`WM.cameraRig(keyframes, sT, worldHtml, opts)` — 虚拟摄像机推拉摇移**：
+  - `keyframes: [{ at, dur?, x, y, zoom, rotate?, ease? }]`
+  - 效果：在大画布上平滑推近特写（`zoom: 1.5~1.8`）、横摇切换焦点、拉远展示全景（`zoom: 1.0`），彻底打破 1920×1080 死框。
+  - **防裁边硬规范**：顶部常驻上下文、章节眉标或全局徽章**一律放进 `opts.hudHtml`**（固定在镜头外层，不随镜头缩放裁切）；非超大世界画布场景下推近幅度控制在安全边距内（如 `zoom ≤ 1.06` 或在 `worldW/worldH` 留出余量），并在抽帧目视审阅时必检四角边缘无裁字。
+- **`WM.svgMorph(pointsA, pointsB, progress, opts)` — 确定性 SVG 路径形变**：
+  - 传入两组任意顶点数的多边形点列，零外部依赖自动重采样并插值输出平滑闭合 SVG `d` 路径。
+- **`WM.kineticMask(html, sT, at, opts)` & `WM.spotlightBackdrop(focusRect, strength, opts)`**：
+  - 蒙版破土动态排版（带轻微速度倾角）+ 电影感全屏无边径向聚光灯遮罩；搭配 Apple Keynote 物理缓动 `WM.easeApple` / `WM.easeAppleInOut` / `WM.easeBackOut`。
+- **跨场 Magic Move 2.0（`data-magic="shared_key"`）**：
+  - 在上一场收尾元素与下一场开场元素上标注相同 `data-magic="key"`（可选 `data-magic-arc="-70"`），底座 `director_v11_dom_base.html` 自动执行三段式编排：旧非共享元素退场 → 共享主角沿弧线带微倾角飞行 + 单层外框去重影双态融合 → 新场景顺势展开。
+  - **配对必检规范**：带 `data-magic` 的共享锚点必须在**上一场收尾帧**和**下一场第 0 帧（`sT = 0`）**都已渲染出真实宽高（不可在 `sT = 0` 时 `display:none` 或 `width:0` 隐藏），否则跨场桥接阶段无法测得目标几何导致配对落空。
+- **`WM.customRig(id, progress, stateTag, innerHtml, opts)` / `WM.svgDrawStyle` / `WM.clipRevealStyle` / `WM.enterStyle` / `WM.storeStage`**：
+  - 定制图形审计包装器与门店实景角色舞台，全兼容保留。
+
+## 1. 可选预置物理原语（单集每个最多使用 1 次，严禁硬塞不匹配业务）
+
+1. **`WM.conveyorGate(items, sT, opts)`** — 订单审核 / 合规红线传送带闸机
+   - `items: [{ id, title, tag?, status: 'pass'|'review'|'block', at, reason?, verdictLabel? }]`
+   - 动作过程：工单随传送带滑入中部扫描闸机 → 扫描激光下跳检测 → 放行单向右入库 / 复核单向下分流 / 违规单触发红牌栏杆物理砸落阻截并退场，顶部仅高亮当前在检项。
+2. **`WM.balanceLedger(cfg, sT, opts)`** — 杠杆天平算账 / 成本收益对比秤
+   - `cfg: { leftLabel, rightLabel, maxScale?, items: [{ side: 'left'|'right', label, amount, weight?, display?, at }], summaryTitle?, footerNote? }`
+   - 动作过程：筹码块按讲稿时间掉落到左右吊盘，实时压低重侧秤杆角度并滚动累加净差额与右侧明细。
+3. **`WM.moneyPipe(cfg, sT, opts)`** — 资金回流 / 返利池 / 结算流转管线
+   - `cfg: { nodes: [{ id, x, y, title, sub?, tone?, baseFill? }], flows: [{ from, to, label, packetLabel?, amount?, at, dur?, mode?: 'loop'|'direct'|'leak', fillGain? }] }`
+   - 动作过程：矢量管道生长，密封金币/资金胶囊沿曲线脉冲流动，到达目标舱后实时抬升储液液位。
+4. **`WM.relayTrack(cfg, sT, opts)`** — 多角色协同接力 / 卡点排障轨道
+   - `cfg: { lanes: [{ id, label, color? }], stations: [{ id, lane, xFrac, label, at, status?: 'ok'|'jam', jamNote?, resolveAt?, resolveNote? }] }`
+   - 动作过程：发光接力信号棒跨角色泳道穿行推进，遇到堵点亮红警示，触达解决节点后弹绿解除阻塞继续奔赴下一棒。
+5. **`WM.stampVerdict(cards, sT, opts)`** — 单卡聚焦翻阅 & 物理盖章判正误（替代多误区平铺网）
+   - `cards: [{ id, tag?, title, detail, verdict: 'ok'|'bad'|'warn', verdictLabel, at, stampAt?, fixNote? }]`
+   - 动作过程：顶部仅留微小已判编号点（1✓ 2✕），画面正中同一时刻只展示 **1 张当前病例/案例卡**，讲到定性句时倾斜大印章弹簧砸落并展开纠偏动作，切下一条即流畅轮替。
+6. **`WM.radarZones(cfg, sT, opts)`** — 同心波纹分区与多维信号雷达
+   - `cfg: { centerLabel?, zones: [{ rFrac, label, at, color? }], signals: [{ angleDeg, rFrac, label, sub?, at, status }] }`
+   - 动作过程：分层半径圈随口播渐次扩开，信号点弹出并沿象限自动引出不碰撞的精简标签。
+7. **`WM.stage3D(cfg, sT, opts)`** — 确定性 CSS 3D 多平面景深舞台
+   - `cfg: { cameraStops: [{ at, dur?, rx, ry, tz?, tx?, ty? }], grid?: boolean, layers: [{ html, x, y, z, rx?, ry?, w?, enterAt?, exitAt? }] }`
+   - 动作过程：支持三维透视斜视角与空间平面分层入场，切视角时平滑 spring 到新机位后锁定不晃动。
+8. **`WM.storeStage(cfg, sT, opts)`** — **统一 HTML/SVG 门店实景角色舞台（全片唯一实景写法）**
+   - `cfg: { backdrop?: 'apple_zone'|'service_desk'|'smb_meeting', signTitle?, tableProp?: 'iphone'|'ipad'|'macbook', actors: [{ id, preset, roleLabel?, fromX, toX, walkStart?, facing?, mood?, gesture?, prop?, at?, dialog?: [{ at, end, text }] }], focusDevice?: { at, end?, device?, screenHtml, actions? } }`
+   - 动作过程：内建高质量矢量化 Apple/零售专区背景与道具台，底层自动调用 `CourseActorsCute` 渲染零滑步多部件可动角色（顾客便装无 KG 标），智能避让头像摆放 HTML 对白气泡，并支持在 `focusDevice.at` 平滑弹出高清晰 DOM 屏幕点击特写（彻底告别手写 Canvas 坐标系与糊字）。
 
 ---
 

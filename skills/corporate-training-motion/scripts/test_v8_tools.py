@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.4.0');
+assert.equal(DS.VERSION, '2.3.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.4.0');
+assert.equal(DS.VERSION, '2.3.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '11.4.0');
+assert.equal(DS.VERSION, '2.3.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1580,7 +1580,7 @@ console.log('JS_V9_1_CHOREO_OK');
         res_v91_bad = check_visual_blueprint.validate_blueprint(bad_v91_bp)
         self.assertFalse(res_v91_bad['ok'])
         j91 = '\n'.join(res_v91_bad['errors'])
-        self.assertIn('现成舞台原语 "radial_cycle" 重复出现', j91)
+        self.assertIn('预置动效原语 "radial_cycle" 重复出现', j91)
         self.assertIn('必填 motion_beat_plan', j91)
         self.assertIn('惰性静态/套模板描述', j91)
         self.assertIn('占比 ≥ 50%', j91)
@@ -1601,7 +1601,7 @@ console.log('JS_V9_1_CHOREO_OK');
             chk = verify_delivery.check_render_audit(audit_p)
             self.assertEqual(chk['static_ppt_grid_count'], 1)
             self.assertEqual(chk['skeleton_placeholder_count'], 1)
-            # v10+: static_ppt_grid_violations is advisory; skeleton_placeholder remains a hard error
+            self.assertTrue(any('静态网格 PPT' in e for e in chk['errors']), chk['errors'])
             self.assertTrue(any('虚线灰条骨架占位槽' in e for e in chk['errors']))
 
     def test_v931_anti_flash_media_reuse_transition_and_glyph_gates(self):
@@ -2115,7 +2115,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '11.4.0');
+assert.equal(DS.VERSION, '2.3.0');
 assert.equal(WM.spring(0, 0.5), 0);
 assert.ok(WM.spring(0.8, 0, {{ preset: 'snappy' }}) > 0.9);
 assert.ok(WM.spring(0.25, 0, {{ preset: 'bouncy' }}) > 0.5);
@@ -2211,6 +2211,248 @@ console.log('V11_JS_OK');
             self.assertIn('window.renderDomBridge', html_out)
             self.assertIn('window.applyCoursePalette', html_out)
             self.assertIn('#7034A9', html_out)
+
+    def test_v21_0_physical_rigs_dom_anti_ppt_chrome_audit_and_cover_fix(self):
+        """v2.1.0: 8 physical rigs + storeStage, vDim opacity-lightup detection, renderCover reset, and real Chrome preview audit."""
+        import check_visual_blueprint
+        skill_dir = Path(__file__).resolve().parents[1]
+        wm_js = skill_dir / 'workbench' / 'motion' / 'web_motion_v10.js'
+        ds_js = skill_dir / 'workbench' / 'motion' / 'director_stage.js'
+        base_v11 = skill_dir / 'workbench' / 'motion' / 'director_v11_dom_base.html'
+        preview_mjs = skill_dir / 'scripts' / 'build_live_preview.mjs'
+        audit_mjs = skill_dir / 'scripts' / 'audit_live_preview.mjs'
+
+        # 1. Verify all 8 new v2.1 physical/storefront primitives + opacity-lightup detector parity in Node
+        js_check = f"""
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const sandbox = {{ window: {{}}, Math, Number, String, Array, Object, Set, Map, JSON, Date, console }};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync({json.dumps(str(ds_js))}, 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
+const DS = sandbox.window.DirectorStage;
+const WM = sandbox.window.WebMotion;
+
+assert.equal(DS.VERSION, '2.3.0');
+
+const cg = WM.conveyorGate([
+  {{ id: 'o1', title: '正常订单', status: 'pass', at: 0.2 }},
+  {{ id: 'o2', title: '刷单拆分', status: 'block', at: 1.5, reason: '红线拦阻' }},
+], 2.5);
+assert.ok(cg.includes('data-wm-rig="conveyorGate"') && cg.includes('智能风控闸'));
+
+const bl = WM.balanceLedger({{
+  leftLabel: '成本', rightLabel: '净收益',
+  items: [{{ side: 'left', label: '投入', amount: 30, at: 0.2 }}, {{ side: 'right', label: '返利', amount: 80, at: 1.2 }}],
+}}, 2.0);
+assert.ok(bl.includes('data-wm-rig="balanceLedger"') && bl.includes('80'));
+
+const mp = WM.moneyPipe({{
+  nodes: [{{ id: 'a', x: 240, y: 240, title: '门店' }}, {{ id: 'b', x: 960, y: 240, title: '返利池' }}],
+  flows: [{{ from: 'a', to: 'b', label: '264 闭环', amount: '+¥264', at: 0.3, mode: 'loop' }}],
+}}, 1.0);
+assert.ok(mp.includes('data-wm-rig="moneyPipe"') && mp.includes('+¥264'));
+
+const rt = WM.relayTrack({{
+  lanes: [{{ id: 'store', label: '门店' }}, {{ id: 'smb', label: 'SMB' }}],
+  stations: [{{ id: 's1', lane: 'store', xFrac: 0.2, label: '建档', at: 0.2 }}, {{ id: 's2', lane: 'smb', xFrac: 0.7, label: '核验', at: 1.4, status: 'jam', jamNote: '缺资质', resolveAt: 2.2, resolveNote: '已补齐' }}],
+}}, 2.5);
+assert.ok(rt.includes('data-wm-rig="relayTrack"') && rt.includes('已补齐'));
+
+const sv = WM.stampVerdict([
+  {{ id: 'c1', title: '能否口头改低价？', verdict: 'bad', verdictLabel: '严禁', at: 0.1, stampAt: 1.0, fixNote: '走公开返利政策' }},
+  {{ id: 'c2', title: '下次再查', verdict: 'ok', verdictLabel: '合规', at: 4.0, stampAt: 5.0 }},
+], 1.8);
+assert.ok(sv.includes('data-wm-rig="stampVerdict"') && sv.includes('严禁') && !sv.includes('下次再查'));
+
+const rz = WM.radarZones({{
+  centerLabel: 'SMB',
+  zones: [{{ rFrac: 0.5, label: '核心区', at: 0.2 }}, {{ rFrac: 0.9, label: '外围', at: 0.8 }}],
+  signals: [{{ angleDeg: 25, rFrac: 0.7, label: '复购信号', at: 0.9, status: 'ok' }}],
+}}, 1.6);
+assert.ok(rz.includes('data-wm-rig="radarZones"') && rz.includes('复购信号'));
+
+const s3d = WM.stage3D({{
+  cameraStops: [{{ at: 0, rx: 14, ry: -12 }}, {{ at: 2, rx: 4, ry: 8 }}],
+  layers: [{{ html: '<div>深度层级</div>', x: 50, y: 50, z: 80, enterAt: 0.2 }}],
+}}, 2.4);
+assert.ok(s3d.includes('data-wm-rig="stage3D"') && s3d.includes('perspective:1600px'));
+
+const ss = WM.storeStage({{
+  signTitle: 'Apple 企业专区',
+  actors: [
+    {{ id: 'st', preset: 'staff_bun', fromX: 360, toX: 560, dialog: [{{ at: 0.8, end: 3.0, text: '您好，欢迎了解企业购！' }}] }},
+  ],
+}}, 1.5);
+assert.ok(ss.includes('data-wm-store-stage="1"') && ss.includes('data-wm-store-actors') && ss.includes('欢迎了解企业购'));
+
+// 2. DirectorStage detects dim-opacity light-up PPT while passing active WM rigs (with mergeFrameAudits parity)
+const aud = DS.createFrameAuditor();
+const lines = [
+  {{ id: 'b1', scene_id: 'sc_ppt_dim', layout_kind: 'kinetic_metaphor', start: 0, end: 3 }},
+  {{ id: 'b2', scene_id: 'sc_ppt_dim', layout_kind: 'kinetic_metaphor', start: 3, end: 6 }},
+  {{ id: 'b3', scene_id: 'sc_ppt_dim', layout_kind: 'kinetic_metaphor', start: 6, end: 9 }},
+  {{ id: 'b4', scene_id: 'sc_good_rig', layout_kind: 'kinetic_metaphor', start: 9, end: 12 }},
+  {{ id: 'b5', scene_id: 'sc_good_rig', layout_kind: 'kinetic_metaphor', start: 12, end: 15 }},
+];
+for (let f = 0; f < 360; f++) {{
+  const t = f / 24;
+  const st = DS.resolveTimeline(lines, t);
+  aud.beginFrame(f, t, st, st.layoutKind, DS.steadyCamera());
+  if (st.sceneId === 'sc_ppt_dim') {{
+    aud.recordDomSceneState({{
+      rigs: [],
+      cards: [
+        {{ id: 'k1', x: 100, y: 200, w: 300, h: 200, opacity: t < 3 ? 0.28 : 1.0, hasRigParent: false }},
+        {{ id: 'k2', x: 450, y: 200, w: 300, h: 200, opacity: t < 3 ? 0.28 : 1.0, hasRigParent: false }},
+        {{ id: 'k3', x: 800, y: 200, w: 300, h: 200, opacity: t < 6 ? 0.28 : 1.0, hasRigParent: false }},
+      ],
+    }});
+  }} else {{
+    aud.recordDomSceneState({{
+      rigs: [{{ id: 'cg_1', kind: 'conveyorGate', state: 'step_' + Math.floor(t - 9), progress: (t - 9) / 6, progressive: true }}],
+      cards: [{{ id: 'c_focus', x: 100, y: 200, w: 800, h: 90, opacity: 1.0, hasRigParent: true }}],
+    }});
+  }}
+}}
+const rep = aud.finalize();
+const merged = DS.mergeFrameAudits([rep]);
+assert.ok(merged.opacity_lightup_violations.some(v => v.scene_id === 'sc_ppt_dim'), 'must block vDim opacity light-up PPT');
+assert.ok(!merged.opacity_lightup_violations.some(v => v.scene_id === 'sc_good_rig'));
+assert.ok(!merged.static_ppt_grid_violations.some(v => v.scene_id === 'sc_good_rig'));
+console.log('V21_JS_OK');
+"""
+        r = subprocess.run(['node', '-e', js_check], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn('V21_JS_OK', r.stdout)
+
+        # 2. Verify check_visual_blueprint 2.1 engine catches vDim & >36s monoliths and accepts physical rigs
+        bad_bp = {
+            'version': '2.1',
+            'episode': 'ep_v21_bad',
+            'scenes': [{
+                'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_12',
+                'l1_headline': '四列点亮', 'primary_visual': 'grid', 'secondary_role': 'none',
+                'camera_policy': 'locked', 'motion_choreography': 'bespoke_metaphor',
+                'estimated_sec': 45.0,
+                'motion_beat_plan': ['用 vDim 先铺四列卡片再逐步点亮'],
+            }],
+        }
+        bp_res = check_visual_blueprint.validate_blueprint(bad_bp)
+        self.assertFalse(bp_res['ok'])
+        joined_err = '\n'.join(bp_res['errors'])
+        self.assertIn('estimated_sec=45.0s > 36s', joined_err)
+        self.assertIn('惰性静态', joined_err)
+
+        # 3. End-to-end headless Chrome preview audit:
+        #    (a) Verify fixed director base clears renderCover transparent bg + hidden chrome cleanly;
+        #    (b) Catch a dim-opacity PPT cheat scene cleanly while passing a true v2.1 action scene.
+        chrome = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+        if not chrome.is_file():
+            return
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            # Negative test: dim-opacity PPT + renderCover leak probe
+            bad_scenes_js = """
+window.renderCover = function() {
+  const dom = document.getElementById('dom-stage');
+  const ch = document.getElementById('chrome-canvas');
+  if (dom) { dom.innerHTML = ''; dom.style.background = 'transparent'; }
+  if (ch) { ch.style.display = 'none'; }
+  return true;
+};
+const SCENE_RENDERERS = {
+  s_bad: (st, t, steps, env) => {
+    const dim = (a, step) => st.sceneT >= step ? 1.0 : 0.28;
+    return `<div style="background:transparent;">` +
+      `<div class="l1-head"><div class="l1-title" data-kind="headline">点亮PPT测试</div></div>` +
+      `<div class="grid-12">` +
+      `<div class="span-4" data-wm-card="c1" style="opacity:${dim(1,1.2)};padding:24px;height:180px;">卡片一</div>` +
+      `<div class="span-4" data-wm-card="c2" style="opacity:${dim(2,2.5)};padding:24px;height:180px;">卡片二</div>` +
+      `<div class="span-4" data-wm-card="c3" style="opacity:${dim(3,3.8)};padding:24px;height:180px;">卡片三</div>` +
+      `</div></div>`;
+  },
+  s_bad2: (st, t, steps, env) => env.WM.impactStamp('次页收束', '副标', st.sceneT, 0),
+};
+"""
+            bad_html = p / 'bad_ppt.html'
+            bad_html.write_text(
+                base_v11.read_text(encoding='utf-8')
+                .replace('__EP_TITLE__', 'Bad PPT')
+                .replace('__SCENES_JS__', bad_scenes_js)
+                .replace('__NAV_SPECS__', '[{"label":"一","scenes":["s_bad"]},{"label":"二","scenes":["s_bad2"]}]'),
+                encoding='utf-8',
+            )
+            bad_preview = p / 'bad_preview.html'
+            subprocess.run(['node', str(preview_mjs), '--html', str(bad_html), '--out', str(bad_preview)], check=True, capture_output=True)
+            bad_audit_dir = p / 'bad_audit'
+            ar_bad = subprocess.run(
+                ['node', str(audit_mjs), '--preview', str(bad_preview), '--out-dir', str(bad_audit_dir), '--port', '19394'],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(ar_bad.returncode, 0, 'Chrome audit must fail dim-opacity PPT cheat')
+            self.assertTrue((bad_audit_dir / 'preview_audit.json').exists(), ar_bad.stdout + '\nSTDERR:\n' + ar_bad.stderr)
+            rep_bad = json.loads((bad_audit_dir / 'preview_audit.json').read_text(encoding='utf-8'))
+            types_bad = {v.get('type') or v.get('reason') for v in rep_bad['violations']}
+            self.assertNotIn('cover_leak_stage_transparent_or_chrome_hidden', types_bad)
+            self.assertTrue('opacity_lightup_violations' in types_bad or 'static_ppt_grid_violations' in types_bad, rep_bad)
+
+            # Positive test: real v2.1 conveyorGate + storeStage scene with renderCover + apple-liquid-glass style
+            good_scenes_js = """
+window.renderCover = function() {
+  const dom = document.getElementById('dom-stage');
+  const ch = document.getElementById('chrome-canvas');
+  if (dom) { dom.innerHTML = ''; dom.style.background = 'transparent'; }
+  if (ch) { ch.style.display = 'none'; }
+  return true;
+};
+const SCENE_RENDERERS = {
+  s_gate: (st, t, steps, env) => {
+    return `<div style="background:transparent;">` +
+      `<div class="l1-head"><div class="l1-title" data-kind="headline">风控闸机流水线演示</div></div>` +
+      env.WM.conveyorGate([
+        { id: 'o1', title: '企业直购单', status: 'pass', at: 0.2, reason: '资质合规自动放行' },
+        { id: 'o2', title: '拆单黄牛票', status: 'block', at: 2.0, reason: '触发红线拦截终止' },
+      ], st.sceneT) + `</div>`;
+  },
+  s_store: {
+    layoutKind: 'cinematic_store',
+    theater: true,
+    update(el, st, t, steps, env) {
+      el.innerHTML = env.WM.storeStage({
+        signTitle: 'Apple 授权企业专区',
+        tableProp: 'ipad',
+        actors: [
+          { id: 'staff', preset: 'staff_bun', roleLabel: 'SMB顾问', fromX: 360, toX: 560, walkStart: 0.1, mood: 'happy', gesture: 'present', prop: 'ipad', dialog: [{ at: 1.0, end: 4.5, text: '您好，企业满 5 台可直接进企业专区洽谈！' }] },
+          { id: 'cust', preset: 'cust_biz_shirt', roleLabel: '企业采购', fromX: 1400, toX: 1180, walkStart: 0.1, mood: 'curious', facing: -1 },
+        ],
+      }, st.sceneT);
+    }
+  }
+};
+"""
+            good_html = p / 'good_v21.html'
+            good_html.write_text(
+                base_v11.read_text(encoding='utf-8')
+                .replace('__EP_TITLE__', 'Good v2.1')
+                .replace('__SCENES_JS__', good_scenes_js)
+                .replace('__NAV_SPECS__', '[{"label":"流程","scenes":["s_gate"]},{"label":"实景","scenes":["s_store"]}]'),
+                encoding='utf-8',
+            )
+            good_preview = p / 'good_preview.html'
+            subprocess.run(['node', str(preview_mjs), '--html', str(good_html), '--out', str(good_preview), '--style', 'apple-liquid-glass'], check=True, capture_output=True)
+            good_audit_dir = p / 'good_audit'
+            ar_good = subprocess.run(
+                ['node', str(audit_mjs), '--preview', str(good_preview), '--out-dir', str(good_audit_dir), '--port', '19395'],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(ar_good.returncode, 0, ar_good.stdout + ar_good.stderr)
+            rep_good = json.loads((good_audit_dir / 'preview_audit.json').read_text(encoding='utf-8'))
+            self.assertEqual(rep_good['violation_count'], 0, rep_good)
+            tags = {s.get('tag') for s in rep_good['snapshots']}
+            self.assertTrue({'COVER', 'S', 'B', 'C'}.issubset(tags), tags)
 
 
 if __name__ == '__main__':

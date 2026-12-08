@@ -174,10 +174,12 @@
     ctx.restore();
   }
 
-  function drawCleanCaption(ctx, text, y = 996, opts = {}) {
+  function drawCleanCaption(ctx, text, y = 972, opts = {}) {
     const cleanTxt = String(text || '')
       .replace(/[，、；：]/g, '  ')
-      .replace(/[。！？“”""''(),.!?;:\-]/g, ' ')
+      .replace(/[。！？“”""''()!?;:]/g, ' ')
+      .replace(/(?<!\d)\.(?!\d)/g, ' ')
+      .replace(/(?<!\d),(?!\d)/g, ' ')
       .replace(/ {3,}/g, '  ')
       .trim();
     if (!cleanTxt) return;
@@ -190,10 +192,10 @@
     ctx.textBaseline = 'middle';
 
     if (style === 'legacy_stroke') {
-      ctx.font = `900 36px ${fontFamily}`;
+      ctx.font = `900 44px ${fontFamily}`;
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(18, 24, 38, 0.92)';
-      ctx.lineWidth = 9;
+      ctx.strokeStyle = 'rgba(18, 24, 38, 0.94)';
+      ctx.lineWidth = 10;
       ctx.strokeText(cleanTxt, 960, y);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText(cleanTxt, 960, y);
@@ -201,14 +203,14 @@
       return;
     }
 
-    const fontSize = style === 'editorial' ? 30 : 32;
-    const weight = style === 'cinema' ? 600 : 700;
+    const fontSize = opts.fontSize || (style === 'editorial' ? 40 : 42);
+    const weight = style === 'cinema' ? 700 : 800;
     ctx.font = `${weight} ${fontSize}px ${fontFamily}`;
     const tw = ctx.measureText(cleanTxt).width;
-    const padX = style === 'editorial' ? 24 : 28;
-    const boxH = style === 'editorial' ? 48 : 52;
-    const boxW = Math.min(1680, tw + padX * 2);
-    const rx = style === 'editorial' ? 6 : 14;
+    const padX = style === 'editorial' ? 30 : 34;
+    const boxH = style === 'editorial' ? 60 : 64;
+    const boxW = Math.min(1760, tw + padX * 2);
+    const rx = style === 'editorial' ? 8 : 16;
 
     if (style === 'cinema') {
       if (isDark) {

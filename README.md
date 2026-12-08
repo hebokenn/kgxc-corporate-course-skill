@@ -11,11 +11,11 @@
   <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><b>产品展示页</b></a> ·
   <a href="#30-秒上手"><b>快速安装</b></a> ·
   <a href="#视频引擎内核"><b>引擎架构</b></a> ·
-  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.4.0/kgxc-course-suite-v11.4.0.zip"><b>下载 v11.4.0</b></a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.0/kgxc-course-suite-v2.3.0.zip"><b>下载 v2.3.0</b></a>
 </p>
 
 <p>
-  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v11.4.0"><img src="https://img.shields.io/badge/Release-v11.4.0-141C2B?style=flat-square" alt="v11.4.0"></a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-141C2B?style=flat-square" alt="v2.3.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-1F49A3?style=flat-square" alt="License"></a>
   <a href="docs/DEPENDENCIES.md"><img src="https://img.shields.io/badge/Verified-macOS_Apple_Silicon-4E5A70?style=flat-square" alt="Platform"></a>
   <a href="#30-秒上手"><img src="https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex_%7C_Cursor-1D7A58?style=flat-square" alt="Agents"></a>
@@ -24,7 +24,7 @@
 <br>
 
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v11/kgxc-v11-promo-poster.jpg" width="820" alt="68 秒 60fps v11.4 能力演示片封面"></a><br>
-<sub>68 秒 60fps 能力演示片由本套件 v11.4.0 引擎实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v11/kgxc-v11-promo.mp4">1080p 60fps MP4</a> · <a href="docs/media/v11/kgxc-v11-promo.srt">SRT 字幕</a> · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html"><b>10 幕 60fps 有声交互预览（在线切 8 种画风）</b></a></sub>
+<sub>68 秒 60fps 能力演示片由本套件 v2.3.0 引擎实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v11/kgxc-v11-promo.mp4">1080p 60fps MP4</a> · <a href="docs/media/v11/kgxc-v11-promo.srt">SRT 字幕</a> · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html"><b>10 幕 60fps 有声交互预览（在线切 8 种画风）</b></a></sub>
 
 </div>
 
@@ -144,9 +144,9 @@ A source-available Agent Skill suite that compiles internal policies, SOPs, and 
 <details>
 <summary>手动安装包下载 / 环境体检 / 校验清单</summary>
 
-- **独立安装包**：下载 [`kgxc-course-suite-v11.4.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.4.0/kgxc-course-suite-v11.4.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、配置与既有课程工程；仅同步 Skill 运行 `./install.sh --skill-only --agent both`）。
+- **独立安装包**：下载 [`kgxc-course-suite-v2.3.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.0/kgxc-course-suite-v2.3.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、配置与既有课程工程；仅同步 Skill 运行 `./install.sh --skill-only --agent both`）。
 - **环境体检**：运行 `"$HOME/.local/bin/kgxc-course" doctor` 检查 FFmpeg、Chromium 与本地 Qwen3-TTS。
-- **完整性校验**：[`SHA256SUMS`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v11.4.0/SHA256SUMS) · [完整依赖清单](docs/DEPENDENCIES.md)
+- **完整性校验**：[`SHA256SUMS`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.0/SHA256SUMS) · [完整依赖清单](docs/DEPENDENCIES.md)
 
 </details>
 
@@ -179,15 +179,15 @@ flowchart TB
 
 ### 六项底层能力
 
-- **8 套内置艺术媒介风格 + 本机自由拓展**：不再停留在单纯换配色，而是通过全局纸纹/画布/黑板/银盐肌理、矢量滤镜、光学毛玻璃折射与图表笔触，提供 **手绘素描、苹果液态玻璃、纯中文纸刊版画、丝网版画海报、水彩插画、粉笔黑板、东方宣纸水墨、35mm 胶片电影** 8 套风格（均保持清晰现代黑体排版，叠加 16 套 WCAG ≥ 4.5 课程色板正交组合）。用户可在预览页底部点「+ 拓展风格」或直接对话新增专属画种，自动保存在本机用户目录，跨课复用且升级 Skill 不丢失。
-- **47 种去 AI 味确定性组件与解析解弹簧物理**：不依赖浏览器 CSS 过渡，每帧按时间戳纯函数求值。涵盖 9 类网页叙事动效（开场幕帘计数、遮罩展开、视差滚动、吸顶导航、滚动渐显、磁吸悬停菜单、巨字跑马灯、横向画廊滚动、滚动叙事）、无框编辑排版、商业图表（瀑布算账、折线游标、阶梯漏斗、数字滚轮、环形仪表）、3D 悬浮设备扫光、光标放大镜演示与外轮廓裁切防穿线协作拓扑。
-- **DOM 双舞台无缝转场与持久生命周期**：支持跨场共享元素魔术移动（标记同名元素自动飞移变形）、斜切揭幕、景深缩放、推轨与光带扫屏；支持函数式与持久化挂载双模式，内嵌实拍视频或录屏时逐帧等待解码，避免黑帧错帧。
-- **HTML 预览先行 → 5 秒自动化重叠自检 → 确认后再压 MP4**：先打包单文件 60fps 交互预览页并跑一轮无压片排版与跨元素碰撞检查，用户在浏览器里直接看真动效、听配音、切风格并拍板后，再由**同一份源码**送入增量并行引擎压制正式 MP4，省算力、少返工。
-- **本地离线 Qwen3-TTS 声画锚定**：内置获授权男女参考音色（支持克隆获授权讲师声音），自动清理畸形标点、支持字幕与口播读音分离、防吞尾字补丁与双窗口尾音重配；实测每句真实起声点驱动画面节奏，混入 48kHz 原库及实录轻音效。
+- **聚焦归位、构件生命周期与跨场神奇移动**：针对培训课里常见的多档政策、多条步骤与多联单据讲解，打破“满屏静态卡片原地淡入”的展示方式——每个重点先在画面正中放大讲清细节，讲完沿柔和弧线缩小飞入预定槽位停靠，同时让前序背景自动柔焦退后；每个画面构件都具备完整的出现、动作演变与退场编排，相邻场景通过共享核心元素平滑飞移衔接，配合虚拟镜头推拉与固定顶栏视角，帮助学员在连播中自然跟住逻辑脉络。
+- **分段独立精绘与一屏铺满全景分镜预览墙**：制作较长课程或反复打磨关键镜头时，可按独立片段拆分画面文件并直接生成全景分镜网格墙；在浏览器内一屏浏览全篇高清预览帧，点击任意一格即可满屏 60fps 试播单段或一键从头连播整篇（含跨场神奇移动与 8 套画风实时切换），改哪一段就只改对应单个片段，确认后再由**同一份源码**合流配音并压制 30fps MP4。
+- **手机端可读性大字号与自然气口短字幕**：面向一线员工常在手机上刷课的使用场景，画布字号按层级统一抬高并自动扫描正文与矢量文字真实渲染像素，减少小字难以看清的情况；字幕按自然停顿拆成短句并保留百分号、小数点与专有型号符号，避免长句粘连或吞符号。
+- **8 套内置艺术媒介风格 + 实体隐喻动作组件 + 统一门店角色舞台**：切换画风不再只变背景边框，手绘素描、苹果液态玻璃、纯中文纸刊版画、丝网海报、水彩插画、粉笔黑板、宣纸水墨与 35mm 胶片还会联动图表线条滤镜、圆角/直角几何及深浅语义色保护；内置 **风控闸机、杠杆天平、资金回流管道、协同接力轨、单卡印章、雷达分区、三维景深舞台与统一门店实景舞台** 等动作组件，并开放现代 CSS 景深模糊、遮罩裁切与矢量路径形变。
+- **本地离线 Qwen3-TTS 声画锚定与三时刻过程自检**：预览阶段自动抽检每幕起态、动作中段与收尾三时刻（同步检查半透明占位点亮、跨场背景透明泄漏、文字溢出与跨元素碰撞）；内置获授权男女参考音色（支持克隆获授权讲师声音），实测每句真实起声点驱动画面节奏，混入 48kHz 原库及实录轻音效。
 - **实测工程指标（仓库真实运行记录）**：
   - 单集 18 场景（11,088 帧）仅更换封面，正片 **18/18 场景命中缓存**零重渲；仅修改局部公用绘制函数，自动识别依赖闭包命中 **14/18** 场景；
   - 3 路并行增量重渲局部修改单场景实测提速 **2.11×**；
-  - 本版 10 幕 68 秒能力宣传片（1080p / 60fps / 4,055 帧 / 8 组 DOM 转场）在 macOS Apple Silicon 上 3 路冷启动渲染耗时约 **78 秒**，HTML 预览自检 10 幕溢出与跨元素重叠均为 `0`。
+  - 10 幕 68 秒能力宣传片（1080p / 60fps / 4,055 帧 / 8 组 DOM 转场）在 macOS Apple Silicon 上 3 路冷启动渲染耗时约 **78 秒**；v2.3.0 企业购 4 场样片（含 3 组跨场神奇移动、聚焦归位与虚拟镜头推拉）预览体检溢出、碰撞与手机字号违例均为 `0`。
 
 | 内置授权音色 | 典型适用位置 | 实声试听 |
 | --- | --- | --- |
@@ -206,9 +206,9 @@ flowchart TB
 | **教学设计** | **无原件视角与新人友好** | 讲稿残留“见原表/如图”；新人一上来听不懂行话 | 去除悬空指代、隐藏小标题连读自检；先用白话讲清业务道理再引简称与红线 |
 | **认知负荷** | **单一重心与稳定阅读**<br>Mayer · WCAG ≥ 4.5 | 同屏双标题抢戏、图表与卡片复述同一组数字、配色发灰 | 每屏唯一主标题与唯一视觉主角，旁白讲因果、画面展结构；16 套色板做 4.5:1 对比校验 |
 | **AI 工程**<br>*(v10–v11)* | **低阻力高质感反制刷题作弊**<br>Goodhart's Law 反制 | 严苛像素帧差与运动遥测会逼出“顶部 1~20 伪节拍条、机械缩放白框”等过检外挂 | 将 30 种网页组件封装进底座，使调用高级动效比手写白框更省事；门禁 A 只管客观硬伤与 DOM 溢出，门禁 B 审三联帧语义演进 |
-| **渲染架构**<br>*(v10–v11)* | **排版归浏览器，表演归画布** | 让语言模型手算 Canvas 像素坐标做中文折行与多栏布局极易重叠溢出 | 信息、图表与 3D 演示交由 CSS Grid + SVG + CSS 3D 配合自动溢出检测；Canvas 2D 专注门店实景与矢量角色 |
-| **制片流程**<br>*(v11)* | **同源实时预演先行**<br>WYSIWYG Pilot First | 静态截图看不出弹簧弹性、3D 扫光与跨场转场手感，直接压片返工成本高 | 铺全片前先以同一份源码生成 3 场 60fps 交互 HTML 预览页浏览器实播拍板，确认后直接压制 30fps 成片 |
-| **视觉节奏**<br>*(v11.4.0)* | **明暗节奏与色板延续** | 全片纯浅色易疲劳，硬切通用深蓝割裂课程风格 | 16 套课程色板自动注入浅色常规页，并按本课主辅色派生深色极光高潮舞台 |
+| **渲染架构**<br>*(v2.3.0)* | **统一 HTML 动作剧场，不手算坐标** | 门店与信息双轨割裂且模型直接拼网格容易退化成静态 PPT | 信息图、物理隐喻、三维透视与门店角色表演统一进同一套浏览器动作组件，只传业务数据即可驱动演进 |
+| **制片流程**<br>*(v2.3.0)* | **HTML 预演先行 + 三时刻抽检** | 只看结尾截图很难发现开场剧透或先灰后亮点亮，直接压片成本高 | 预览工具自动比对开场起态、动作中段与收尾三时刻状态演变，用户实播确认后再同源压制 MP4 |
+| **视觉节奏**<br>*(v2.3.0)* | **明暗节奏与色板延续** | 全片纯浅色易疲劳，硬切通用深蓝割裂课程风格 | 16 套课程色板自动注入浅色常规页，并按本课主辅色派生深色极光高潮舞台 |
 
 ---
 
@@ -335,13 +335,25 @@ flowchart TD
 | 专题 | 链接 |
 | --- | --- |
 | 使用与依赖 | [docs 文档索引](docs/README.md) · [使用指南](docs/USAGE.md) · [依赖说明](docs/DEPENDENCIES.md) |
-| v11 规范与组件菜单 | [8 套视觉风格与拓展规范](skills/corporate-training-motion/references/48-visual-style-presets.md) · [v11 网页动效舞台与审阅规范](skills/corporate-training-motion/references/80-v10-html-svg-director-and-review.md) · [动效原语菜单指南](skills/corporate-training-motion/references/81-v10-web-motion-menu.md) |
+| v2.3 规范与组件菜单 | [8 套视觉风格与拓展规范](skills/corporate-training-motion/references/48-visual-style-presets.md) · [v2.3 去 PPT 化动效与预览规范](skills/corporate-training-motion/references/80-v10-html-svg-director-and-review.md) · [构件生命周期与动效菜单](skills/corporate-training-motion/references/81-v10-web-motion-menu.md) |
 | 角色、配音与音效 | [角色指南](docs/CHARACTERS.md) · [配音指南](docs/VOICE.md) · [音效库](docs/SOUND.md) · [动效指南](docs/MOTION.md) |
 | 历史与发布 | [CHANGELOG.md](docs/CHANGELOG.md) · [RELEASING.md](docs/RELEASING.md) · [ARCHIVE.md](docs/ARCHIVE.md) · [在线历史画廊](https://hebokenn.github.io/kgxc-corporate-course-skill/archive.html) |
 
 ---
 
 ## 版本更新
+
+### 2.3.0 · 2026-12-08 · 聚焦归位、神奇移动与全景分镜预览
+
+- **打破固定卡片排版，引入聚焦归位与构件生命周期**：新增中心特写放大再弧线缩小飞入停靠槽位、虚拟镜头推拉摇移、矢量路径形变与动态排版遮罩能力，每个视觉元素均可编排出现、动作演变与退场过程，并开放现代 CSS 景深模糊、遮罩裁切与玻璃质感。
+- **跨场神奇移动升级防重影融合**：相邻场景共享核心元素时，自动执行旧元素退场、共享主角弧线带倾角飞移与单层外框防压扁融合，并补充镜头常驻顶栏防裁边与跨场锚点第 0 帧渲染规范。
+- **分段独立精绘、全景分镜预览墙与手机大字号门禁**：支持按片段独立精绘画面，免配音快速生成一屏铺满的全景分镜网格墙并支持单段满屏播放与整篇连播；新增手机端字号像素检测与自然气口短字幕切分，保留原逐字稿前提、算式与业务符号。
+
+### 2.1.0 · 2026-12-08 · 统一 HTML 动作剧场与防点亮 PPT
+
+- **用物理实体动画与统一门店舞台替代卡片拼盘**：新增风控闸机、杠杆天平、资金回流管线、协同接力轨、单卡印章、雷达分区、三维景深舞台与统一门店角色舞台，传业务数据即可驱动进退场和角色演戏，不再由模型手拼网格卡片再逐块改透明度点亮。
+- **修复封面切正片泄漏并增强风格区分度**：清除封面绘制后遗留的透明舞台与隐藏导航栏状态，避免切进正片或切换液态玻璃风格时出现黑底黑字；8 套艺术媒介联动图形滤镜与圆角几何，并保留绿/红/黄业务强调色。
+- **预览阶段即抽检起中尾三态并收紧逐字稿动作节奏**：预览体检工具自动抽查每幕起态、中段与收尾并拦截先灰后亮和开场铺满写法；教学与脚本规范统一为 10–20 秒单一动作场景拆段，把密集条文和数字留给画面演出来。
 
 ### 11.4.0 · 2026-12-07 · 八套艺术画风、本机拓展与预览先行
 

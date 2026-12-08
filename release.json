@@ -1,5 +1,5 @@
 {
-  "version": "11.4.0",
+  "version": "2.3.0",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -11,8 +11,8 @@
   ],
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "11.4.0",
+    "corporate-training-motion": "2.3.0",
     "elearning-course-design": "2.1.2"
   },
-  "release_status": "11.4.0 automatically injects each course's palette-plan.json (from the 16 curated WCAG>=4.5 light palettes) into the v11 HTML/SVG/3D stage, deriving hue-matched Dark Keynote aurora themes (plus per-scene dark-red/dark-gold/dark-emerald semantic accents) and including palette changes in incremental cache invalidation"
+  "release_status": "2.3.0 introduces Keynote-grade actor lifecycles (WM.actor), Focus-to-Dock spotlight choreography (WM.focusDockStage), virtual camera pan/zoom with HUD protection (WM.cameraRig), deterministic SVG morphing (WM.svgMorph), anti-ghosting Magic Move 2.0 cross-scene transitions, modular per-scene storyboard wall previews, and mobile-first typography & natural-breath captions"
 }

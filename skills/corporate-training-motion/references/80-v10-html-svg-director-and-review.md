@@ -1,53 +1,32 @@
-# 11.0.0 HTML/SVG/3D 混合舞台、Magic Move 转场与三联帧审阅规范
+# 2.3.0 去 PPT 化 Keynote 级动效导演与一屏铺满 HTML 审阅规范
 
-> **最高权威声明**：本规范为 `11.0.0` 视频制作与验收的最高准则。当历史 6.x–10.x 文档与本规范冲突时，**一律以本规范为准**。
+> **最高权威声明**：本规范为 `2.3.0` 视频制作与验收的最高准则。当历史 6.x–2.2 文档与本规范冲突时，**一律以本规范为准**。
 
-## 1. v11.0.0 相对 v10.1.0 的核心能力跃迁
+## 1. v2.3.0 六大核心升级（彻底根治 PPT/Excel 卡片感、原地淡入与硬切翻页）
 
-1. **DOM 双舞台无缝转场 + 共享元素 Magic Move（FLIP）**：
-   - `director_v11_dom_base.html`（并已同步回写至 `director_v10_dom_base.html`）内置双 DOM 舞台（`#dom-stage` / `#dom-stage-in`）与 `#dom-magic-layer`，正式打通 `window.renderDomBridge`。
-   - 支持 `magic_move`（自动匹配前后两场同名 `data-magic="key"` 元素，跨场丝滑飞移形变）、`diagonal_wipe`、`push_slide`、`depth_zoom`、`glass_sweep`，顶栏/字幕/进度条 `#chrome-canvas` 全程锁定不动。
-2. **双模式场景生命周期 + 精准混合媒体帧同步**：
-   - 保持 `(st, t, steps, env) => htmlString` 极简写法；
-   - 新增持久化对象写法 `{ theme?: 'dark'|'light', mount(el, env), update(el, st, t, steps, env), unmount?(el) }`，同场仅挂载一次 DOM，原生承载 `<video>` 录屏/AI 短片/实拍底片与持久化 SVG/Canvas；
-   - 渲染器自动等待 `window.__WAIT_FRAME_READY__()`（调用 `WM.syncMediaElements` 精确 seek `<video data-wm-video-time>` 与 decode `<img>`），确保混合媒体 0 黑帧、0 错帧。
-3. **16 套课程色板自动联动明暗双氛围（Light Editorial + 派生 Dark Keynote）**：
-   - `render_director_incremental.mjs` 与 `build_live_preview.mjs` 自动读取本课 `project/palette-plan.json`（或 `--palette` / `epMeta.pal`）并注入 `director_v11_dom_base.html`；
-   - 常规信息页自动继承本课抽到的 16 套高对比浅色色板之一（含专属底色、主辅色与柔光晕）；高潮/开篇/红线场声明 `theme: 'dark'` 时，自动按本课主辅色派生同色系深色极光舞台与高对比顶/底栏（还支持 `theme: 'dark-red' | 'dark-gold' | 'dark-emerald'` 按语义微调聚光色），彻底告别千课一色。
-4. **物理弹簧内核 + 30 个高阶动效原语 + 默认 30fps**：
-   - `WebMotion` 内置解析解阻尼弹簧 `WM.spring(sT, at, { preset: 'snappy'|'bouncy'|'smooth'|'heavy' })` 与 `WM.stagger`，新增 9 个商业/UI/3D/媒体原语（详见 [81-v10-web-motion-menu.md](81-v10-web-motion-menu.md)）；
-   - `render_director_incremental.mjs` 默认 `30fps`（支持 `--fps 24` 兼容旧工程），推轨、3D 翻牌、弹簧回弹与转场全面丝滑。
+1. **打破 PPT 母版壳子与卡片牢笼（去 PPT/Excel 感第一准则）**：
+   - 不再全场机械套用 `renderSceneShell` 顶部标题栏 + 中间白底圆角 Div 卡片网格；
+   - 鼓励使用无框全画幅剧场舞台（`data-wm-theater="full"`）、编排式动态排版（`WM.kineticMask` 蒙版破土字、大号数字滚轮、手绘划注）、真实 SVG 实物造型（带锯齿边/条码的真实热敏小票、带红章/抬头线的合规单据、刀切比例标尺、发光曲线管路）以及现代 CSS 景深模糊、径向聚光灯与玻璃质感。
+2. **Keynote 级「构件生命周期 + Focus-to-Dock 聚焦归位」**：
+   - **禁止卡片出生就焊死在网格角落原地淡入**；讲多要点、多单据、多档位时，优先使用 **`WM.focusDockStage`**——第 1 项先在屏幕正中心以大画幅聚焦特写讲透（背景柔焦退后），讲完后沿优雅弧线缩小并带轻微倾角飞入指定停靠槽位（如左上角 1 号位，内部从详述态无缝交叉融合为紧凑摘要态，绝不拉伸压扁文字），接着下一项在 C 位接力登场；
+   - 任意独立视觉构件用 **`WM.actor(id, { in, actions, out, magicId }, sT)`** 编排完整的「出现 → 多段动作（位移/缩放/弧线/虚化/换态）→ 退场」生命周期，彻底消灭 `if/else` 瞬间蒸发。
+3. **虚拟摄像机镜头 + 跨场「神奇移动 Magic Move 2.0」**：
+   - 复杂结构/多步骤推演用 **`WM.cameraRig(keyframes, sT, worldHtml, opts)`** 在大画布上做平滑推近（Zoom In 看细节）→ 横移（Pan 切节点）→ 拉远（Pull Out 看全景）；**常驻顶栏/眉标必须放 `opts.hudHtml` 不随镜头缩放，且推近幅度需留安全边距，抽帧目视核对无裁边**；
+   - 相邻场景之间必须规划至少 1 个共享视觉锚点（`data-magic="key"`），且**上一场尾帧与下一场第 0 帧（`sT = 0`）都须渲染出真实宽高**，由底座 Magic Move 2.0 自动完成「旧非共享元素退场 → 共享主角弧线飞移 + 单层外框防压扁融合 → 新场景展开」的丝滑衔接。
+4. **分段独立精绘 + 全景分镜预览墙先行**：
+   - 每片段独立编写 `scenes/<scene_id>.js`；先用 `scripts/build_scene_preview.mjs` 生成一屏铺满全景网格墙 + 60fps 全屏连播预览（连播自动展示跨场 Magic Move 2.0 效果），用户确认后再合流配音压制 MP4。
+5. **手机优先大字号与自然气口短字幕**：
+   - 1920×1080 画布下：主标题 `48–64px`、聚焦标题 `40–52px`、正文/要点 `≥ 28–32px`、停靠摘要/刻度 `≥ 22–24px`、底部字幕 `40–44px`；字幕控制在 8–16 视觉字并保留 `%`/小数点/`+`。
+6. **逐句声画强绑定 + 完整逐字稿保真**：
+   - 每一句 `beat` 严格对应一个有因果的镜头或构件状态变化；已确认逐字稿保留率 `≥ 90%` 且核心数字/前提/算式零丢失。
 
-## 2. 混合舞台开发契约（基于 `workbench/motion/director_v11_dom_base.html`）
+## 2. 舞台开发准则
 
-1. **五层 1920×1080 舞台结构**：
-   - `#store-canvas`（z-index 1）：仅在 `st.layoutKind === 'cinematic_store'` 时显示，用于绘制门店背景、可动人物与手持道具；
-   - `#dom-stage`（z-index 2）：承载当前场景的 HTML/CSS + SVG + CSS3D + 混合媒体排版与 `WM.*` 动效；
-   - `#dom-stage-in`（z-index 3）与 `#dom-magic-layer`（z-index 4）：仅在跨场转场桥接帧启用，负责进场舞台合成与 `data-magic` 共享元素飞移；
-   - `#chrome-canvas`（z-index 5）：绘制固定静谧顶栏、单行字幕（`y = 988`）与底部分段进度条，自动随 `light`/`dark` 主题切换配色。
-2. **确定性时间轴驱动（严禁依赖 CSS `transition` / `@keyframes` / `requestAnimationFrame`）**：
-   - Chrome CDP 按帧调用 `window.renderFrame(frameIdx, t, data)` 截屏，所有动画与视频时间点均由 `st.sceneT` 纯函数计算。
-3. **绝对禁止的过检作弊清单**：
-   - 禁止在任何场景顶部或侧边添加与教学无关的 `1 2 3 ... N` 节拍数字条（`drawBeatRail` / `autoStepper`）；
-   - 禁止提前在空白画布上画出未出场区域的悬空圆点/竖线（`beatCursor`）；
-   - 禁止为了凑动态而给呆板白框统一套机械放大/上浮（`emphCard` / `beatPop`）或无意义深色跳块（`activeBand`）。
+- **放开现代 CSS 表现力 + 确定性时间轴驱动**：放心使用现代 CSS（`clip-path`、`backdrop-filter`、`filter: blur/drop-shadow`、3D `perspective`、`color-mix`、渐变光带等），所有动画状态由 `st.sceneT` 与 `steps[k].speechStart` 确定性计算，确保 60fps 拖拽预览与 30fps MP4 导出逐帧一致；
+- **黑名单零容忍**：严禁满屏静态白卡片原地淡入、严禁顶部 `1~20` 数字节拍条、严禁无业务意义的乱晃卡片、严禁 `if/else` 突兀蒸发闪切。
 
-## 3. 3 场交互式 HTML 动效样板先行流程（Live Preview First）
+## 3. 交付闭环（Preview First → 门禁 A + 门禁 B）
 
-在编写整集 15–30 个场景代码前，必须先完成以下闭环：
-1. 从本课挑选 **3 个最具代表性的场景**：1 个实景门店/混合媒体页、1 个核心数据/算账信息图（优先 `WM.waterfallChart` / `WM.trendChart`）、1 个**高密度多要点/规则/案例页**（使用 `WM.stickyFocus` / `WM.cardStack` / `WM.filmstrip` / `WM.comparisonMatrix`）；
-2. 编写这 3 场并配 1 处 `magic_move` 或 `diagonal_wipe` 转场，运行：
-   ```bash
-   node SKILL_DIR/scripts/build_live_preview.mjs --html <pilot.html> --out <pilot_preview.html> [--audio-dir <audio>] [--meta-json <meta.json>]
-   ```
-   生成**单文件可双击打开的交互式 HTML 实时动效预览页**（支持 60fps 实时播放真动效与跨场转场、进度条拖拽、0.5×/1×/1.5× 倍速、一键切场、A/B/C 节点快跳与可选配音同步），无需先等 FFmpeg 压片即可交用户直观拍板；
-3. 确认动效丝滑度、审美质感与排版清晰度均过关后，将同一份导演 HTML 按 [网页级动效菜单](81-v10-web-motion-menu.md) 扩展至全片并压制正式 30fps MP4；终审时再通过 `build_review_sheet.py` 生成 MP4 三联帧过门禁 B。
-
-## 4. 门禁 A 与门禁 B 的分工标准
-
-- **门禁 A（`verify_delivery.py`）**：
-  - 像素防死屏仅检测中段内容区（排除顶部 20% 与底部 20%），允许精致的局部 SVG/DOM 演进，仅在连续 `≥ 7.5s` 几乎零变化时拦截；
-  - 客观硬门禁：音画解码、48kHz AAC、首帧封面与 `attached_pic`、单行无标点字幕、防抢跑、防开场剧透画满、走路飘移、文字压人、最小字号、实底不透、缺字白洞、以及 **`dom_overflow_violations`（容器文字溢出或撞入底部字幕区）**。
-- **门禁 B（`build_review_sheet.py` 三联帧 + 台词审阅）**：
-  - 每次交付前必须生成并实际查看 `review_triplets.html` 与 `review_overview_3x3.png`；
-  - 逐场核验 4 条一票否决项：① 无过检外挂装饰；② A → B → C 随下方台词真实递进且动效有视觉吸引力；③ 非呆板白框堆字、无文字溢出/标签抄错、1 秒看清唯一视觉主角；④ 实景与深色高潮舞台洁净、首帧封面与尾句收尾干净无截断。
+1. 先执行 `node SKILL_DIR/scripts/check_visual_blueprint.py <blueprint.json>`（`version: "2.1.0"`）；
+2. 编写 1 套语义化场景代码的导演 HTML（全部配色走 `var(--surface)` / `var(--ink)` / `var(--accent)` 等变量，严禁硬编码背景色）→ `build_live_preview.mjs` 打包内含 8 套实时风格切换栏的交互预览 → **只对默认选定的 1 套主风格跑 Chrome `audit_live_preview.mjs`（`0` 违规 + 抽查 `*_S / *_B / *_C.jpg`）**，其余风格交由用户在浏览器本地零成本切看对比，避免全量跑 8 套审计图浪费视觉 token；
+3. 用户确定最终风格后（若不同于初审主风格，仅对定稿风格补做 1 次 `audit_live_preview.mjs` 快速比对确认），再用 `render_director_incremental.mjs` 并行压制单风格 MP4，运行 `verify_delivery.py --strict-ppt-guard --require-attached-pic`（门禁 A 全绿）与 `build_review_sheet.py`（门禁 B）完成交付。

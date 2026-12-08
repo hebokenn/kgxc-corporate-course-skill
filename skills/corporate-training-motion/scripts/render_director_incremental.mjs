@@ -1200,18 +1200,46 @@ export async function renderDirectorIncremental(options) {
       `(${dirtyFrames}/${totalFrames} frames to render, workers=${workers}, chromeSplit=${stageChromeSplit})`,
     );
 
-    // 6. Render cover PNG on tab 0 (if enabled)
+    // 6. Render cover PNG on tab 0 (if enabled; supports both v2.1 HTML string covers and v8/v10 DOM/canvas covers)
     let coverOut = null;
     if (!skipCover) {
       coverOut = path.join(outDir, `${stem}-封面.png`);
       const covEv = await tab0.send('Runtime.evaluate', {
-        expression: `typeof window.renderCover === "function" ? (window.renderCover(${JSON.stringify(epMeta)}), true) : false`,
+        expression: `(() => {
+          if (typeof window.renderCover !== "function") return false;
+          const meta = ${JSON.stringify(effectiveEpMeta)};
+          if (typeof window.applyCoursePalette === "function" && (meta.pal || meta.palette)) {
+            window.applyCoursePalette(meta.pal || meta.palette);
+          }
+          const ds = document.getElementById('dom-stage');
+          if (typeof window.applyStylePreset === "function") {
+            const active = window.applyStylePreset(meta.style_preset || window.__STYLE_PRESET_OVERRIDE__ || 'editorial-print');
+            if (ds && active) {
+              ds.dataset.stylePreset = active.id;
+              ds.dataset.styleBase = active.base || active.id;
+              ds.classList.remove('store-mode', 'stage-theater', 'bridge-transparent-bg');
+              const inherentlyDark = active.id === 'chalkboard' || active.base === 'chalkboard' || active.id === 'cinema-film' || active.base === 'cinema-film';
+              ds.classList.toggle('theme-dark', inherentlyDark);
+            }
+          }
+          const pb = document.getElementById('dom-progress-bar');
+          if (pb) pb.style.display = 'none';
+          const out = window.renderCover(meta);
+          if (typeof out === 'string' && ds) {
+            ds.innerHTML = out;
+            const cc = document.getElementById('chrome-canvas');
+            if (cc) cc.style.display = 'none';
+            return true;
+          }
+          return out !== false;
+        })()`,
         returnByValue: true,
       });
       if (covEv.exceptionDetails) {
         throw new Error(`renderCover failed: ${covEv.exceptionDetails.exception?.description || covEv.exceptionDetails.text}`);
       }
       if (covEv.result.value === true) {
+        await new Promise(r => setTimeout(r, 60));
         const covShot = await tab0.send('Page.captureScreenshot', { format: 'png' });
         fs.writeFileSync(coverOut, Buffer.from(covShot.data, 'base64'));
         console.log(`[${epId}] Cover saved -> ${coverOut}`);

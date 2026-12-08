@@ -48,210 +48,305 @@
     overflow: hidden;
     will-change: transform, opacity, clip-path;
   }
-  /* 8 True Visual Rendering Media (v11.4.0: Sketchbook / Liquid Glass / Pure Chinese Print / Screenprint Poster / Watercolor / Chalkboard / Ink Wash / 35mm Cinema Film) */
+  /* 8 True Visual Rendering Media (v11.4.1: Full-Stage Visible Medium Engine) */
+  .dom-stage-layer::before {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  }
+  /* 1) Hand-Drawn Sketchbook (素描纸纹 + 笔迹抖动 + 铅笔投影) */
   .dom-stage-layer[data-style-preset="hand-drawn"],
   .dom-stage-layer[data-style-base="hand-drawn"] {
     --font-display: var(--font-sans);
     --wm-radius: 6px;
     --wm-pill-radius: 999px;
   }
+  .dom-stage-layer[data-style-preset="hand-drawn"]::before,
+  .dom-stage-layer[data-style-base="hand-drawn"]::before {
+    background:
+      linear-gradient(180deg, rgba(180, 148, 96, 0.08) 0%, transparent 18%, transparent 82%, rgba(180, 148, 96, 0.10) 100%),
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(34, 30, 26, 0.045) 39px 40px);
+  }
   .dom-stage-layer[data-style-preset="hand-drawn"]::after,
   .dom-stage-layer[data-style-base="hand-drawn"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
-    opacity: 0.08;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+    opacity: 0.13;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.95'/%3E%3C/svg%3E");
     background-repeat: repeat;
-  }
-  .dom-stage-layer[data-style-preset="hand-drawn"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="hand-drawn"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 800 !important;
+    border: 14px solid rgba(34, 30, 26, 0.06);
   }
   .dom-stage-layer[data-style-preset="hand-drawn"] .wm-node-card,
   .dom-stage-layer[data-style-preset="hand-drawn"] .wm-edge-label,
-  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-waterfall svg,
-  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-trend-chart svg,
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="hand-drawn"] [data-wm-surface],
   .dom-stage-layer[data-style-base="hand-drawn"] .wm-node-card,
-  .dom-stage-layer[data-style-base="hand-drawn"] .wm-edge-label {
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="hand-drawn"] [data-wm-surface] {
+    background: #FFFDF7 !important;
+    color: #221E1A !important;
+    border: 2px solid #221E1A !important;
+    border-radius: 6px !important;
+    box-shadow: 5px 5px 0 rgba(34, 30, 26, 0.18) !important;
     filter: url(#kg-sketch-ink);
   }
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-waterfall svg,
+  .dom-stage-layer[data-style-preset="hand-drawn"] .wm-trend-chart svg,
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-waterfall svg,
+  .dom-stage-layer[data-style-base="hand-drawn"] .wm-trend-chart svg {
+    filter: url(#kg-sketch-ink);
+  }
+  /* 2) Apple Liquid Glass (流动光学光场 + 真实液态毛玻璃折射透镜) */
   .dom-stage-layer[data-style-preset="apple-liquid-glass"],
   .dom-stage-layer[data-style-base="apple-liquid-glass"] {
     --font-display: var(--font-sans);
     --wm-radius: 28px;
     --wm-pill-radius: 999px;
   }
-  .dom-stage-layer[data-style-preset="apple-liquid-glass"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="apple-liquid-glass"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 800 !important;
-    letter-spacing: -0.02em !important;
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"]::before,
+  .dom-stage-layer[data-style-base="apple-liquid-glass"]::before {
+    background:
+      radial-gradient(720px 480px at 16% 24%, rgba(56, 189, 248, 0.34), transparent 64%),
+      radial-gradient(680px 460px at 84% 74%, rgba(244, 114, 182, 0.28), transparent 64%),
+      radial-gradient(560px 400px at 56% 18%, rgba(167, 139, 250, 0.24), transparent 62%);
   }
   .dom-stage-layer[data-style-preset="apple-liquid-glass"] .wm-node-card,
   .dom-stage-layer[data-style-preset="apple-liquid-glass"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="apple-liquid-glass"] [data-wm-surface],
   .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-node-card,
-  .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-edge-label {
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="apple-liquid-glass"] [data-wm-surface] {
     background: rgba(255, 255, 255, 0.54) !important;
-    backdrop-filter: blur(26px) saturate(185%);
-    -webkit-backdrop-filter: blur(26px) saturate(185%);
-    border: 1px solid rgba(255, 255, 255, 0.78) !important;
-    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(255, 255, 255, 0.32) !important;
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1.5px solid rgba(255, 255, 255, 0.84) !important;
+    border-radius: 26px !important;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.14), inset 0 2px 1.5px rgba(255, 255, 255, 0.94), inset 0 -1px 1px rgba(255, 255, 255, 0.36) !important;
   }
+  .dom-stage-layer.theme-dark[data-style-preset="apple-liquid-glass"] .wm-node-card,
+  .dom-stage-layer.theme-dark[data-style-preset="apple-liquid-glass"] .wm-hscroll-panel,
+  .dom-stage-layer.theme-dark[data-style-preset="apple-liquid-glass"] [data-wm-surface],
+  .dom-stage-layer.theme-dark[data-style-base="apple-liquid-glass"] [data-wm-surface] {
+    background: rgba(255, 255, 255, 0.10) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: 0 26px 64px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.62) !important;
+  }
+  /* 3) Pure Chinese Editorial Print (纯中文纸刊版画 · 刀切直角 + 艺术米纸) */
   .dom-stage-layer[data-style-preset="editorial-print"],
   .dom-stage-layer[data-style-base="editorial-print"] {
     --font-display: var(--font-sans);
     --wm-radius: 0px;
     --wm-pill-radius: 0px;
   }
-  .dom-stage-layer[data-style-preset="editorial-print"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="editorial-print"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 900 !important;
-    letter-spacing: -0.01em !important;
+  .dom-stage-layer[data-style-preset="editorial-print"]::before,
+  .dom-stage-layer[data-style-base="editorial-print"]::before {
+    border-top: 6px solid #141413;
+    border-bottom: 1px solid rgba(20, 20, 19, 0.18);
   }
+  .dom-stage-layer[data-style-preset="editorial-print"] .wm-node-card,
+  .dom-stage-layer[data-style-preset="editorial-print"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="editorial-print"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="editorial-print"] [data-wm-surface],
+  .dom-stage-layer[data-style-base="editorial-print"] .wm-node-card,
+  .dom-stage-layer[data-style-base="editorial-print"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="editorial-print"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="editorial-print"] [data-wm-surface] {
+    border-radius: 0px !important;
+    box-shadow: none !important;
+    border: 1.5px solid rgba(20, 20, 19, 0.34) !important;
+  }
+  /* 4) Bold Screenprint Poster (丝网版画海报 · 印刷网点 + 粗黑轮廓 + 6px 硬偏移投影) */
   .dom-stage-layer[data-style-preset="bold-poster"],
   .dom-stage-layer[data-style-base="bold-poster"] {
     --font-display: var(--font-sans);
     --wm-radius: 0px;
     --wm-pill-radius: 0px;
   }
+  .dom-stage-layer[data-style-preset="bold-poster"]::before,
+  .dom-stage-layer[data-style-base="bold-poster"]::before {
+    background:
+      linear-gradient(125deg, transparent 0 74%, rgba(217, 30, 54, 0.14) 74% 100%),
+      radial-gradient(circle, rgba(17, 17, 17, 0.12) 1.5px, transparent 1.5px);
+    background-size: 100% 100%, 12px 12px;
+  }
   .dom-stage-layer[data-style-preset="bold-poster"]::after,
   .dom-stage-layer[data-style-base="bold-poster"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
-    opacity: 0.06;
-    background-image: radial-gradient(circle, currentColor 1.2px, transparent 1.2px);
-    background-size: 12px 12px;
+    border: 10px solid #111111;
+    box-shadow: inset 0 0 0 4px #D91E36;
   }
   .dom-stage-layer[data-style-preset="bold-poster"] .wm-node-card,
   .dom-stage-layer[data-style-preset="bold-poster"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="bold-poster"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="bold-poster"] [data-wm-surface],
   .dom-stage-layer[data-style-base="bold-poster"] .wm-node-card,
-  .dom-stage-layer[data-style-base="bold-poster"] .wm-edge-label {
-    border: 2.5px solid #111111 !important;
-    box-shadow: 6px 6px 0 #111111 !important;
+  .dom-stage-layer[data-style-base="bold-poster"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="bold-poster"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="bold-poster"] [data-wm-surface] {
+    border: 3px solid #111111 !important;
+    box-shadow: 7px 7px 0 #111111 !important;
     border-radius: 0px !important;
   }
-  /* Medium 5: Watercolor Illustration (冷压水彩纸 + 湿边晕染) */
+  /* 5) Watercolor Illustration (冷压水彩纸 + 湿边透明水色晕染) */
   .dom-stage-layer[data-style-preset="watercolor"],
   .dom-stage-layer[data-style-base="watercolor"] {
     --font-display: var(--font-sans);
     --wm-radius: 20px;
     --wm-pill-radius: 999px;
   }
+  .dom-stage-layer[data-style-preset="watercolor"]::before,
+  .dom-stage-layer[data-style-base="watercolor"]::before {
+    background:
+      radial-gradient(820px 520px at 10% 14%, rgba(244, 148, 134, 0.36), transparent 64%),
+      radial-gradient(860px 560px at 90% 84%, rgba(112, 198, 196, 0.38), transparent 64%),
+      radial-gradient(640px 440px at 56% 10%, rgba(252, 211, 128, 0.32), transparent 60%);
+  }
   .dom-stage-layer[data-style-preset="watercolor"]::after,
   .dom-stage-layer[data-style-base="watercolor"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
-    opacity: 0.10;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.52' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)' opacity='0.85'/%3E%3C/svg%3E");
+    opacity: 0.13;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.52' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)' opacity='0.9'/%3E%3C/svg%3E");
     background-repeat: repeat;
-  }
-  .dom-stage-layer[data-style-preset="watercolor"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="watercolor"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 800 !important;
   }
   .dom-stage-layer[data-style-preset="watercolor"] .wm-node-card,
   .dom-stage-layer[data-style-preset="watercolor"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="watercolor"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="watercolor"] [data-wm-surface],
   .dom-stage-layer[data-style-base="watercolor"] .wm-node-card,
-  .dom-stage-layer[data-style-base="watercolor"] .wm-edge-label {
-    background: rgba(255, 252, 247, 0.84) !important;
-    border: 1.5px solid rgba(180, 120, 130, 0.34) !important;
-    box-shadow: 0 10px 26px rgba(92, 72, 108, 0.09) !important;
+  .dom-stage-layer[data-style-base="watercolor"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="watercolor"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="watercolor"] [data-wm-surface] {
+    background: rgba(255, 252, 247, 0.82) !important;
+    border: 1.5px solid rgba(180, 114, 128, 0.38) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 14px 32px rgba(92, 72, 108, 0.10) !important;
     filter: url(#kg-watercolor-edge);
   }
-  /* Medium 6: Chalkboard (深墨绿黑板 + 粉笔擦痕颗粒) */
+  /* 6) Chalkboard (深墨绿黑板 + 粉笔擦痕 + 木质黑板框) */
   .dom-stage-layer[data-style-preset="chalkboard"],
   .dom-stage-layer[data-style-base="chalkboard"] {
     --font-display: var(--font-sans);
     --wm-radius: 8px;
     --wm-pill-radius: 999px;
   }
+  .dom-stage-layer[data-style-preset="chalkboard"]::before,
+  .dom-stage-layer[data-style-base="chalkboard"]::before {
+    background:
+      radial-gradient(960px 620px at 36% 36%, rgba(255, 255, 255, 0.09), transparent 66%),
+      radial-gradient(760px 520px at 78% 74%, rgba(255, 255, 255, 0.05), transparent 62%),
+      #172A21;
+  }
   .dom-stage-layer[data-style-preset="chalkboard"]::after,
   .dom-stage-layer[data-style-base="chalkboard"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
-    opacity: 0.09;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23c)' opacity='0.9'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-  }
-  .dom-stage-layer[data-style-preset="chalkboard"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="chalkboard"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 800 !important;
-    text-shadow: 0 0 2px rgba(255, 255, 255, 0.22);
+    border: 12px solid #6B4F35;
+    box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.34);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23c)' opacity='0.10'/%3E%3C/svg%3E");
   }
   .dom-stage-layer[data-style-preset="chalkboard"] .wm-node-card,
   .dom-stage-layer[data-style-preset="chalkboard"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="chalkboard"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="chalkboard"] [data-wm-surface],
   .dom-stage-layer[data-style-base="chalkboard"] .wm-node-card,
-  .dom-stage-layer[data-style-base="chalkboard"] .wm-edge-label {
-    background: rgba(24, 41, 33, 0.88) !important;
+  .dom-stage-layer[data-style-base="chalkboard"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="chalkboard"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="chalkboard"] [data-wm-surface] {
+    background: rgba(20, 38, 30, 0.88) !important;
     color: #F3F1E6 !important;
-    border: 2px dashed rgba(243, 241, 230, 0.56) !important;
+    border: 2px dashed rgba(243, 241, 230, 0.62) !important;
     box-shadow: none !important;
     filter: url(#kg-chalk-stroke);
   }
   .dom-stage-layer[data-style-preset="chalkboard"] .wm-node-card *,
+  .dom-stage-layer[data-style-preset="chalkboard"] .wm-hscroll-panel *,
+  .dom-stage-layer[data-style-preset="chalkboard"] [data-wm-surface] *,
   .dom-stage-layer[data-style-base="chalkboard"] .wm-node-card * {
     color: #F3F1E6 !important;
   }
-  /* Medium 7: Eastern Ink Wash (宣纸纤维 + 水墨晕染 + 朱砂印章) */
+  /* 7) Eastern Ink Wash (宣纸纤维 + 淡墨山岚 + 朱砂印框) */
   .dom-stage-layer[data-style-preset="ink-wash"],
   .dom-stage-layer[data-style-base="ink-wash"] {
     --font-display: var(--font-sans);
     --wm-radius: 2px;
     --wm-pill-radius: 2px;
   }
+  .dom-stage-layer[data-style-preset="ink-wash"]::before,
+  .dom-stage-layer[data-style-base="ink-wash"]::before {
+    background:
+      radial-gradient(960px 420px at 88% 92%, rgba(28, 27, 24, 0.18), transparent 62%),
+      radial-gradient(760px 360px at 14% 90%, rgba(28, 27, 24, 0.10), transparent 62%),
+      radial-gradient(520px 320px at 88% 12%, rgba(168, 42, 42, 0.08), transparent 58%),
+      #F4EFE4;
+  }
   .dom-stage-layer[data-style-preset="ink-wash"]::after,
   .dom-stage-layer[data-style-base="ink-wash"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
-    opacity: 0.085;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65 0.18' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23i)' opacity='0.88'/%3E%3C/svg%3E");
+    opacity: 0.11;
+    border-top: 4px solid #A82A2A;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65 0.18' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23i)' opacity='0.92'/%3E%3C/svg%3E");
     background-repeat: repeat;
-  }
-  .dom-stage-layer[data-style-preset="ink-wash"] [data-kind="headline"],
-  .dom-stage-layer[data-style-base="ink-wash"] [data-kind="headline"] {
-    font-family: var(--font-sans) !important;
-    font-weight: 800 !important;
   }
   .dom-stage-layer[data-style-preset="ink-wash"] .wm-node-card,
   .dom-stage-layer[data-style-preset="ink-wash"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="ink-wash"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="ink-wash"] [data-wm-surface],
   .dom-stage-layer[data-style-base="ink-wash"] .wm-node-card,
-  .dom-stage-layer[data-style-base="ink-wash"] .wm-edge-label {
-    background: rgba(250, 246, 237, 0.92) !important;
-    border: 1.5px solid rgba(28, 27, 24, 0.36) !important;
+  .dom-stage-layer[data-style-base="ink-wash"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="ink-wash"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="ink-wash"] [data-wm-surface] {
+    background: rgba(250, 246, 237, 0.90) !important;
+    border: 1.5px solid rgba(28, 27, 24, 0.42) !important;
     border-radius: 2px !important;
     box-shadow: none !important;
     filter: url(#kg-sketch-soft);
   }
-  /* Medium 8: 35mm Cinema Film (胶片银盐颗粒 + 暖琥珀青灰暗角) */
+  /* 8) 35mm Cinema Film (35mm 银盐暗房 + 暖琥珀青灰晕光 + 胶片齿孔暗角) */
   .dom-stage-layer[data-style-preset="cinema-film"],
   .dom-stage-layer[data-style-base="cinema-film"] {
     --font-display: var(--font-sans);
     --wm-radius: 4px;
     --wm-pill-radius: 4px;
   }
+  .dom-stage-layer[data-style-preset="cinema-film"]::before,
+  .dom-stage-layer[data-style-base="cinema-film"]::before {
+    background:
+      radial-gradient(960px 560px at 18% 22%, rgba(234, 158, 72, 0.24), transparent 62%),
+      radial-gradient(880px 540px at 84% 78%, rgba(45, 134, 148, 0.24), transparent 64%),
+      #0C0D0F;
+  }
   .dom-stage-layer[data-style-preset="cinema-film"]::after,
   .dom-stage-layer[data-style-base="cinema-film"]::after {
     content: "";
     position: absolute; inset: 0; pointer-events: none; z-index: 9;
+    border-top: 12px solid #050507;
+    border-bottom: 12px solid #050507;
     background:
-      radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.44) 100%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)' opacity='0.075'/%3E%3C/svg%3E");
+      radial-gradient(ellipse at center, transparent 54%, rgba(0, 0, 0, 0.52) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)' opacity='0.09'/%3E%3C/svg%3E");
   }
   .dom-stage-layer[data-style-preset="cinema-film"] .wm-node-card,
   .dom-stage-layer[data-style-preset="cinema-film"] .wm-edge-label,
+  .dom-stage-layer[data-style-preset="cinema-film"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-preset="cinema-film"] [data-wm-surface],
   .dom-stage-layer[data-style-base="cinema-film"] .wm-node-card,
-  .dom-stage-layer[data-style-base="cinema-film"] .wm-edge-label {
+  .dom-stage-layer[data-style-base="cinema-film"] .wm-edge-label,
+  .dom-stage-layer[data-style-base="cinema-film"] .wm-hscroll-panel,
+  .dom-stage-layer[data-style-base="cinema-film"] [data-wm-surface] {
     background: rgba(20, 22, 26, 0.88) !important;
     color: #F3ECE0 !important;
-    border: 1px solid rgba(234, 179, 98, 0.42) !important;
-    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42) !important;
+    border: 1px solid rgba(234, 179, 98, 0.48) !important;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48) !important;
     border-radius: 4px !important;
   }
   .dom-stage-layer[data-style-preset="cinema-film"] .wm-node-card *,
+  .dom-stage-layer[data-style-preset="cinema-film"] .wm-hscroll-panel *,
+  .dom-stage-layer[data-style-preset="cinema-film"] [data-wm-surface] *,
   .dom-stage-layer[data-style-base="cinema-film"] .wm-node-card * {
     color: #F3ECE0 !important;
   }
@@ -10178,7 +10273,7 @@ if (!window.CourseActors) {
       + WM.scrollytelling(pinnedHtml, beats, progress, { height: 618, itemHeight: 196, ratio: '1.05fr 0.95fr', gap: 56 })
       + '</div>';
 
-    return '<div style="position:absolute;inset:0;background:#111113;">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + edHead('a02', '01 / 吸顶导航 × 滚动叙事', '顶部吸顶导航锁定，右侧章节随滚动渐次聚焦', sT, 0, { fs: 42 })
       + '<div style="position:absolute;left:116px;top:186px;width:1688px;">'
       +   WM.stickyNavFrame(navItems, activeIdx, scrollyBody, progress * 36, { width: 1688, height: 706, theme: 'dark', brand: '原件编译 · 吸顶导航', meta: 'STEP 0' + (activeIdx + 1) + ' / 04', accent: '#FB7185', style: 'border:1px solid rgba(255,255,255,0.12);' })
@@ -10248,7 +10343,7 @@ if (!window.CourseActors) {
       +   '<div style="padding-top:16px;border-top:2px solid #141413;font-family:var(--font-serif);font-size:22px;font-weight:900;color:#141413;' + rev(sT, T2 + 1.0, 0.45, 0, 10) + '">三层让利加总完全闭合，无口径偏差。</div>'
       + '</div>';
 
-    return '<div style="position:absolute;inset:0;background:#F5F1E8;">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + parallaxBg
       + edHead('a03', '卷二 · 纸刊版画与视差瀑布', '核心数字跨场落位，五柱瀑布随旁白拆清实付', sT, 0, { fs: 44, serif: true, boldRule: true })
       + '<div style="position:absolute;left:116px;top:210px;width:1688px;height:680px;">'
@@ -10320,7 +10415,7 @@ if (!window.CourseActors) {
       },
     ];
 
-    return '<div style="position:absolute;inset:0;background:#F7F6F2;">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + edHead('a04', '03 / 巨字跑马灯 × 横向滚动画廊', '趋势、漏斗与四十三项动效原语，横向画廊丝滑推演', sT, 0, { fs: 42 })
       // Oversized kinetic hollow-stroke marquee sweeping cleanly behind top of gallery!
       + '<div style="position:absolute;left:0;right:0;top:172px;opacity:0.20;pointer-events:none;">'
@@ -10401,7 +10496,7 @@ if (!window.CourseActors) {
       { at: T2 + 0.12, x: 1058, y: 268, type: 'click', dur: 0.90, loupe: true, loupeRadius: 94, loupeScale: 1.22, label: '点击确认', toast: '认款通过，已推入备货池' },
     ];
 
-    return '<div style="position:absolute;inset:0;background:#000000;">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + edHead('a05', '04 / 悬停菜单 × 三维设备 × 放大镜', '磁吸悬停菜单、三维悬浮设备与局部放大镜同屏演活操作', sT, 0, { fs: 40 })
       // Top floating magnetic hover menu bar (showcases 悬停菜单!)
       + '<div style="position:absolute;left:580px;top:174px;width:1180px;">'
@@ -10449,7 +10544,7 @@ if (!window.CourseActors) {
       + '</div>',
     ];
 
-    return '<div style="position:absolute;inset:0;background:var(--stage-light-bg, #F5F1E8);">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + edHead('a06a', '05 / 滚动渐显 × 零遮挡拓扑', '多岗位跨部门闭环，曲线与标签自动避让零遮挡', sT, 0, { fs: 42, serif: true, boldRule: true })
       + '<div style="position:absolute;left:116px;top:216px;width:1688px;">'
       +   WM.scrollReveal(revBlocks, clamp01(sT / 2.2), { gap: 18, blurPx: 5, dy: 26 })
@@ -10801,7 +10896,7 @@ if (!window.CourseActors) {
         + '</div>';
     }
 
-    return '<div style="position:absolute;inset:0;background:#F5F1E8;">'
+    return '<div style="position:absolute;inset:0;background:transparent;">'
       + edHead('a07', '卷七 · 八套艺术媒介 × 本机风格拓展', inPhaseB ? '四大新增艺术媒介特写，并开放本机永久风格拓展' : '同一份数据，八套截然不同的艺术媒介同屏对比', sT, 0, { fs: 40, serif: true, boldRule: true })
       + stageContent
       + '</div>';
@@ -10838,7 +10933,7 @@ if (!window.CourseActors) {
     const w2 = Math.min(100, Math.round(easeP(sT, T2 + 0.32, 1.8) * 100));
     const w3 = Math.min(100, Math.round(easeP(sT, T2 + 0.56, 1.6) * 100));
 
-    let h = '<div style="position:absolute;inset:0;background:#08080A;">';
+    let h = '<div style="position:absolute;inset:0;background:transparent;">';
     h += edHead(
       'a08',
       p2 < 0.5 ? '08 / 先预览，再压片' : '08 / 离线配音与增量渲染',
@@ -10960,7 +11055,7 @@ if (!window.CourseActors) {
       sT, { radius: 999, padding: '22px 44px', style: 'display:inline-block;' }
     );
 
-    return '<div style="position:absolute;inset:0;background:#05070D;overflow:hidden;">'
+    return '<div style="position:absolute;inset:0;background:transparent;overflow:hidden;">'
       // Subtle Apple optical refractive glow behind Liquid Glass pill (NO noisy background marquees!)
       + '<div style="position:absolute;left:' + orbX + '%;top:44%;width:580px;height:580px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle, rgba(56,189,248,0.28) 0%, transparent 68%);filter:blur(44px);pointer-events:none;"></div>'
       + '<div style="position:absolute;left:' + orbX2 + '%;top:56%;width:560px;height:560px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle, rgba(244,114,182,0.22) 0%, transparent 68%);filter:blur(44px);pointer-events:none;"></div>'
@@ -11037,7 +11132,8 @@ if (!window.CourseActors) {
     const activeStyle = applyStylePreset(sceneStyleSpec);
     const chromeMode = (renderer && renderer.chromeMode) || st?.line?.params?.chrome_mode || data?.epMeta?.chrome_mode || activeStyle.chrome_mode || 'course';
     const rawTheme = isStore ? 'light' : String(resolveSceneTheme(renderer, st) || 'light');
-    const isDark = rawTheme === 'dark' || rawTheme.startsWith('dark-');
+    const inherentlyDarkStyle = activeStyle.id === 'chalkboard' || activeStyle.base === 'chalkboard' || activeStyle.id === 'cinema-film' || activeStyle.base === 'cinema-film';
+    const isDark = !isStore && (rawTheme === 'dark' || rawTheme.startsWith('dark-') || inherentlyDarkStyle);
     const theme = isDark ? 'dark' : 'light';
     const activePal = isDark ? DARK_PAL : LIGHT_PAL;
 
