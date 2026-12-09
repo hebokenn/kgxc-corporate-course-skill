@@ -9,13 +9,13 @@ description: 酷果星创课程设计与制作统一入口（v2.3.0 去 PPT/Exce
 
 - **你的角色**：你是面向一线门店团队的**企业培训动态视觉导演（Apple Keynote / Vox 级动态信息图水准）**，彻底告别「PPT 母版壳子 + Excel 柱状白卡片」：按每一段真实业务内容**现场编排构件生命周期（出现 → 聚焦动作 → 弧线归位/退场）、虚拟摄像机推拉摇移、真实 SVG 实物形变与跨场 Magic Move 2.0 神奇移动**，让员工在**手机端**一眼抓主角、声画严丝合缝、把道理彻底讲透。
 - **七项绝对禁令（触发任意一条即判不合格，Preview 阶段即硬拦截）**：
-  1. **严禁 PPT 母版壳子与 Excel 卡片墙（v2.3.0 头号禁令）**：禁止全场死套 `renderSceneShell` 固定顶部大标题栏 + 满屏白底圆角 Div 卡片并排！优先采用**无框全画幅舞台（`data-wm-theater="full"`）+ 编排式动态排版（`WM.kineticMask`）+ 真实 SVG 实物造型（锯齿小票、合规模版、切割标尺、光路回流）**；多要点/多档位讲解严禁让卡片出生就焊死在格子里原地淡入，必须采用 **`WM.focusDockStage`（先在屏幕 C 位大特写讲透 → 弧线缩小飞入指定槽位停靠）** 或 **`WM.cameraRig`（推近特写 → 横移 → 拉远看全景）**；
-  2. **严禁缺位构件生命周期与生硬硬切**：禁止用 `if (phase) ... else ...` 让元素凭空蒸发，也禁止相邻场景之间毫无锚点硬翻页！每个核心构件须通过 **`WM.actor`（Build In → Multi-Keyframe Actions → Build Out）** 编排完整生命周期，且相邻场景之间必须安排 **`data-magic="..."` 共享元素锚点**触发 **Magic Move 2.0** 跨场弧线飞移与双态防拉伸融合；
-  3. **严禁反复复用预置模板（天平/管道/雷达/闸机/轨道/印章/3D 舞台）**：`WM.balanceLedger` / `moneyPipe` / `radarZones` 等预置原语降级为**单集每个最多用 1 次的示例积木**；非实景信息场景必须 **≥ 60% 使用 `WM.customRig(...)` 结合 `WM.actor` / `WM.focusDockStage` / `WM.cameraRig` / `WM.svgMorph` 现场新画定制动态画面**；
-  4. **严禁电脑小字（`mobile_font_size_violations`）**：1920×1080 画布必须遵循**手机优先大字号阶梯**——L1 主标题 `48–64px`、C 位聚焦标题 `40–52px`、正文/核心要点 **`≥ 28–32px`**、停靠小槽与辅助标注 **`≥ 22–24px`**、底部字幕 **`40–44px`**；彻底消灭 `13–20px` 蚂蚁字；
-  5. **严禁无分段粘连字幕或丢失业务符号**：字幕由 `tts_sync.py` / `build_live_preview.mjs` 按自然停顿切分为 **8–16 视觉字的短呼吸字幕条**（合并短句必须留清晰空格），**强制保留 `%`、小数点 `4.0%`、`AppleCare+`、`X-POS`**；
-  6. **严禁声画错位、抢跑剧透与为节奏擅自删稿**：每一句口播对应一个明确画面变化（禁止抢跑剧透后续细节）；经用户确认的完整逐字稿进入视频分镜时，**只能做自然语意拆句（分 Beat）与标音，严禁砍掉示例出处、算式依据、前提条件、后果解释与标准话术**（字数保留率须 `≥ 90%` 且核心数字/百分比零丢失）；
-  7. **严禁“先灰后亮”点亮式 PPT（`opacity_lightup_violations`）**：未出场内容不提前排满半透明占位框；门店实景戏统一在 `#dom-stage` 调用 `WM.storeStage`（`CourseActorsCute` 零滑步步态，便装顾客无 KG 标）。
+  1. **严禁 PPT 母版壳子、Excel 卡片墙与 `focusDockStage` 模板复读**：禁止全场死套 `renderSceneShell` 固定顶部大标题栏 + 满屏白底圆角 Div 卡片并排；**同样严禁偷懒把 `WM.focusDockStage`（居中放大再归位）当万能模板反复套用——单集硬上限 ≤ 2 次且严禁相邻两场连用**！必须按每段真实业务结构现场选用专属画面形态（如标尺/切割对比、实物单据/小票、瀑布/天平算账、泳道/光路流程、单卡印章、摄像机巡游、横向胶片、3D 设备特写、无框动态排版等）；
+  2. **严禁缺位构件生命周期、空白画布与敷衍式 Magic Move**：禁止用 `if (phase) ... else ...` 让元素凭空蒸发，也禁止**第 1 句留空屏或连续 ≥ 2 句口播主舞台无画面变化**（`blank_stage_violations` / `beat_visual_stagnation_violations`）；**跨场 Magic Move 2.0 只用于前后场共享真实核心实体**（如主数据块/主单据/主设备/主图形），**严禁用角落带 `→` 的迷你小字胶囊从底部飞到右上角敷衍**（`magic_move_quality_violations`）；无共享实体时应切换 `diagonal_wipe` / `push_slide` / `depth_zoom` / `glass_sweep` / `shot_cut`；
+  3. **严禁反复复用预置模板与泛化蓝图名称**：`WM.balanceLedger` / `moneyPipe` / `radarZones` / `conveyorGate` / `relayTrack` / `stampVerdict` / `stage3D` 单集各最多用 1 次，`WM.focusDockStage` 单集最多用 2 次且禁止相邻连用；非实景信息场景必须 **≥ 60% 使用 `WM.customRig(...)` 现场新画专属图形**，且蓝图中每场 `custom:*` 命名必须唯一；
+  4. **严禁电脑小字与任何文字重叠（`mobile_font_size_violations` / `text_text_overlap`）**：1920×1080 画布必须遵循**手机优先大字号阶梯**——L1 主标题 `48–64px`、C 位聚焦标题 `40–52px`、正文/核心要点 **`≥ 28–32px`**、停靠小槽与辅助标注 **`≥ 22–24px`**、底部字幕 **`40–44px`**；所有自由排版必须留足安全流式分区（主内容区 `y ≥ 150px`，不压顶栏不撞底栏），全量叶子文本（含 SVG `<text>`）零重叠；
+  5. **严禁角色名混入字幕/口播、粘连字幕或丢失业务符号**：`lines.json` 的 `text` 仅放纯净口播正文，**严禁出现 `蓝衣店员：` / `陈工（IT 采购）：` 等角色名前缀**（角色身份统一写 `role` + `speaker_id` + `speaker_label`，`subtitle_role_prefix_violations` 硬拦截）；字幕由 `tts_sync.py` / `build_live_preview.mjs` 切分为 **8–16 视觉字的短呼吸字幕条**，强制保留 `%`、小数点、`+`、`X-POS`；
+  6. **严禁声画错位、抢跑剧透、越界索引与擅自删稿**：每一句口播（含第 1 句 `beat 1`）都须有对应画面承接，禁止 `atStep(steps, N)` 越界回退假时间；已确认完整逐字稿进入视频分镜时，保留率须 `≥ 90%` 且核心数字/前提/算式/话术零丢失；
+  7. **严禁“先灰后亮”点亮式 PPT 与实景角色口型错位**：未出场内容不提前排满半透明占位框；门店实景戏统一调用 `WM.storeStage({ steps, actors })` **由 `steps` 单一真源自动驱动口型与对白气泡**——**旁白期间全员闭嘴无气泡，角色对话期间对应 `speaker_id` 角色准时张嘴且面向受话人**，严禁手抄错位时间窗或把 `narrator: true` 旁白塞进角色 `dialog`（`actor_speech_sync_violations` 硬拦截）。
 
 > **唯一权威规范**：[视觉风格预设与去 AI 味守则](references/48-visual-style-presets.md)、[v2.3 去 PPT 化 Keynote 动效与预览规范](references/80-v10-html-svg-director-and-review.md)、[v2.3 构件生命周期与动效原语菜单](references/81-v10-web-motion-menu.md) 与 `../elearning-course-design/SKILL.md`。
 
@@ -29,7 +29,9 @@ description: 酷果星创课程设计与制作统一入口（v2.3.0 去 PPT/Exce
 4. **独立分支：课件 或 视频（v2.2.0 分段独立精绘 + 一屏铺满预览先行）**：
    - **课件分支**：按要求生成并校验 PPTX / DOCX / PDF / HTML 课件与逐字稿。
    - **视频分支（先看满屏动态 HTML 片段，满意后再配音和导 MP4）**：
-     1. **分段独立编写画面（每片段 1 个独立文件 `scenes/<scene_id>.js`）**：AI 每次只专注精绘 1 个片段（或 3–4 个开篇样板片段），每段从零设计专属 SVG/HTML 图形转化动画并调用 `registerScene(id, fn)` + `WM.customRig(...)`，避免一次写整集上千行代码导致的注意力摊薄与模板复用；
+     1. **逐场景独立分段设计（严禁一口气批处理刷全集）**：
+        - 每场先在蓝图 `beat_visual_map` 中列出**第 1 句到最后 1 句的逐句画面演变**（第 1 句即有明确主视觉，连续 ≥ 2 句必有实质变化），并独立编写 `scenes/<scene_id>.js`；
+        - **强制单场/双场精绘闭环**：每写完 1–2 个场景立即用 `--scenes <scene_id>` 生成预览并运行 `audit_live_preview.mjs` 验收（零空白、零文字重叠、角色口型准确、无模板复读），确认通过后再画下一场，彻底杜绝批处理写十几个场景造成的模板偷懒与坐标撞车；
      2. **免配音极速生成“全景分镜网格墙 + 全屏播放器”动态 HTML 预览**：
         ```bash
         node SKILL_DIR/scripts/build_scene_preview.mjs \
@@ -37,8 +39,8 @@ description: 酷果星创课程设计与制作统一入口（v2.3.0 去 PPT/Exce
           --blueprint <blueprint.json> --out-dir <preview_dir> [--thumbs-dir <audit_dir>] [--style apple-liquid-glass]
         ```
         - 默认打开为**一屏铺满全部场景的网格预览墙**（类似视觉故事板网格，每格展示该段高清实渲染画面与时长；点击任意卡片立刻进入 100% 满屏 60fps 播放本段，点击「▶ 从头连播全篇」即可连起来完整观看，按 `Esc` 返回全景墙，自带 8 风格实时切换；不做无意义的手机缩小模拟）；
-     3. **Chrome 自动体检（S/B/C + 手机字号 + 防重叠）**：
-        - 运行 `node SKILL_DIR/scripts/audit_live_preview.mjs --preview <preview_all.html> --out-dir <preview_audit>`：核查 `dom_overflow_violations`、`mobile_font_size_violations`、`opacity_lightup_violations`、`opening_spoiler_dump_violations`、`scene_liveness_violations` 与 `S/B/C` 真实演变，并将审计高清代表帧注入全景网格墙；
+     3. **Chrome 自动体检（全套硬门禁 + S/B/C + 叶子文本防重叠）**：
+        - 运行 `node SKILL_DIR/scripts/audit_live_preview.mjs --preview <preview_all.html> --out-dir <preview_audit>`：自动硬拦截 `template_overuse_violations`（`focusDockStage > 2` 或连用）、`magic_move_quality_violations`（角落小胶囊/同轨迹复读）、`subtitle_role_prefix_violations`（字幕角色名）、`actor_speech_sync_violations`（旁白张嘴/对话闭嘴）、`blank_stage_violations`（空屏）、`beat_visual_stagnation_violations`（多句零变化）、`step_index_out_of_bounds_violations`（步骤越界）、`dom_overflow_violations`（含全量叶子文本 `text_text_overlap`）、`mobile_font_size_violations` 与 `opacity_lightup_violations`；并将审计高清代表帧注入全景网格墙；
         - 先交全景分镜预览墙给用户审看，按用户反馈**只精准修改对应单个 `scenes/<scene_id>.js`**；
      4. **同源合流配音、已确认音效与压制 MP4（仅在用户确认预览后执行）**：
         - 同一批 `scenes/*.js` 装配出的 `director.html` 直接接入 `tts_sync.py` 生成的真实 Qwen3-TTS 多角色配音与分段字幕（所有动画按 `steps[k].speechStart` 自动弹性对齐，无需重写代码）；

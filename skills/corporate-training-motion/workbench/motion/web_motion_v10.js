@@ -186,13 +186,13 @@
       const isDone = i < idx;
       const c = it.accent || accent;
       return `<div class="wm-sticky-item ${isAct ? 'is-active' : ''}" style="display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:14px;background:${isAct ? 'var(--surface, #FFFFFF)' : 'transparent'};border:1.5px solid ${isAct ? c : 'transparent'};box-shadow:${isAct ? '0 10px 26px rgba(24,34,56,0.08)' : 'none'};opacity:${isAct ? 1 : (isDone ? 0.58 : 0.34)};transform:translateX(${isAct ? 8 : 0}px);">` +
-        `<span style="width:34px;height:34px;border-radius:10px;background:${isAct ? c : 'var(--line, #DAE3F0)'};color:${isAct ? '#FFFFFF' : 'var(--muted, #4D5B76)'};font-size:18px;font-weight:900;display:grid;place-items:center;flex:0 0 auto;">${escHtml(it.num ?? (i + 1))}</span>` +
+        `<span style="width:34px;height:34px;border-radius:10px;background:${isAct ? c : 'var(--line, #DAE3F0)'};color:${isAct ? '#FFFFFF' : 'var(--muted, #4D5B76)'};font-size:23px;font-weight:900;display:grid;place-items:center;flex:0 0 auto;">${escHtml(it.num ?? (i + 1))}</span>` +
         `<span style="font-size:22px;font-weight:${isAct ? 900 : 700};color:${isAct ? 'var(--ink, #182238)' : 'var(--muted, #4D5B76)'};line-height:1.3;">${it.label}</span>` +
         '</div>';
     }).join('');
 
     const stageHtml = `<div class="wm-sticky-hero" data-wm-surface="1" data-wm-check="1" style="flex:1;min-width:0;padding:38px 44px;border-radius:var(--wm-radius, 24px);background:var(--surface, #FFFFFF);border:1.5px solid var(--line, #DAE3F0);box-shadow:var(--wm-shadow, 0 18px 44px rgba(24,34,56,0.08));opacity:${p.toFixed(3)};transform:translateY(${((1 - p) * 24).toFixed(1)}px);">` +
-      (cur.kicker ? `<div style="font-size:20px;font-weight:800;color:${accent};letter-spacing:0.04em;margin-bottom:10px;">${cur.kicker}</div>` : '') +
+      (cur.kicker ? `<div style="font-size:23px;font-weight:800;color:${accent};letter-spacing:0.04em;margin-bottom:10px;">${cur.kicker}</div>` : '') +
       `<div style="font-size:38px;font-weight:900;color:var(--ink, #182238);line-height:1.25;margin-bottom:18px;">${cur.title || cur.label || ''}</div>` +
       (cur.body ? `<div style="font-size:24px;font-weight:600;color:var(--muted, #4D5B76);line-height:1.6;">${cur.body}</div>` : '') +
       (cur.visualHtml ? `<div style="margin-top:24px;">${cur.visualHtml}</div>` : '') +
@@ -230,7 +230,7 @@
       }
       const accent = it.accent || 'var(--accent, #1F49A3)';
       return `<div class="wm-stack-card" data-wm-surface="1" data-wm-check="1" style="position:absolute;left:0;right:0;top:${peek * 2}px;min-height:${h - peek * 2}px;padding:34px 40px;border-radius:var(--wm-radius, 24px);background:var(--surface, #FFFFFF);border:1.5px solid var(--line, #DAE3F0);border-top:6px solid ${accent};box-shadow:var(--wm-shadow, 0 20px 46px rgba(24,34,56,0.09));transform:translateY(${ty.toFixed(1)}px) scale(${sc.toFixed(3)});opacity:${op.toFixed(3)};z-index:${10 + i};transform-origin:center top;">` +
-        (it.kicker ? `<div style="font-size:20px;font-weight:800;color:${accent};margin-bottom:8px;">${it.kicker}</div>` : '') +
+        (it.kicker ? `<div style="font-size:23px;font-weight:800;color:${accent};margin-bottom:8px;">${it.kicker}</div>` : '') +
         `<div style="font-size:34px;font-weight:900;color:var(--ink, #182238);line-height:1.25;margin-bottom:14px;">${it.title || ''}</div>` +
         (it.body ? `<div style="font-size:24px;font-weight:600;color:var(--muted, #4D5B76);line-height:1.55;">${it.body}</div>` : '') +
         (it.visualHtml || '') +
@@ -251,9 +251,9 @@
         const fr = isAct ? p.toFixed(3) : '0';
         return `<div class="wm-acc-item" data-wm-surface="1" style="border-radius:var(--wm-radius, 18px);background:${isAct ? 'var(--surface, #FFFFFF)' : 'var(--surface-soft, rgba(255,255,255,0.62))'};border:1.5px solid ${isAct ? accent : 'var(--line, #DAE3F0)'};padding:20px 28px;box-shadow:${isAct ? 'var(--wm-shadow, 0 14px 32px rgba(24,34,56,0.08))' : 'none'};">` +
           `<div style="display:flex;align-items:center;gap:16px;">` +
-          `<span style="width:36px;height:36px;border-radius:10px;background:${isAct ? accent : 'var(--line, #DAE3F0)'};color:${isAct ? '#FFFFFF' : 'var(--muted, #4D5B76)'};font-size:19px;font-weight:900;display:grid;place-items:center;">${escHtml(it.num ?? (i + 1))}</span>` +
+          `<span style="width:36px;height:36px;border-radius:10px;background:${isAct ? accent : 'var(--line, #DAE3F0)'};color:${isAct ? '#FFFFFF' : 'var(--muted, #4D5B76)'};font-size:23px;font-weight:900;display:grid;place-items:center;">${escHtml(it.num ?? (i + 1))}</span>` +
           `<span style="font-size:26px;font-weight:900;color:${isAct ? 'var(--ink, #182238)' : 'var(--muted, #4D5B76)'};">${it.title}</span>` +
-          (it.badge ? `<span style="margin-left:auto;font-size:20px;font-weight:800;color:${accent};background:${it.badgeBg || 'var(--accent-soft, #E5EDFA)'};padding:4px 14px;border-radius:999px;">${it.badge}</span>` : '') +
+          (it.badge ? `<span style="margin-left:auto;font-size:23px;font-weight:800;color:${accent};background:${it.badgeBg || 'var(--accent-soft, #E5EDFA)'};padding:4px 14px;border-radius:999px;">${it.badge}</span>` : '') +
           '</div>' +
           `<div style="display:grid;grid-template-rows:${fr}fr;overflow:hidden;">` +
           `<div style="min-height:0;overflow:hidden;"><div style="padding-top:16px;padding-left:52px;font-size:23px;font-weight:600;color:var(--muted, #4D5B76);line-height:1.55;opacity:${isAct ? p.toFixed(3) : 0};">${it.body || ''}</div></div>` +
@@ -279,7 +279,7 @@
         return `<div style="height:${itemH}px;padding:0 24px;display:flex;align-items:center;gap:16px;opacity:${lerp(0.45, 1, focus).toFixed(3)};">` +
           `<span style="width:10px;height:10px;border-radius:50%;background:${focus > 0.5 ? accent : 'var(--line-strong, #BCC9DE)'};"></span>` +
           `<span style="font-size:24px;font-weight:${focus > 0.5 ? 900 : 700};color:var(--ink, #182238);">${it.title || it}</span>` +
-          (it.meta ? `<span style="margin-left:auto;font-size:21px;font-weight:700;color:${focus > 0.5 ? accent : 'var(--muted, #4D5B76)'};">${it.meta}</span>` : '') +
+          (it.meta ? `<span style="margin-left:auto;font-size:23px;font-weight:700;color:${focus > 0.5 ? accent : 'var(--muted, #4D5B76)'};">${it.meta}</span>` : '') +
           '</div>';
       }).join('') + '</div></div>';
   }
@@ -355,10 +355,11 @@
     const p = easeInOutCubic(clamp(progress));
     const deg = (p * 180).toFixed(2);
     const h = opts.height || 360;
+    const showBack = p >= 0.5;
     return `<div style="perspective:1400px;width:100%;height:${h}px;${opts.style || ''}">` +
       `<div style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(${deg}deg);">` +
-      `<div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;">${frontHtml}</div>` +
-      `<div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);">${backHtml}</div>` +
+      `<div data-wm-overlap-exempt="${showBack ? '1' : '0'}" style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;">${frontHtml}</div>` +
+      `<div data-wm-overlap-exempt="${showBack ? '0' : '1'}" style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);">${backHtml}</div>` +
       '</div></div>';
   }
 
@@ -2022,7 +2023,7 @@
       const done = i < activeIdx || (i === activeIdx && stamped);
       const tCol = _tonePalette(c.verdict || 'ok');
       const isCur = i === activeIdx;
-      return `<div style="padding:5px 14px;border-radius:999px;font-size:16px;font-weight:800;background:${isCur ? 'var(--accent, #1F49A3)' : (done ? tCol.soft : 'var(--line, #DAE3F0)')};color:${isCur ? '#FFFFFF' : (done ? tCol.fg : 'var(--muted)')};opacity:${i > activeIdx ? 0.35 : 1};">${i + 1}${done ? (c.verdict === 'bad' ? ' ✕' : ' ✓') : ''}</div>`;
+      return `<div style="padding:5px 14px;border-radius:999px;font-size:23px;font-weight:800;background:${isCur ? 'var(--accent, #1F49A3)' : (done ? tCol.soft : 'var(--line, #DAE3F0)')};color:${isCur ? '#FFFFFF' : (done ? tCol.fg : 'var(--muted)')};opacity:${i > activeIdx ? 0.35 : 1};">${i + 1}${done ? (c.verdict === 'bad' ? ' ✕' : ' ✓') : ''}</div>`;
     }).join('');
 
     const sealHtml = stamped
@@ -2030,15 +2031,15 @@
       : '';
 
     const strikeOverlay = (stamped && card.verdict === 'bad')
-      ? `<div style="margin-top:16px;padding:12px 18px;border-radius:12px;background:${tone.soft};color:${tone.fg};font-size:21px;font-weight:800;">纠偏动作：${escHtml(card.fixNote || '立即按标准流程重核')}</div>`
-      : (stamped && card.fixNote ? `<div data-wm-tone="${card.verdict || 'ok'}" style="margin-top:16px;padding:12px 18px;border-radius:12px;background:${tone.soft};color:${tone.fg};font-size:21px;font-weight:800;">✓ ${escHtml(card.fixNote)}</div>` : '');
+      ? `<div style="margin-top:16px;padding:12px 18px;border-radius:12px;background:${tone.soft};color:${tone.fg};font-size:23px;font-weight:800;">纠偏动作：${escHtml(card.fixNote || '立即按标准流程重核')}</div>`
+      : (stamped && card.fixNote ? `<div data-wm-tone="${card.verdict || 'ok'}" style="margin-top:16px;padding:12px 18px;border-radius:12px;background:${tone.soft};color:${tone.fg};font-size:23px;font-weight:800;">✓ ${escHtml(card.fixNote)}</div>` : '');
 
     const doneTrayHtml = activeIdx > 0
       ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:${opts.width || 1080}px;">` +
         list.slice(0, activeIdx).map((dc, di) => {
           const dt = _tonePalette(dc.verdict || 'ok');
           const mark = dc.verdict === 'bad' ? '✕' : '✓';
-          return `<div data-wm-surface="1" style="padding:8px 16px;border-radius:12px;background:var(--surface, #FFFFFF);border:1.5px solid ${dt.fg};font-size:16px;font-weight:800;color:var(--ink);display:inline-flex;align-items:center;gap:8px;">` +
+          return `<div data-wm-surface="1" style="padding:8px 16px;border-radius:12px;background:var(--surface, #FFFFFF);border:1.5px solid ${dt.fg};font-size:23px;font-weight:800;color:var(--ink);display:inline-flex;align-items:center;gap:8px;">` +
             `<span data-wm-tone="${dc.verdict || 'ok'}" style="color:${dt.fg};font-weight:900;">#${di + 1} ${mark} ${escHtml(dc.verdictLabel || dt.label)}</span>` +
             `<span style="color:var(--muted);font-weight:700;">${escHtml(String(dc.title || '').slice(0, 20))}</span>` +
             `</div>`;
@@ -2051,7 +2052,7 @@
       doneTrayHtml +
       `<div data-wm-surface="1" data-wm-check="1" style="position:relative;width:${opts.width || 960}px;max-width:100%;padding:34px 44px;border-radius:var(--wm-radius, 24px);background:var(--surface, #FFFFFF);border:2px solid ${stamped ? tone.fg : 'var(--line, #DAE3F0)'};box-shadow:var(--wm-shadow, 0 22px 54px rgba(15,23,42,0.11));transform:translateY(${((1 - enterP) * 30).toFixed(1)}px);opacity:${clamp(enterP * 2.2).toFixed(3)};">` +
       sealHtml +
-      (card.tag ? `<div style="font-size:18px;font-weight:800;color:var(--accent);margin-bottom:10px;">${escHtml(card.tag)}</div>` : '') +
+      (card.tag ? `<div style="font-size:23px;font-weight:800;color:var(--accent);margin-bottom:10px;">${escHtml(card.tag)}</div>` : '') +
       `<div style="font-size:34px;font-weight:900;color:var(--ink);line-height:1.25;max-width:74%;margin-bottom:14px;">${escHtml(card.title)}</div>` +
       (card.detail ? `<div style="font-size:23px;font-weight:600;color:var(--muted);line-height:1.55;">${escHtml(card.detail)}</div>` : '') +
       strikeOverlay +
@@ -2177,12 +2178,50 @@
    * 8) Unified HTML/SVG Storefront & Multi-Part Actor Stage: moves storefront roleplay inside #dom-stage,
    *    reusing CourseActorsCute zero-foot-slide kinematics + crisp vector retail architecture + smart HTML bubbles.
    */
+  // Helper: strip accidental leading "角色名：" prefixes from speech bubble text
+  const _ROLE_PREFIX_RE = /^(?:(?:旁白|讲师|主播|主持人|老师|店长|黑衣店长|店员|蓝衣店员|导购|销售|顾问|客服|顾客|客户|老板|采购|行政|财务|经理|主管|员工|新人|学员|路人|[甲乙丙丁AB]|小[\u4e00-\u9fff]|[\u4e00-\u9fff]{1,2}(?:工|总|姐|哥|叔|姨|经理|主管|店长|店员|老师|先生|女士|同学))(?:[（(][^）)]{1,14}[）)])?|[\u4e00-\u9fffA-Za-z0-9]{1,6}[（(][^）)]{1,14}[）)])\s*[：:]\s*/;
+
+  function stripRolePrefix(text) {
+    return String(text || '').replace(_ROLE_PREFIX_RE, '').trim();
+  }
+
+  function _matchActorForStep(step, actor) {
+    if (!step || !actor) return false;
+    const src = (step.line && typeof step.line === 'object') ? step.line : step;
+    const role = String(src.role ?? step.role ?? '').trim().toLowerCase();
+    const sid = String(src.speaker_id ?? src.actor_id ?? step.speaker_id ?? step.actor_id ?? '').trim();
+    const sp = String(src.speaker ?? src.speaker_label ?? step.speaker ?? step.speaker_label ?? '').trim();
+    if (role === 'narrator' || role === '旁白' || (!sid && !sp && !role)) return false;
+    if (sid) return sid === String(actor.id || '').trim();
+    if (sp) {
+      const aid = String(actor.id || '').trim();
+      const lbl = String(actor.roleLabel || '').trim();
+      if (sp === aid || (lbl && (lbl.includes(sp) || sp.includes(lbl.split(/[·（(]/)[0].trim())))) return true;
+    }
+    return false;
+  }
+
   function storeStage(cfg = {}, sT = 0, opts = {}) {
     const w = 1776, h = 840;
     const backdrop = cfg.backdrop || 'apple_zone';
     const signTitle = cfg.signTitle || 'Apple 授权企业专区';
     const wallAccent = backdrop === 'service_desk' ? '#1F49A3' : (backdrop === 'smb_meeting' ? '#1D7A58' : '#182238');
     const actors = Array.isArray(cfg.actors) ? cfg.actors : [];
+    const stepsList = Array.isArray(cfg.steps)
+      ? cfg.steps
+      : (cfg.steps && typeof cfg.steps === 'object' ? Object.values(cfg.steps) : null);
+
+    // Single-source-of-truth active step lookup when cfg.steps is provided (supports both Array and getSceneSteps object map)
+    let activeStep = null;
+    if (stepsList && stepsList.length) {
+      for (let i = 0; i < stepsList.length; i++) {
+        const sp = stepsList[i];
+        if (!sp || typeof sp !== 'object') continue;
+        const a0 = Number(sp.speechStart ?? sp.start ?? 0);
+        const a1 = Number(sp.speechEnd ?? sp.end ?? 999);
+        if (sT >= a0 && sT <= a1) { activeStep = sp; break; }
+      }
+    }
 
     // Crisp vector SVG retail interior
     const tablePropSvg = cfg.tableProp === 'macbook'
@@ -2209,30 +2248,75 @@
       tablePropSvg +
       `</svg>`;
 
-    const actorStatePayload = actors.map(a => ({
-      id: a.id,
-      preset: a.preset || 'staff_bun',
-      fromX: Number(a.fromX ?? a.x ?? 600),
-      toX: Number(a.toX ?? a.x ?? 600),
-      footY: Number(a.footY ?? 726),
-      scale: Number(a.scale ?? 1.65),
-      walkStart: Number(a.walkStart ?? 0),
-      walkMode: a.walkMode || 'brisk',
-      facing: a.facing ?? ((a.toX ?? a.x ?? 600) >= 888 ? -1 : 1),
-      mood: a.mood || 'neutral',
-      gesture: a.gesture || 'idle',
-      prop: a.prop || null,
-      at: Number(a.at ?? 0),
-      hideAt: a.hideAt ?? null,
-    }));
+    const narratorDialogMisuses = [];
+    const resolvedSpeeches = actors.map(a => {
+      const dialog = Array.isArray(a.dialog) ? a.dialog : [];
+      if (dialog.some(d => d && d.narrator)) {
+        narratorDialogMisuses.push(String(a.id || 'actor'));
+      }
+      if (stepsList) {
+        if (activeStep && _matchActorForStep(activeStep, a)) {
+          const src = (activeStep.line && typeof activeStep.line === 'object') ? activeStep.line : activeStep;
+          return {
+            at: Number(activeStep.speechStart ?? activeStep.start ?? 0),
+            end: Number(activeStep.speechEnd ?? activeStep.end ?? 999),
+            text: stripRolePrefix(src.bubble_text || src.speaker_bubble || src.text || activeStep.text || ''),
+            fromSteps: true,
+          };
+        }
+        return null;
+      }
+      const hit = dialog.find(d => d && !d.narrator && sT >= Number(d.at ?? 0) && sT <= Number(d.end ?? 999));
+      return hit ? { ...hit, text: stripRolePrefix(hit.text) } : null;
+    });
+
+    const speakerIdx = resolvedSpeeches.findIndex(Boolean);
+    const speakerApproxX = speakerIdx >= 0
+      ? (() => {
+        const spA = actors[speakerIdx];
+        const fx = Number(spA.fromX ?? spA.x ?? 600), tx = Number(spA.toX ?? spA.x ?? 600);
+        return fx === tx ? fx : lerp(fx, tx, clamp((sT - Number(spA.walkStart ?? 0)) / 1.4));
+      })()
+      : null;
+
+    const actorStatePayload = actors.map((a, idx) => {
+      const fx = Number(a.fromX ?? a.x ?? 600);
+      const tx = Number(a.toX ?? a.x ?? 600);
+      const approxX = fx === tx ? fx : lerp(fx, tx, clamp((sT - Number(a.walkStart ?? 0)) / 1.4));
+      let facing = a.facing ?? (tx >= 888 ? -1 : 1);
+      if (stepsList && speakerApproxX != null && idx !== speakerIdx && !a.lockFacing && Math.abs(speakerApproxX - approxX) > 24) {
+        facing = speakerApproxX > approxX ? 1 : -1;
+      }
+      return {
+        id: a.id,
+        preset: a.preset || 'staff_bun',
+        roleLabel: a.roleLabel || '',
+        speaking: Boolean(resolvedSpeeches[idx]),
+        fromX: fx,
+        toX: tx,
+        footY: Number(a.footY ?? 726),
+        scale: Number(a.scale ?? 1.65),
+        walkStart: Number(a.walkStart ?? 0),
+        walkMode: a.walkMode || 'brisk',
+        facing,
+        mood: a.mood || 'neutral',
+        gesture: a.gesture || 'idle',
+        prop: a.prop || null,
+        at: Number(a.at ?? 0),
+        hideAt: a.hideAt ?? null,
+      };
+    });
 
     const bubblesHtml = [];
     const activeStates = [];
+    const visibleActorIds = [];
+    const speakingActorIds = [];
     actorStatePayload.forEach((act, idx) => {
       if (sT < act.at || (act.hideAt != null && sT >= act.hideAt)) return;
+      visibleActorIds.push(String(act.id || `actor_${idx}`));
+      if (act.speaking) speakingActorIds.push(String(act.id || `actor_${idx}`));
       const rawDef = actors[idx] || {};
-      const dialog = Array.isArray(rawDef.dialog) ? rawDef.dialog : [];
-      const speech = dialog.find(d => sT >= Number(d.at ?? 0) && sT <= Number(d.end ?? 999));
+      const speech = resolvedSpeeches[idx];
       const approxX = act.fromX === act.toX
         ? act.fromX
         : lerp(act.fromX, act.toX, clamp((sT - act.walkStart) / 1.4));
@@ -2244,7 +2328,7 @@
         const bx = goRight
           ? clamp(approxX + headHalfW + 18, 80, w - 460)
           : clamp(approxX - headHalfW - 18, 460, w - 80);
-        const by = clamp(headTopY - 10, 165, 316);
+        const by = clamp(headTopY - 10, 180, 316);
         const txPct = goRight ? '0%' : '-100%';
         const isCust = String(act.preset || '').startsWith('cust_');
         bubblesHtml.push(
@@ -2264,12 +2348,19 @@
       const insetContent = Array.isArray(fd.actions)
         ? uiWalkthrough(uiHtml, fd.actions, fLocalT, { width: fd.width || 860, height: fd.height || 520 })
         : deviceShowcase(uiHtml, fLocalT, { device: fd.device || 'ipad', width: fd.width || 720, height: fd.height || 500 });
-      focusOverlay = `<div style="position:absolute;inset:0;background:rgba(15,23,42,0.42);display:flex;align-items:center;justify-content:center;z-index:10;opacity:${clamp(fp * 2.5).toFixed(2)};">${insetContent}</div>`;
+      focusOverlay = `<div data-wm-focus-overlay="1" style="position:absolute;inset:0;background:rgba(15,23,42,0.42);display:flex;align-items:center;justify-content:center;z-index:10;opacity:${clamp(fp * 2.5).toFixed(2)};">${insetContent}</div>`;
       activeStates.push(`focus:${fd.device || 'ui'}`);
     }
 
+    const storeTelemetry = escHtml(JSON.stringify({
+      visibleActors: visibleActorIds,
+      speakingActors: speakingActorIds,
+      bubbleCount: bubblesHtml.length,
+      narratorDialogMisuses,
+      usesStepsBinding: Boolean(stepsList),
+    }));
     const serialized = escHtml(JSON.stringify({ sT, actors: actorStatePayload }));
-    return `<div class="wm-store-stage" data-wm-store-stage="1" data-wm-rig="storeStage" data-wm-state="${escHtml(activeStates.join('|') || 'idle')}" data-wm-progress="${clamp(sT / 12).toFixed(3)}" style="position:relative;width:100%;height:${h}px;border-radius:var(--wm-radius, 18px);overflow:hidden;border:1.5px solid var(--line, #DAE3F0);${opts.style || ''}">` +
+    return `<div class="wm-store-stage" data-wm-store-stage="1" data-wm-store-telemetry="${storeTelemetry}" data-wm-rig="storeStage" data-wm-state="${escHtml(activeStates.join('|') || 'idle')}" data-wm-progress="${clamp(sT / 12).toFixed(3)}" style="position:relative;width:100%;height:${h}px;border-radius:var(--wm-radius, 18px);overflow:hidden;border:1.5px solid var(--line, #DAE3F0);${opts.style || ''}">` +
       backdropSvg +
       `<canvas class="wm-store-actor-canvas" width="${w}" height="${h}" data-wm-store-actors="${serialized}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"></canvas>` +
       bubblesHtml.join('') +
@@ -2328,6 +2419,7 @@
           mood,
           gesture,
           heldProp,
+          speaking: !!a.speaking,
           t: sT,
         }, imgs);
         if (AUDITOR && typeof AUDITOR.recordActor === 'function' && bounds) {
@@ -2427,6 +2519,93 @@
       });
     }
     AUDITOR.recordDomSceneState({ rigs, cards });
+    // v2.3.1: Probe main-canvas coverage, structural visual fingerprint & store speech telemetry
+    if (typeof window !== 'undefined') {
+      const stageRect = domStage.getBoundingClientRect ? domStage.getBoundingClientRect() : { left: 0, top: 0, width: 1920, height: 1080 };
+      const capY = Number(opts.captionTopY ?? 924);
+      const mainTop = Math.max(stageRect.top + 135, 165);
+      const mainBottom = Math.min(stageRect.bottom || 1080, capY - 8);
+      const mainArea = Math.max(1, (stageRect.width || 1920) * Math.max(100, mainBottom - mainTop));
+      const storeEl = domStage.querySelector('[data-wm-store-stage]');
+      let storeTelemetry = null;
+      if (storeEl) {
+        try { storeTelemetry = JSON.parse(storeEl.getAttribute('data-wm-store-telemetry') || 'null'); } catch { storeTelemetry = null; }
+      }
+      let coveredPx2 = 0;
+      const sigParts = [];
+      if (storeEl) {
+        coveredPx2 = mainArea * 0.72;
+        sigParts.push('store:' + (storeEl.getAttribute('data-wm-state') || ''));
+      } else {
+        const visualEls = domStage.querySelectorAll('[data-wm-box], [data-wm-card], [data-wm-actor], [data-wm-surface], .wm-glass-card, .wm-card, .wm-focus-item, svg, img, video, canvas, table');
+        const counted = [];
+        for (let i = 0; i < visualEls.length; i++) {
+          const el = visualEls[i];
+          if (el.closest('[data-wm-progress-bar]') || el.closest('.l1-head')) continue;
+          const cs = window.getComputedStyle(el);
+          if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.12) continue;
+          if (cs.clipPath && /inset\(\s*(?:9[5-9]|100)%/.test(cs.clipPath)) continue;
+          const r = el.getBoundingClientRect();
+          if (!r || r.width < 18 || r.height < 18) continue;
+          // Exclude pure full-stage transparent wrappers
+          const isFullWrapper = r.width > (stageRect.width || 1920) * 0.92 && r.height > 740 && (!cs.backgroundColor || cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent') && el.tagName !== 'SVG' && el.tagName !== 'CANVAS';
+          if (isFullWrapper) continue;
+          // Exclude tiny corner transition badges (e.g. "XX → YY") from counting as main-stage content
+          if (el.hasAttribute('data-magic') && r.width * r.height < 32000 && r.top < mainTop + 60) continue;
+          const ix1 = Math.max(r.left, stageRect.left || 0);
+          const ix2 = Math.min(r.right, (stageRect.right || 1920));
+          const iy1 = Math.max(r.top, mainTop);
+          const iy2 = Math.min(r.bottom, mainBottom);
+          if (ix2 > ix1 && iy2 > iy1) {
+            const area = (ix2 - ix1) * (iy2 - iy1);
+            // Avoid double-counting nested children inside an already-counted content card
+            if (!counted.some(p => p.contains(el))) {
+              coveredPx2 += area;
+              counted.push(el);
+            }
+            const opQ = Math.round(parseFloat(cs.opacity || '1') * 4);
+            const txtQ = (el.textContent || '').replace(/\s+/g, '').slice(0, 14);
+            sigParts.push(`${el.tagName}:${Math.round(r.left / 16)},${Math.round(r.top / 16)},${Math.round(r.width / 16)}x${Math.round(r.height / 16)},o${opQ}:${txtQ}`);
+          }
+        }
+        // Fallback: also count visible non-header text blocks inside main region (for borderless editorial typography scenes)
+        if (coveredPx2 < mainArea * 0.05) {
+          const tBlocks = domStage.querySelectorAll('div, p, h1, h2, h3, li, span');
+          for (let i = 0; i < tBlocks.length; i++) {
+            const el = tBlocks[i];
+            if (el.closest('.l1-head') || el.closest('[data-magic]')) continue;
+            let hasDirect = false;
+            for (let k = 0; k < el.childNodes.length; k++) {
+              if (el.childNodes[k].nodeType === 3 && el.childNodes[k].nodeValue.trim().length > 0) { hasDirect = true; break; }
+            }
+            if (!hasDirect) continue;
+            const cs = window.getComputedStyle(el);
+            if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.15) continue;
+            const r = el.getBoundingClientRect();
+            if (!r || r.top < mainTop || r.bottom > mainBottom || r.width < 12 || r.height < 14) continue;
+            coveredPx2 += r.width * r.height;
+            sigParts.push(`T:${Math.round(r.left / 20)},${Math.round(r.top / 20)}:${(el.textContent || '').trim().slice(0, 12)}`);
+          }
+        }
+        // Include SVG stroke animation progress in signature so pure SVG path growth counts as real visual evolution
+        const svgAnimated = domStage.querySelectorAll('svg [stroke-dashoffset]');
+        for (let i = 0; i < svgAnimated.length; i++) {
+          const el = svgAnimated[i];
+          const off = parseFloat(el.getAttribute('stroke-dashoffset') || '0');
+          if (Number.isFinite(off)) sigParts.push(`sd${i}:${Math.round(off / 5)}`);
+        }
+      }
+      const coverage = clamp(coveredPx2 / mainArea, 0, 1);
+      const rigSig = rigs.map(r => `${r.id}=${r.state}`).join(';');
+      const fullSig = `${rigSig}|${sigParts.slice(0, 48).join('|')}`;
+      window.__LAST_STAGE_PROBE__ = {
+        coverage: Number(coverage.toFixed(4)),
+        sig: fullSig,
+        element_count: sigParts.length,
+        has_store: Boolean(storeEl),
+        store_telemetry: storeTelemetry,
+      };
+    }
   }
 
   /**
@@ -3070,6 +3249,100 @@
         }
       }
     }
+    // 5. v2.3.1: Full leaf-text collision check (HTML Range rects + SVG <text>) so unmarked absolute labels cannot overlap
+    if (opts.checkTextOverlap !== false && typeof document !== 'undefined' && typeof document.createRange === 'function') {
+      const hasFocusOverlay = Boolean(domStage.querySelector('[data-wm-focus-overlay="1"]'));
+      const textItems = [];
+      const addRect = (el, r, txt) => {
+        if (!r || r.width < 6 || r.height < 8) return;
+        const layerEl = el.closest('[data-wm-layer]');
+        const layer = layerEl ? (layerEl.getAttribute('data-wm-layer') || '') : '';
+        const inFocusOverlay = Boolean(el.closest('[data-wm-focus-overlay="1"]'));
+        if (hasFocusOverlay && !inFocusOverlay) return;
+        textItems.push({
+          el,
+          r: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height },
+          txt: String(txt || '').trim().slice(0, 24),
+          layer,
+          cardStack: el.closest('.wm-card-stack'),
+          blockParent: el.closest('p, li, td, th, h1, h2, h3, h4, .wm-kmask'),
+        });
+        // Also enforce caption-zone clearance for every visible leaf text (not only [data-wm-box])
+        if (r.bottom > captionTopY + tol && r.top < 1080) {
+          AUDITOR.recordDomOverflow(`leaf_cap_${textItems.length}`, {
+            reason: 'caption_zone_collision',
+            bottom: Math.round(r.bottom),
+            limit: captionTopY,
+            text: String(txt || '').trim().slice(0, 40),
+          });
+        }
+      };
+
+      const leafEls = domStage.querySelectorAll('div, span, p, li, h1, h2, h3, h4, td, th, label, a, strong, b, text');
+      for (let i = 0; i < leafEls.length; i++) {
+        const el = leafEls[i];
+        if (el.closest('[data-wm-flying="1"]') || el.closest('[data-wm-overlap-exempt="1"]') || el.closest('[data-wm-progress-bar]')) continue;
+        const cs = window.getComputedStyle(el);
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.18) continue;
+        if (cs.clipPath && /inset\(\s*(?:9[0-9]|100)%/.test(cs.clipPath)) continue;
+        // Skip dimmed background dock items when a foreground focus hero is active
+        const anc = el.closest('[data-wm-actor], [data-wm-layer], .wm-focus-item');
+        if (anc) {
+          const acs = window.getComputedStyle(anc);
+          if (acs && (parseFloat(acs.opacity || '1') < 0.25 || acs.display === 'none' || acs.visibility === 'hidden')) continue;
+        }
+        if (el.namespaceURI === 'http://www.w3.org/2000/svg') {
+          const txt = (el.textContent || '').trim();
+          if (!txt) continue;
+          const r = el.getBoundingClientRect();
+          addRect(el, r, txt);
+          continue;
+        }
+        for (let k = 0; k < el.childNodes.length; k++) {
+          const node = el.childNodes[k];
+          if (node.nodeType !== 3) continue;
+          const val = (node.nodeValue || '').trim();
+          if (!val) continue;
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const rects = range.getClientRects();
+            for (let m = 0; m < rects.length; m++) {
+              addRect(el, rects[m], val);
+            }
+          } catch {}
+        }
+      }
+
+      const maxChecked = Math.min(textItems.length, 240);
+      for (let i = 0; i < maxChecked; i++) {
+        const a = textItems[i];
+        for (let j = i + 1; j < maxChecked; j++) {
+          const b = textItems[j];
+          if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+          if (a.cardStack && a.cardStack === b.cardStack) continue;
+          if ((a.layer === 'hero' && b.layer !== 'hero') || (b.layer === 'hero' && a.layer !== 'hero')) continue;
+          // Skip inline siblings sharing the same paragraph/heading flow container unless one is positioned
+          if (a.blockParent && a.blockParent === b.blockParent) continue;
+          const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          if (ox >= 6 && oy >= 6) {
+            const minH = Math.min(a.r.h, b.r.h);
+            const area = ox * oy;
+            if (area >= 48 && oy >= minH * 0.30) {
+              AUDITOR.recordDomOverflow(`text_overlap_${i}_${j}`, {
+                reason: 'text_text_overlap',
+                overlap_px2: Math.round(area),
+                a_text: a.txt,
+                b_text: b.txt,
+                a_rect: [Math.round(a.r.left), Math.round(a.r.top), Math.round(a.r.w), Math.round(a.r.h)],
+                b_rect: [Math.round(b.r.left), Math.round(b.r.top), Math.round(b.r.w), Math.round(b.r.h)],
+              });
+            }
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -3160,7 +3433,7 @@
     customRig, svgDrawStyle, clipRevealStyle, enterStyle,
     easeApple, easeAppleInOut, easeBackOut, kineticMask, spotlightBackdrop,
     actor, focusDockStage, cameraRig, svgMorph,
-    storeStage, hydrateStoreCanvases, segmentedProgressBar,
+    storeStage, hydrateStoreCanvases, segmentedProgressBar, stripRolePrefix,
     syncMediaElements, auditDomOverflow, auditDomScene,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

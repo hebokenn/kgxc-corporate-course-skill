@@ -4,6 +4,26 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 反模板复读、实景口型单一真源、字幕剥离角色名与全量文字防重叠门禁：核心 2.3.1 · 2026-12-09
+
+- **限额防 `focusDockStage` 复读与蓝图逐场景分段约束（`scripts/build_scene_preview.mjs` / `scripts/check_visual_blueprint.py` / `SKILL.md` / `references/80` & `81`）**：
+  - 在 `build_scene_preview.mjs` 新增源码级静态扫描 `auditSceneSourcePatterns`：硬限单集 `WM.focusDockStage` 调用 `≤ 2` 次且禁止相邻两场连续复用，并同步扫描 `conveyorGate` / `balanceLedger` / `moneyPipe` / `relayTrack` / `stampVerdict` / `radarZones` / `stage3D` 单集调用上限（`≤ 1` 次）与 `atStep`/`endStep` 越界引用（`template_overuse_violations`、`step_index_out_of_bounds_violations`）。
+  - 升级 `check_visual_blueprint.py`（v2.3+）：禁止多个非实景场景复用同一泛化定制图形名（如批量套用 `custom:v23_keynote_rig`），拦截 `magic_move` 的 `carry_element` 填写带箭头过渡小胶囊，并支持校验逐场景分段设计的 `beat_visual_map`（第 1 句须有即时主视觉）。
+  - 同步修订 `SKILL.md` 与 `80`/`81` 规范，明确单场/双场精绘闭环，避免一次性批处理编写十几个场景导致注意力摊薄。
+- **Magic Move 2.0 实质主体校验与轨迹多样化（`workbench/motion/director_v11_dom_base.html` / `scripts/audit_live_preview.mjs`）**：
+  - `renderDomBridge` 新增 `window.__LAST_BRIDGE_TELEMETRY__`，上报每组跨场配对的起止面积、文案与象限轨迹；`audit_live_preview.mjs` 新增 `magic_move_quality_violations`，拦截未配对、仅传递角落小胶囊（双端最大面积 `< 36,000 px²` 或含 `→`/`->` 过渡字条）以及连续 3 场复用同一象限轨迹的做法。
+- **字幕角色名前缀全线拦截与 `WM.storeStage` 单一真源口型同步（`workbench/motion/web_motion_v10.js` / `director_v11_dom_base.html` / `scripts/tts_sync.py` / `build_live_preview.mjs` / `verify_delivery.py`）**：
+  - 在 `tts_sync.py`、`build_live_preview.mjs` 与 `verify_delivery.py` 统一接入精准 `ROLE_PREFIX_RE` 角色名前缀检测与剥离（拦截 `蓝衣店员：`、`陈工（IT 采购）：` 等角色前缀而不误伤 `记住时机：`、`卡点一：` 等业务正文冒号，`subtitle_role_prefix_violations` 硬拦截）。
+  - 升级 `WM.storeStage({ steps, actors }, sT)` 与 `getSceneSteps`（补齐相对 `speechEnd`）：直接消费分句台词的 `role`/`speaker_id` 自动驱动对应角色张嘴、头顶气泡与同场人物转向，旁白期间全员保持闭嘴且无气泡，并上报 `data-wm-store-telemetry` 供 `audit_live_preview.mjs` 执行 `actor_speech_sync_violations` 逐句核验（同时拦截向角色 `dialog` 混塞 `narrator: true`）。
+- **空白画布、多句视觉停滞与全量叶子文本碰撞门禁（`workbench/motion/web_motion_v10.js` / `scripts/audit_live_preview.mjs` / `scripts/verify_delivery.py`）**：
+  - `WM.auditDomScene` 新增主内容区覆盖率与结构指纹探针 `window.__LAST_STAGE_PROBE__`，配合 `audit_live_preview.mjs` 拦截开头/句中空白画布（`blank_stage_violations`）及连续多句主舞台零变化（`beat_visual_stagnation_violations`）。
+  - `WM.auditDomOverflow` 新增基于 `Range.getClientRects()` 与 SVG `<text>` 的全量叶子文本两两碰撞检测（`text_text_overlap`），不再依赖作者手工标记 `data-wm-box`/`data-rec`，同时在 `WM.flipCard` 隐藏背面标注豁免以避免 3D 翻转牌误报；同步把全部新违规组接入 `verify_delivery.py` 门禁 A。
+  - 一并同步本地已修复的内置动效原语手机端 23px 最小字号微调（`web_motion_v10.js`）。
+- **验证范围**：
+  - macOS arm64 本机通过全套 19 项 `skills/corporate-training-motion/scripts/test_v8_tools.py`（新增 `test_v23_1_six_anti_laziness_and_quality_gates` 实测无头 Chrome 拦截全部 8 类负例并放行 `storeStage({ steps })` + 实体 `magic_move` + `flipCard` 正例）。
+  - 以历史 SMB 课程 v2.3.0 预览（`v23_ep1` 21 场与 `v23_ep2` 14 场，原门禁均报 `0` 违例）作为靶场回测：新版门禁分别精准捕获 46 处与 30 处真实违例（覆盖 `focusDockStage` 连续/超限复用、小胶囊 `magic_move`、空白开场、连续多句无变化、步骤越界、实景角色口型错位及未标记叶子文本重叠）。
+  - 同步通过 `scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_streamlined_v700.py`、`tests/test_bump_version.py` 与 `scripts/build_release.py` 构建与哈希校验。
+
 ## Keynote 级构件生命周期、聚焦归位、跨场神奇移动 2.0 与全景分镜预览：核心 2.3.0 · 2026-12-08
 
 - **Keynote 级确定性动效底座（`workbench/motion/web_motion_v10.js`）**：

@@ -1144,6 +1144,7 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       openInline: openInlineAt,
       segments,
       bridges,
+      sourceAudit: PREVIEW.sourceAudit || null,
       fps,
       totalDur,
     };
@@ -1202,8 +1203,19 @@ function discoverCoursePalette(explicitPath, ...hints) {
   return null;
 }
 
+const ROLE_PREFIX_RE_JS = /^(?:(?:旁白|讲师|主播|主持人|老师|店长|黑衣店长|店员|蓝衣店员|导购|销售|顾问|客服|顾客|客户|老板|采购|行政|财务|经理|主管|员工|新人|学员|路人|[甲乙丙丁AB]|小[\u4e00-\u9fff]|[\u4e00-\u9fff]{1,2}(?:工|总|姐|哥|叔|姨|经理|主管|店长|店员|老师|先生|女士|同学))(?:[（(][^）)]{1,14}[）)])?|[\u4e00-\u9fffA-Za-z0-9]{1,6}[（(][^）)]{1,14}[）)])\s*[：:]\s*/;
+
+export function detectRolePrefixJs(text) {
+  const m = String(text || '').trim().match(ROLE_PREFIX_RE_JS);
+  return m ? m[0].trim() : null;
+}
+
+export function stripRolePrefixJs(text) {
+  return String(text || '').trim().replace(ROLE_PREFIX_RE_JS, '').trim();
+}
+
 function formatCaptionChunkJs(text) {
-  let s = String(text || '');
+  let s = stripRolePrefixJs(text);
   let out = '';
   for (let i = 0; i < s.length; i++) {
     const ch = s[i], prev = i > 0 ? s[i - 1] : '', next = i + 1 < s.length ? s[i + 1] : '';
@@ -1298,9 +1310,21 @@ function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
   let cur = 0.22;
   const lines = [];
   const subs = [];
+  const rolePrefixViolations = [];
   for (let i = 0; i < rows.length; i++) {
     const it = rows[i];
-    const txt = String(it.text || '').trim();
+    const rawTxt = String(it.text || '').trim();
+    const hitPrefix = detectRolePrefixJs(rawTxt);
+    if (hitPrefix) {
+      rolePrefixViolations.push({
+        scene_id: it.scene_id || it.scene || 'scene_01',
+        beat_id: it.id || `est_${i + 1}`,
+        prefix: hitPrefix,
+        text: rawTxt.slice(0, 48),
+        reason: `台词 text 中包含角色名前缀 "${hitPrefix}"，请移至 role / speaker_id 字段，严禁把角色名写入字幕或口播正文`,
+      });
+    }
+    const txt = stripRolePrefixJs(rawTxt);
     const emLen = Math.max(4, visualEmLenJs(formatCaptionChunkJs(txt)));
     const speechDur = Number(it.est_dur) || Math.max(1.55, Math.min(7.2, emLen / 4.35 + 0.35));
     const start = Number(cur.toFixed(3));
@@ -1312,6 +1336,8 @@ function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
       id: it.id || `est_${i + 1}`,
       scene_id: it.scene_id || it.scene || 'scene_01',
       layout_kind: it.layout_kind || 'kinetic_metaphor',
+      raw_text: hitPrefix ? rawTxt : undefined,
+      text: txt,
       start,
       speech_start: speechStart,
       speech_end: speechEnd,
@@ -1322,7 +1348,7 @@ function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
     cur = end + 0.22;
   }
   const totalDuration = Number((cur + 0.35).toFixed(3));
-  return { manifest: { total_duration: totalDuration, lines }, subs };
+  return { manifest: { total_duration: totalDuration, lines, subtitle_role_prefix_violations: rolePrefixViolations }, subs };
 }
 
 export function buildLivePreview(options) {
@@ -1340,6 +1366,7 @@ export function buildLivePreview(options) {
     stylePreset = null,
     thumbsDir = null,
     defaultView = null,
+    sourceAudit = null,
     fps = 30,
     embedAudio = false,
     skillDir = SKILL_DIR,
@@ -1504,6 +1531,14 @@ export function buildLivePreview(options) {
     };
   });
 
+  const mergedSourceAudit = {
+    ...(sourceAudit || {}),
+    subtitle_role_prefix_violations: [
+      ...((sourceAudit && sourceAudit.subtitle_role_prefix_violations) || []),
+      ...((manifest && manifest.subtitle_role_prefix_violations) || []),
+    ],
+  };
+
   const payload = {
     fps,
     audioSrc,
@@ -1511,6 +1546,7 @@ export function buildLivePreview(options) {
     bridges: transitionPlan.bridges || [],
     defaultView: defaultView || (partition.segments.length > 1 ? 'wall' : 'player'),
     sceneCards,
+    sourceAudit: mergedSourceAudit,
     localStylesDir: styleCatalog.localDir,
     manageStylesScript: path.join(skillDir, 'scripts', 'manage_styles.mjs'),
     builtinStyles: styleCatalog.builtin.map(s => ({ id: s.id, label: s.short_name || s.name || s.id })),

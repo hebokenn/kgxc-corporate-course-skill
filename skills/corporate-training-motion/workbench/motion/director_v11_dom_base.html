@@ -1141,6 +1141,7 @@ __WEB_MOTION_V10_JS__
       steps[k] = {
         start: Math.max(0, Number(ln.start) - sc.start),
         speechStart: Math.max(0, Number(ln.speech_start ?? ln.start) - sc.start),
+        speechEnd: Math.max(0, Number(ln.speech_end ?? ln.end) - sc.start),
         end: Math.max(0, Number(ln.end) - sc.start),
         line: ln,
       };
@@ -1522,6 +1523,14 @@ __SCENES_JS__
           width: r.width / scaleX,
           height: r.height / scaleY,
         });
+        const quadOf = sr => {
+          const cx = sr.left + sr.width * 0.5;
+          const cy = sr.top + sr.height * 0.5;
+          const v = cy < 320 ? 'top' : (cy > 640 ? 'bottom' : 'mid');
+          const h = cx < 640 ? 'left' : (cx > 1280 ? 'right' : 'center');
+          return `${v}_${h}`;
+        };
+        const bridgePairsTelemetry = [];
         const parseRadius = el => {
           const cs = window.getComputedStyle(el);
           const v = parseFloat(cs.borderTopLeftRadius || '16');
@@ -1529,9 +1538,20 @@ __SCENES_JS__
         };
 
         for (let idx = 0; idx < pairs.length; idx++) {
-          const { elA, elB } = pairs[idx];
+          const { key, elA, elB } = pairs[idx];
           const rA = toStage(pairs[idx].rA);
           const rB = toStage(pairs[idx].rB);
+          bridgePairsTelemetry.push({
+            key,
+            areaA: Math.round(rA.width * rA.height),
+            areaB: Math.round(rB.width * rB.height),
+            wA: Math.round(rA.width), hA: Math.round(rA.height),
+            wB: Math.round(rB.width), hB: Math.round(rB.height),
+            textA: (elA.textContent || '').trim().slice(0, 48),
+            textB: (elB.textContent || '').trim().slice(0, 48),
+            quadA: quadOf(rA),
+            quadB: quadOf(rB),
+          });
           const csA = window.getComputedStyle(elA);
           const csB = window.getComputedStyle(elB);
           const radA = parseRadius(elA);
@@ -1614,6 +1634,19 @@ __SCENES_JS__
 
           domMagicLayer.appendChild(shell);
         }
+        window.__LAST_BRIDGE_TELEMETRY__ = {
+          type: 'magic_move',
+          from_scene_id: bridge?.from_scene_id || resA?.st?.sceneId || '',
+          to_scene_id: bridge?.to_scene_id || resB?.st?.sceneId || '',
+          pairs: bridgePairsTelemetry,
+        };
+      } else {
+        window.__LAST_BRIDGE_TELEMETRY__ = {
+          type: 'magic_move',
+          from_scene_id: bridge?.from_scene_id || resA?.st?.sceneId || '',
+          to_scene_id: bridge?.to_scene_id || resB?.st?.sceneId || '',
+          pairs: [],
+        };
       }
     }
 

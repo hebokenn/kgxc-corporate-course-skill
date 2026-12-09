@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.0');
+assert.equal(DS.VERSION, '2.3.1');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.0');
+assert.equal(DS.VERSION, '2.3.1');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.0');
+assert.equal(DS.VERSION, '2.3.1');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -2115,7 +2115,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '2.3.0');
+assert.equal(DS.VERSION, '2.3.1');
 assert.equal(WM.spring(0, 0.5), 0);
 assert.ok(WM.spring(0.8, 0, {{ preset: 'snappy' }}) > 0.9);
 assert.ok(WM.spring(0.25, 0, {{ preset: 'bouncy' }}) > 0.5);
@@ -2235,7 +2235,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '2.3.0');
+assert.equal(DS.VERSION, '2.3.1');
 
 const cg = WM.conveyorGate([
   {{ id: 'o1', title: '正常订单', status: 'pass', at: 0.2 }},
@@ -2453,6 +2453,200 @@ const SCENE_RENDERERS = {
             self.assertEqual(rep_good['violation_count'], 0, rep_good)
             tags = {s.get('tag') for s in rep_good['snapshots']}
             self.assertTrue({'COVER', 'S', 'B', 'C'}.issubset(tags), tags)
+
+    def test_v23_1_six_anti_laziness_and_quality_gates(self):
+        """v2.3.1: Verify all 6 bug-fix gates (focusDock cap, magic move substance, subtitle role prefix,
+        storeStage steps single-source speech sync, blank/stagnation/step-OOB, leaf text overlap & blueprint v2.3)."""
+        import check_visual_blueprint
+        # 1. Subtitle role-prefix detector: catch real role prefixes without false-positiving normal colons
+        self.assertTrue(bool(tts_sync.detect_role_prefix('蓝衣店员：一台起就能开专票。')))
+        self.assertTrue(bool(tts_sync.detect_role_prefix('陈工（IT 采购）：先带两台测试。')))
+        self.assertEqual(tts_sync.strip_role_prefix('林主管（企业行政）：能走对公吗？'), '能走对公吗？')
+        self.assertEqual(tts_sync.detect_role_prefix('记住时机：别在刚进门时推。'), '')
+        self.assertEqual(tts_sync.detect_role_prefix('卡点一：客户说钱打了订单仍待支付。'), '')
+        self.assertEqual(tts_sync.detect_role_prefix('两条铁律记死：一单只用一张。'), '')
+
+        # 2. Blueprint v2.3.1 validation: block cloned custom:* names, tiny badge carry_element, blank beat_visual_map[0]
+        bad_bp = {
+            'version': '2.3.0',
+            'episode': 'v231_neg',
+            'scenes': [
+                {
+                    'scene_id': 's1', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'center_focus',
+                    'l1_headline': '第一幕', 'primary_visual': 'custom:v23_keynote_rig', 'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['首句居中展开真实票据模型', '第二句聚焦拆分关键金额项'],
+                    'beat_visual_map': ['第1句留空屏等第2句出场', '第2句弹出卡片'],
+                },
+                {
+                    'scene_id': 's2', 'layout_kind': 'kinetic_metaphor', 'layout_skeleton': 'grid_7_5',
+                    'l1_headline': '第二幕', 'primary_visual': 'custom:v23_keynote_rig', 'motion_choreography': 'custom_choreo',
+                    'motion_beat_plan': ['首句承接上一场票据放大核对', '第二句高亮关键条款并总结'],
+                    'transition_in': {'type': 'magic_move', 'sfx': 'none'},
+                    'continuity_link': {'mode': 'magic_move', 'carry_element': '角落小胶囊：第一幕 → 第二幕'},
+                },
+            ],
+        }
+        bp_res = check_visual_blueprint.validate_blueprint(bad_bp)
+        self.assertFalse(bp_res['ok'])
+        bp_err_str = '\n'.join(bp_res['errors'])
+        self.assertIn('复用同一泛化定制形态', bp_err_str)
+        self.assertIn('过渡小胶囊', bp_err_str)
+        self.assertIn('beat_visual_map[0]', bp_err_str)
+
+        # 3. End-to-end Chrome audit on negative modular scenes (catching all 6 classes) vs clean positive scenes
+        scripts_dir = Path(__file__).resolve().parent
+        scene_preview_mjs = scripts_dir / 'build_scene_preview.mjs'
+        audit_mjs = scripts_dir / 'audit_live_preview.mjs'
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            # Negative case: consecutive focusDockStage, tiny badge magic_move, role prefix in text,
+            # blank beat1 + stagnant beats + step OOB, unmarked overlapping leaf text, narrator mouth misuse
+            neg_scenes = p / 'neg_scenes'
+            neg_scenes.mkdir()
+            (neg_scenes / 's1.js').write_text("""
+registerScene('s1', function S1(st, t, steps, env) {
+  const sT = st.sceneT; const WM = env.WM;
+  const t2 = atStep(steps, 2, 2.0);
+  const tOob = atStep(steps, 6, 9.0);
+  const items = [{ id: 'i1', at: t2, dockAt: t2 + 1.2, heroRect: {x:420,y:240,w:960,h:320}, dockRect: {x:80,y:260,w:420,h:200}, heroHtml: '<div style="padding:24px;font-size:32px;font-weight:900;">卡片一详细内容</div>', dockHtml: '<div style="padding:20px;font-size:26px;font-weight:900;">卡片一</div>' }];
+  const head = '<div style="position:absolute;left:56px;top:16px;font-size:44px;font-weight:900;">测试一</div>';
+  const overlapA = sT >= t2 ? '<div style="position:absolute;left:600px;top:520px;font-size:30px;font-weight:900;">重叠文案甲</div>' : '';
+  const overlapB = sT >= t2 ? '<div style="position:absolute;left:610px;top:522px;font-size:30px;font-weight:900;">重叠文案乙</div>' : '';
+  const badge = '<div data-magic="tiny_link" style="position:absolute;right:56px;bottom:24px;padding:8px 16px;font-size:23px;font-weight:900;">场景一 → 场景二</div>';
+  return WM.customRig('s1_neg', sT >= t2 ? 0.8 : 0.1, sT >= t2 ? 'p2' : 'p1', WM.focusDockStage(items, sT, { width: 1816, height: 850, underlayHtml: head + overlapA + overlapB + badge }));
+});
+""", encoding='utf-8')
+            (neg_scenes / 's2.js').write_text("""
+registerScene('s2', function S2(st, t, steps, env) {
+  const sT = st.sceneT; const WM = env.WM;
+  const items = [{ id: 'i2', at: 0, dockAt: 1.5, heroRect: {x:420,y:240,w:960,h:320}, dockRect: {x:80,y:260,w:420,h:200}, heroHtml: '<div style="padding:24px;font-size:32px;font-weight:900;">连用聚焦归位</div>', dockHtml: '<div style="padding:20px;font-size:26px;font-weight:900;">连用归位</div>' }];
+  const inBadge = '<div data-magic="tiny_link" style="position:absolute;right:56px;top:24px;padding:8px 16px;font-size:23px;font-weight:900;">场景一 → 场景二</div>';
+  return WM.customRig('s2_neg', 0.5, 'static', WM.focusDockStage(items, sT, { width: 1816, height: 850, underlayHtml: inBadge }));
+});
+""", encoding='utf-8')
+            (neg_scenes / 's3_store.js').write_text("""
+registerScene('s3_store', function S3Store(st, t, steps, env) {
+  const sT = st.sceneT; const WM = env.WM;
+  return WM.storeStage({
+    backdrop: 'apple_zone', signTitle: '测试门店专区',
+    actors: [{
+      id: 'staff', preset: 'staff_bun', roleLabel: '蓝衣店员', fromX: 1100, toX: 1100, facing: -1, at: 0,
+      dialog: [{ at: 0, end: 2.5, text: '这是一句旁白被错塞进角色嘴里' }],
+    }],
+  }, sT, { style: 'height:820px;' });
+});
+""", encoding='utf-8')
+            neg_lines = [
+                {'id': 'n1', 'scene_id': 's1', 'role': 'narrator', 'text': '第一句开场画面空着。'},
+                {'id': 'n2', 'scene_id': 's1', 'role': 'narrator', 'text': '第二句展示卡片和重叠字。'},
+                {'id': 'n3', 'scene_id': 's2', 'role': 'narrator', 'text': '第一句停滞测试。'},
+                {'id': 'n4', 'scene_id': 's2', 'role': 'narrator', 'text': '第二句停滞测试。'},
+                {'id': 'n5', 'scene_id': 's2', 'role': 'narrator', 'text': '第三句停滞测试。'},
+                {'id': 'n6', 'scene_id': 's2', 'role': 'narrator', 'text': '第四句停滞测试。'},
+                {'id': 'n7', 'scene_id': 's3_store', 'role': 'narrator', 'text': '旁白说明本场景背景。'},
+                {'id': 'n8', 'scene_id': 's3_store', 'role': 'staff', 'speaker_id': 'staff', 'text': '蓝衣店员：一台起就能开专票走对公。'},
+            ]
+            (p / 'neg_lines.json').write_text(json.dumps(neg_lines, ensure_ascii=False), encoding='utf-8')
+            (p / 'neg_meta.json').write_text(json.dumps({'ep_id': 'neg', 'ep_label': '负例', 'short_title': '负例', 'style_preset': 'apple-liquid-glass'}, ensure_ascii=False), encoding='utf-8')
+            (p / 'neg_bp.json').write_text(json.dumps({'version': '2.3.0', 'scenes': [
+                {'scene_id': 's1', 'l1_headline': '测试一'},
+                {'scene_id': 's2', 'l1_headline': '测试二', 'transition_in': {'type': 'magic_move'}},
+                {'scene_id': 's3_store', 'l1_headline': '测试三', 'transition_in': {'type': 'push_slide'}},
+            ]}, ensure_ascii=False), encoding='utf-8')
+            subprocess.run([
+                'node', str(scene_preview_mjs),
+                '--scenes-dir', str(neg_scenes), '--lines-json', str(p / 'neg_lines.json'),
+                '--meta-json', str(p / 'neg_meta.json'), '--blueprint', str(p / 'neg_bp.json'),
+                '--out-dir', str(p / 'neg_out'),
+            ], check=True, capture_output=True, text=True)
+            ar_neg = subprocess.run([
+                'node', str(audit_mjs), '--preview', str(p / 'neg_out' / 'preview_all.html'),
+                '--out-dir', str(p / 'neg_audit'), '--port', '19397',
+            ], capture_output=True, text=True)
+            self.assertNotEqual(ar_neg.returncode, 0, ar_neg.stdout)
+            rep_neg = json.loads((p / 'neg_audit' / 'preview_audit.json').read_text(encoding='utf-8'))
+            neg_types = {v.get('type') for v in rep_neg['violations']}
+            for expected_type in (
+                'template_overuse_violations',
+                'magic_move_quality_violations',
+                'subtitle_role_prefix_violations',
+                'actor_speech_sync_violations',
+                'blank_stage_violations',
+                'beat_visual_stagnation_violations',
+                'step_index_out_of_bounds_violations',
+                'dom_overflow_violations',
+            ):
+                self.assertIn(expected_type, neg_types, f'Missing {expected_type}; got {neg_types}')
+            self.assertTrue(any(v.get('reason') == 'text_text_overlap' for v in rep_neg['violations']), rep_neg['violations'])
+
+            # Positive case: clean bespoke scene + substantial magic_move + steps-driven storeStage + flipCard backface safe
+            pos_scenes = p / 'pos_scenes'
+            pos_scenes.mkdir()
+            (pos_scenes / 'p1.js').write_text("""
+registerScene('p1', function P1(st, t, steps, env) {
+  const sT = st.sceneT; const WM = env.WM;
+  const t2 = atStep(steps, 2, 2.2);
+  const flipP = sT >= t2 ? WM.clamp((sT - t2) / 0.6) : 0;
+  const head = '<div style="position:absolute;left:56px;top:18px;font-size:46px;font-weight:900;color:var(--ink);">核心价差对比</div>';
+  const hero = '<div data-magic="price_panel" style="position:absolute;left:120px;top:170px;width:720px;height:420px;border-radius:24px;background:var(--surface);border:2.5px solid var(--accent);padding:34px;">' +
+    '<div style="font-size:28px;font-weight:800;color:var(--muted);">单台立省</div>' +
+    '<div style="font-size:92px;font-weight:900;color:var(--accent);margin-top:20px;">464 元</div>' +
+    '</div>';
+  const flip = '<div style="position:absolute;left:920px;top:170px;width:760px;height:420px;">' +
+    WM.flipCard(
+      '<div style="height:100%;padding:34px;border-radius:24px;background:var(--surface);border:2px solid var(--line-strong);font-size:32px;font-weight:900;">误区：只能买大批量</div>',
+      '<div style="height:100%;padding:34px;border-radius:24px;background:var(--ok-soft);border:2px solid var(--ok);font-size:32px;font-weight:900;">真相：一台即可开专票</div>',
+      flipP, { height: 420 }
+    ) + '</div>';
+  return WM.customRig('p1_price_flip', sT >= t2 ? 0.9 : 0.25, sT >= t2 ? 'flipped' : 'front',
+    '<div style="position:relative;width:1816px;height:850px;">' + head + hero + flip + '</div>');
+});
+""", encoding='utf-8')
+            (pos_scenes / 'p2_store.js').write_text("""
+registerScene('p2_store', function P2Store(st, t, steps, env) {
+  const sT = st.sceneT; const WM = env.WM;
+  const t2 = atStep(steps, 2, 2.2);
+  const carry = '<div data-magic="price_panel" style="position:absolute;left:56px;top:18px;width:360px;height:110px;border-radius:18px;background:var(--surface);border:2px solid var(--accent);padding:14px 22px;z-index:20;">' +
+    '<div style="font-size:22px;font-weight:800;color:var(--muted);">实景应用</div>' +
+    '<div style="font-size:32px;font-weight:900;color:var(--accent);">464 元价差</div>' +
+    '</div>';
+  const stage = WM.storeStage({
+    backdrop: 'apple_zone', signTitle: '企业专区实战演示', steps,
+    actors: [
+      { id: 'cust', preset: 'cust_male_glasses', roleLabel: '陈工', fromX: 560, toX: 560, facing: 1, at: 0 },
+      { id: 'staff', preset: 'staff_bun', roleLabel: '蓝衣店员', fromX: 1240, toX: 1240, facing: -1, at: 0, gesture: sT >= t2 ? 'welcome' : 'idle' },
+    ],
+  }, sT, { style: 'height:820px;' });
+  return WM.customRig('p2_store_steps_sync', sT >= t2 ? 0.9 : 0.3, sT >= t2 ? 'reply' : 'intro',
+    '<div style="position:relative;width:100%;height:850px;">' + stage + carry + '</div>');
+});
+""", encoding='utf-8')
+            pos_lines = [
+                {'id': 'g1', 'scene_id': 'p1', 'role': 'narrator', 'text': '单台立省四百六十四元。'},
+                {'id': 'g2', 'scene_id': 'p1', 'role': 'narrator', 'text': '并且一台起就能开专票。'},
+                {'id': 'g3', 'scene_id': 'p2_store', 'role': 'narrator', 'text': '现在把这张价差表带到柜台看真实对话。'},
+                {'id': 'g4', 'scene_id': 'p2_store', 'role': 'customer', 'speaker_id': 'cust', 'text': '我们只买两台测试也能开专票吗？'},
+                {'id': 'g5', 'scene_id': 'p2_store', 'role': 'staff', 'speaker_id': 'staff', 'text': '完全可以，一台起就享企业价和专票。'},
+            ]
+            (p / 'pos_lines.json').write_text(json.dumps(pos_lines, ensure_ascii=False), encoding='utf-8')
+            (p / 'pos_meta.json').write_text(json.dumps({'ep_id': 'pos', 'ep_label': '正例', 'short_title': '正例', 'style_preset': 'apple-liquid-glass'}, ensure_ascii=False), encoding='utf-8')
+            (p / 'pos_bp.json').write_text(json.dumps({'version': '2.3.0', 'scenes': [
+                {'scene_id': 'p1', 'l1_headline': '核心价差对比'},
+                {'scene_id': 'p2_store', 'l1_headline': '门店实景对话', 'transition_in': {'type': 'magic_move'}},
+            ]}, ensure_ascii=False), encoding='utf-8')
+            subprocess.run([
+                'node', str(scene_preview_mjs),
+                '--scenes-dir', str(pos_scenes), '--lines-json', str(p / 'pos_lines.json'),
+                '--meta-json', str(p / 'pos_meta.json'), '--blueprint', str(p / 'pos_bp.json'),
+                '--out-dir', str(p / 'pos_out'),
+            ], check=True, capture_output=True, text=True)
+            ar_pos = subprocess.run([
+                'node', str(audit_mjs), '--preview', str(p / 'pos_out' / 'preview_all.html'),
+                '--out-dir', str(p / 'pos_audit'), '--port', '19398',
+            ], capture_output=True, text=True)
+            self.assertEqual(ar_pos.returncode, 0, ar_pos.stdout + ar_pos.stderr)
+            rep_pos = json.loads((p / 'pos_audit' / 'preview_audit.json').read_text(encoding='utf-8'))
+            self.assertEqual(rep_pos['violation_count'], 0, rep_pos)
 
 
 if __name__ == '__main__':

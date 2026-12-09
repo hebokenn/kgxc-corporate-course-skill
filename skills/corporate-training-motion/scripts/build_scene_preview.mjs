@@ -27,13 +27,36 @@ const SCENE_HELPERS_PREAMBLE = `
   function registerScene(id, renderer) {
     SCENE_RENDERERS[id] = renderer;
   }
+  function _recordStepOob(fnName, steps, num) {
+    if (typeof window === 'undefined' || !steps) return;
+    const isArr = Array.isArray(steps);
+    const vals = isArr ? steps : (typeof steps === 'object' ? Object.values(steps) : []);
+    if (!vals.length || !Number.isFinite(num) || num <= vals.length) return;
+    const first = vals[0];
+    const sid = (first && ((first.line && (first.line.scene_id || first.line.scene)) || first.scene_id || first.scene)) || 'unknown';
+    const key = sid + '|' + fnName + '|' + num;
+    if (!window.__STEP_OOB_SEEN__) window.__STEP_OOB_SEEN__ = new Set();
+    if (!window.__STEP_OOB_LOG__) window.__STEP_OOB_LOG__ = [];
+    if (!window.__STEP_OOB_SEEN__.has(key)) {
+      window.__STEP_OOB_SEEN__.add(key);
+      window.__STEP_OOB_LOG__.push({
+        scene_id: sid,
+        helper: fnName,
+        requested_step: num,
+        actual_steps: vals.length,
+        reason: fnName + '(steps, ' + num + ') 越界（本场仅有 ' + vals.length + ' 句口播），已静默回退假时间导致声画错位或空屏',
+      });
+    }
+  }
   function atStep(steps, num, fallback) {
+    _recordStepOob('atStep', steps, num);
     const hit = Array.isArray(steps) ? steps[num - 1] : (steps && (steps[num] || steps[String(num)]));
     if (hit && Number.isFinite(hit.speechStart)) return hit.speechStart;
     if (hit && Number.isFinite(hit.start)) return hit.start;
     return Number(fallback ?? 0);
   }
   function endStep(steps, num, fallback) {
+    _recordStepOob('endStep', steps, num);
     const hit = Array.isArray(steps) ? steps[num - 1] : (steps && (steps[num] || steps[String(num)]));
     if (hit && Number.isFinite(hit.speechEnd)) return hit.speechEnd;
     if (hit && Number.isFinite(hit.end)) return hit.end;
@@ -86,6 +109,109 @@ function buildNavSpecs(meta, sceneIds) {
   }));
 }
 
+const SINGLE_USE_PRIMITIVES = [
+  'conveyorGate', 'balanceLedger', 'moneyPipe', 'relayTrack',
+  'stampVerdict', 'radarZones', 'stage3D',
+];
+
+export function auditSceneSourcePatterns(sceneIds, scenesDir, linesJsonPath = null) {
+  const templateOveruse = [];
+  const stepOob = [];
+  const focusDockScenes = [];
+  const primitiveUsage = {};
+  const lineCountsByScene = new Map();
+
+  if (linesJsonPath && fs.existsSync(linesJsonPath)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(linesJsonPath, 'utf8'));
+      const arr = Array.isArray(raw) ? raw : (Array.isArray(raw?.lines) ? raw.lines : []);
+      for (const ln of arr) {
+        const sid = ln.scene_id || ln.scene;
+        if (sid) lineCountsByScene.set(sid, (lineCountsByScene.get(sid) || 0) + 1);
+      }
+    } catch {}
+  }
+
+  let prevHadFocusDock = null;
+  for (const sid of sceneIds) {
+    const srcPath = path.join(scenesDir, `${sid}.js`);
+    if (!fs.existsSync(srcPath)) continue;
+    const code = fs.readFileSync(srcPath, 'utf8');
+    // Strip JS line/block comments before scanning primitive calls
+    const clean = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    const usesFocusDock = /\bWM\.focusDockStage\s*\(|\bfocusDockStage\s*\(/.test(clean);
+    if (usesFocusDock) {
+      focusDockScenes.push(sid);
+      if (prevHadFocusDock) {
+        templateOveruse.push({
+          scene_id: sid,
+          primitive: 'focusDockStage',
+          prev_scene_id: prevHadFocusDock,
+          reason: `相邻两场连续复用 WM.focusDockStage（${prevHadFocusDock} → ${sid}），严禁反复套用“居中聚焦再归位”模板，请按本场内容改用专属图形结构`,
+        });
+      }
+      prevHadFocusDock = sid;
+    } else {
+      prevHadFocusDock = null;
+    }
+
+    for (const prim of SINGLE_USE_PRIMITIVES) {
+      const re = new RegExp(`\\bWM\\.${prim}\\s*\\(`);
+      if (re.test(clean)) {
+        primitiveUsage[prim] = primitiveUsage[prim] || [];
+        primitiveUsage[prim].push(sid);
+      }
+    }
+
+    const totalBeats = lineCountsByScene.get(sid) || 0;
+    if (totalBeats > 0) {
+      const seenNums = new Set();
+      for (const m of clean.matchAll(/\b(?:atStep|endStep)\s*\(\s*steps\s*,\s*(\d+)/g)) {
+        const num = parseInt(m[1], 10);
+        if (num > totalBeats && !seenNums.has(num)) {
+          seenNums.add(num);
+          stepOob.push({
+            scene_id: sid,
+            requested_step: num,
+            actual_steps: totalBeats,
+            reason: `场景源码引用了第 ${num} 句（atStep/endStep），但 lines.json 该场仅有 ${totalBeats} 句口播`,
+          });
+        }
+      }
+    }
+  }
+
+  if (focusDockScenes.length > 2) {
+    templateOveruse.push({
+      scene_id: focusDockScenes.join(','),
+      primitive: 'focusDockStage',
+      count: focusDockScenes.length,
+      limit: 2,
+      scenes: focusDockScenes,
+      reason: `单集复用 WM.focusDockStage 达 ${focusDockScenes.length} 次（硬上限 2 次：${focusDockScenes.join(', ')}），请逐场景定制专属结构与动效`,
+    });
+  }
+  for (const [prim, sids] of Object.entries(primitiveUsage)) {
+    if (sids.length > 1) {
+      templateOveruse.push({
+        scene_id: sids.join(','),
+        primitive: prim,
+        count: sids.length,
+        limit: 1,
+        scenes: sids,
+        reason: `单集复用预置物理原语 WM.${prim} 达 ${sids.length} 次（上限 1 次：${sids.join(', ')}）`,
+      });
+    }
+  }
+
+  return {
+    focus_dock_scenes: focusDockScenes,
+    primitive_usage: primitiveUsage,
+    template_overuse_violations: templateOveruse,
+    step_index_out_of_bounds_violations: stepOob,
+  };
+}
+
 export function buildModularScenePreviews(opts) {
   const scenesDir = path.resolve(opts.scenesDir);
   const outDir = path.resolve(opts.outDir);
@@ -128,6 +254,8 @@ export function buildModularScenePreviews(opts) {
     return outHtmlPath;
   };
 
+  const sourceAudit = auditSceneSourcePatterns(sceneIds, scenesDir, opts.linesJson || null);
+
   // 1. Combined director.html + fullscreen preview_all.html (exact same source for later MP4)
   const directorAllPath = path.join(outDir, 'director.html');
   assembleDirector(sceneIds, directorAllPath);
@@ -143,6 +271,7 @@ export function buildModularScenePreviews(opts) {
     stylePreset: opts.stylePreset || meta.style_preset || null,
     thumbsDir: opts.thumbsDir || null,
     defaultView: opts.defaultView || null,
+    sourceAudit,
     fps: opts.fps || 30,
   });
 
@@ -173,6 +302,7 @@ export function buildModularScenePreviews(opts) {
     director_html: directorAllPath,
     combined_preview: allSummary,
     per_scene_previews: perSceneResults,
+    source_audit: sourceAudit,
   };
 }
 

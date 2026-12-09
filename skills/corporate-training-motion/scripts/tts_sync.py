@@ -118,11 +118,27 @@ def compute_phrase_anchors(text: str, speech_start: float, speech_end: float, cu
     return anchors
 
 
+ROLE_PREFIX_RE = re.compile(
+    r'^(?:(?:旁白|讲师|主播|主持人|老师|店长|黑衣店长|店员|蓝衣店员|导购|销售|顾问|客服|顾客|客户|老板|采购|行政|财务|经理|主管|员工|新人|学员|路人|[甲乙丙丁AB]|小[\u4e00-\u9fff]|[\u4e00-\u9fff]{1,2}(?:工|总|姐|哥|叔|姨|经理|主管|店长|店员|老师|先生|女士|同学))(?:[（(][^）)]{1,14}[）)])?|[\u4e00-\u9fffA-Za-z0-9]{1,6}[（(][^）)]{1,14}[）)])\s*[：:]\s*'
+)
+
+
+def detect_role_prefix(text: str) -> str:
+    """Return matched speaker/role prefix (e.g. '蓝衣店员：') if accidentally embedded in spoken/subtitle text."""
+    m = ROLE_PREFIX_RE.match(str(text or '').strip())
+    return m.group(0).strip() if m else ''
+
+
+def strip_role_prefix(text: str) -> str:
+    """Strip any leading speaker/role prefix so role names never leak into SRT captions or TTS speech."""
+    return ROLE_PREFIX_RE.sub('', str(text or '').strip()).strip()
+
+
 def _strip_all_punctuation(text: str) -> str:
     """Strip decorative punctuation for caption display while preserving semantic symbols (%, decimal ., +, X-POS)
     and converting pause marks (、，；：) into clean spacing so clauses never glue together."""
     import unicodedata
-    s = str(text or '')
+    s = strip_role_prefix(text)
     out = []
     n = len(s)
     for i, ch in enumerate(s):
@@ -338,6 +354,12 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
         text = str(item['text']).strip()
         if not text:
             raise ValueError(f'分镜配音文本为空: {lid}')
+        role_prefix = detect_role_prefix(text)
+        if role_prefix:
+            msg = f'{lid}: 口播/字幕正文包含角色名前缀 "{role_prefix}"，请移至 role / speaker_id 字段，严禁把角色名写入字幕与配音'
+            warnings.append(msg)
+            beat_errors.append(msg)
+            text = strip_role_prefix(text)
         clean_text = _strip_all_punctuation(text).replace(' ', '')
         clean_len = len(clean_text)
         if clean_len > max_beat_chars:

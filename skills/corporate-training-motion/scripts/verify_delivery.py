@@ -295,6 +295,13 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     media_reuses = data.get('media_reuse_violations') or []
     static_ppt_grids = data.get('static_ppt_grid_violations') or []
     visual_patterns = data.get('visual_pattern_violations') or []
+    template_overuses = data.get('template_overuse_violations') or []
+    magic_move_qualities = data.get('magic_move_quality_violations') or []
+    subtitle_role_prefixes = data.get('subtitle_role_prefix_violations') or []
+    actor_speech_syncs = data.get('actor_speech_sync_violations') or []
+    blank_stages = data.get('blank_stage_violations') or []
+    beat_stagnations = data.get('beat_visual_stagnation_violations') or []
+    step_oobs = data.get('step_index_out_of_bounds_violations') or []
     card_ratio = float(data.get('card_box_ratio', 0.0))
     summary_ratio = float(data.get('summary_board_ratio', 0.0))
     max_consec = int(data.get('max_consecutive_card_box', 0))
@@ -398,8 +405,20 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     if dom_overflows:
         sample = dom_overflows[0]
         errors.append(
-            f'检测到 {len(dom_overflows)} 处 DOM 容器文字溢出或撞入底部字幕区（如 {sample.get("scene_id")}/{sample.get("item_id")} reason={sample.get("reason")}），请精简文案或改用 Sticky/手风琴/堆叠抽卡等动态舞台'
+            f'检测到 {len(dom_overflows)} 处 DOM 容器文字溢出或撞入底部字幕区（含叶子文本重叠，如 {sample.get("scene_id")}/{sample.get("item_id")} reason={sample.get("reason")}），请精简文案或改用 Sticky/手风琴/堆叠抽卡等动态舞台'
         )
+    for label, grp in [
+        ('模板复用超限（如 focusDockStage 反复套用）', template_overuses),
+        ('Magic Move 敷衍小胶囊或同轨迹复读', magic_move_qualities),
+        ('字幕包含角色名前缀', subtitle_role_prefixes),
+        ('实景角色口型与旁白/对白错位', actor_speech_syncs),
+        ('主舞台空白画布', blank_stages),
+        ('连续多句口播主舞台无画面承接', beat_stagnations),
+        ('场景步骤索引越界（atStep/endStep）', step_oobs),
+    ]:
+        if grp:
+            s0 = grp[0]
+            errors.append(f'检测到 {len(grp)} 处{label}（如 {s0.get("scene_id")}: {s0.get("reason")}）')
     if media_reuses:
         sample = media_reuses[0]
         errors.append(
@@ -664,6 +683,9 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
                     break
                 if re.search(r'[\uFFFD\u25A1\u25AF]|[\u4e00-\u9fff][ \u3000]+[\u4e00-\u9fff]', c['text']):
                     errors.append(f'字幕第 {i + 1} 条检测到缺字白洞或中文异常空格: {c["text"]}')
+                    break
+                if re.match(r'^(?:(?:旁白|讲师|主播|主持人|黑衣店长|蓝衣店员|陈工|林主管|顾客|店长|店员)(?:[（(][^）)]{1,14}[）)])?\s*[：:]|(?:旁白|讲师|主播|主持人|黑衣店长|蓝衣店员|陈工|林主管)\s+)', c['text']):
+                    errors.append(f'字幕第 {i + 1} 条包含角色名前缀，请从台词 text 中移除角色名: {c["text"]}')
                     break
                 if i > 0 and cues[i - 1]['end'] > c['start'] + 0.002:
                     errors.append(f'字幕第 {i} 与 {i + 1} 条时间重叠')

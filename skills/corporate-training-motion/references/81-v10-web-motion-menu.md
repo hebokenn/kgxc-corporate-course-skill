@@ -1,8 +1,8 @@
 # 2.3.0 Keynote 级构件生命周期、镜头语言与动效原语菜单（`window.WebMotion` / `env.WM`）
 
-> **设计原则（v2.3.0 最高优先级）**：**彻底消灭 PPT 母版壳子与 Excel 卡片墙！每一场都应具备明确的镜头语言（推拉摇移 / 焦点归位 / 实物形变）、完整的构件生命周期（出现 → 动作 → 归位/退场），以及跨场 Magic Move 2.0 神奇移动衔接。**
-> - **首选核心引擎（≥ 60% 场景必用）**：`WM.focusDockStage`（C 位特写 → 弧线缩小停靠）+ `WM.actor`（构件三段生命周期）+ `WM.cameraRig`（虚拟摄像机推拉摇移）+ `WM.svgMorph`（真实矢量形变）+ `WM.kineticMask`（动态排版）+ `WM.customRig`；
-> - **可选示例积木（单集每个最多用 1 次）**：`conveyorGate` / `balanceLedger` / `moneyPipe` / `relayTrack` / `stampVerdict` / `radarZones` / `stage3D` 仅在业务语义高度贴合时点缀使用。
+> **设计原则（v2.3.1 最高优先级）**：**彻底消灭 PPT 母版壳子、Excel 卡片墙与 `focusDockStage` 模板复读！每一场都应逐场景独立分段设计，具备专属图形结构、从第 1 句即就位的主视觉、全量叶子文本零重叠，以及有真实主体承接的转场。**
+> - **首选核心引擎（≥ 60% 场景必用）**：`WM.actor`（构件三段生命周期）+ `WM.cameraRig`（虚拟摄像机推拉摇移）+ `WM.svgMorph`（真实矢量形变）+ `WM.kineticMask`（动态排版）+ `WM.customRig` 现场原创 SVG/HTML 图形；
+> - **限额原语（源码级硬门禁）**：**`WM.focusDockStage` 单集硬上限 ≤ 2 次且严禁相邻两场连用**；`conveyorGate` / `balanceLedger` / `moneyPipe` / `relayTrack` / `stampVerdict` / `radarZones` / `stage3D` 单集各最多用 **1 次**。
 
 所有原语均内置于 `workbench/motion/web_motion_v10.js`（v2.3.0），放开现代 CSS 高级表现（`clip-path`、`backdrop-filter`、`filter: blur`、3D `perspective`、`color-mix`、径向聚光灯），动画数值由 `st.sceneT` 与 `steps[k].speechStart` 确定性计算，**严禁 `font-size < 22px` 的电脑小字**。
 
@@ -25,7 +25,7 @@
 - **`WM.kineticMask(html, sT, at, opts)` & `WM.spotlightBackdrop(focusRect, strength, opts)`**：
   - 蒙版破土动态排版（带轻微速度倾角）+ 电影感全屏无边径向聚光灯遮罩；搭配 Apple Keynote 物理缓动 `WM.easeApple` / `WM.easeAppleInOut` / `WM.easeBackOut`。
 - **跨场 Magic Move 2.0（`data-magic="shared_key"`）**：
-  - 在上一场收尾元素与下一场开场元素上标注相同 `data-magic="key"`（可选 `data-magic-arc="-70"`），底座 `director_v11_dom_base.html` 自动执行三段式编排：旧非共享元素退场 → 共享主角沿弧线带微倾角飞行 + 单层外框去重影双态融合 → 新场景顺势展开。
+  - 仅在上一场与下一场共享**真实核心视觉实体**（如主数字块、核心单据/小票、设备、主图表模块，至少一端面积 `≥ 36,000 px²`）时标注相同 `data-magic="key"`；**严禁用带 `→` 的角落小胶囊敷衍，也严禁连续 3 场复用相同“底部→右上角”轨迹**；无共同实体时改用 `diagonal_wipe` / `push_slide` / `depth_zoom` / `glass_sweep` / `shot_cut`。
   - **配对必检规范**：带 `data-magic` 的共享锚点必须在**上一场收尾帧**和**下一场第 0 帧（`sT = 0`）**都已渲染出真实宽高（不可在 `sT = 0` 时 `display:none` 或 `width:0` 隐藏），否则跨场桥接阶段无法测得目标几何导致配对落空。
 - **`WM.customRig(id, progress, stateTag, innerHtml, opts)` / `WM.svgDrawStyle` / `WM.clipRevealStyle` / `WM.enterStyle` / `WM.storeStage`**：
   - 定制图形审计包装器与门店实景角色舞台，全兼容保留。
@@ -54,8 +54,8 @@
    - `cfg: { cameraStops: [{ at, dur?, rx, ry, tz?, tx?, ty? }], grid?: boolean, layers: [{ html, x, y, z, rx?, ry?, w?, enterAt?, exitAt? }] }`
    - 动作过程：支持三维透视斜视角与空间平面分层入场，切视角时平滑 spring 到新机位后锁定不晃动。
 8. **`WM.storeStage(cfg, sT, opts)`** — **统一 HTML/SVG 门店实景角色舞台（全片唯一实景写法）**
-   - `cfg: { backdrop?: 'apple_zone'|'service_desk'|'smb_meeting', signTitle?, tableProp?: 'iphone'|'ipad'|'macbook', actors: [{ id, preset, roleLabel?, fromX, toX, walkStart?, facing?, mood?, gesture?, prop?, at?, dialog?: [{ at, end, text }] }], focusDevice?: { at, end?, device?, screenHtml, actions? } }`
-   - 动作过程：内建高质量矢量化 Apple/零售专区背景与道具台，底层自动调用 `CourseActorsCute` 渲染零滑步多部件可动角色（顾客便装无 KG 标），智能避让头像摆放 HTML 对白气泡，并支持在 `focusDevice.at` 平滑弹出高清晰 DOM 屏幕点击特写（彻底告别手写 Canvas 坐标系与糊字）。
+   - `cfg: { backdrop?: 'apple_zone'|'service_desk'|'smb_meeting', signTitle?, tableProp?: 'iphone'|'ipad'|'macbook', steps, actors: [{ id, preset, roleLabel?, fromX, toX, walkStart?, facing?, mood?, gesture?, prop?, at? }], focusDevice?: { at, end?, device?, screenHtml, actions? } }`
+   - **单一真源口型驱动（强制）**：传入当前场景的 `steps`（`lines.json` 每句标明 `role` 与 `speaker_id`，旁白 `role: 'narrator'` 无 `speaker_id`），引擎自动驱动对应 `actor.id` 在 `[speechStart, speechEnd]` 准时张嘴、弹气泡并让同场其他角色朝向说话人；**旁白期间全员闭嘴无气泡，严禁手工往角色 `dialog` 塞 `narrator: true`**。
 
 ---
 

@@ -120,6 +120,7 @@ def validate_blueprint(data) -> dict:
         }
 
     pattern_scenes = {}
+    custom_primary_scenes = {}
     stage_scenes = {}
     skeleton_scenes = {}
     non_store_with_skeleton = 0
@@ -135,6 +136,7 @@ def validate_blueprint(data) -> dict:
     seen_ids = set()
     allow_en = data.get('allow_english_terms') if isinstance(data, dict) else None
     bp_version = str(data.get('version') or '').strip() if isinstance(data, dict) else ''
+    is_v23 = bp_version.startswith(('2.3', '3.'))
     is_v22 = bp_version.startswith(('2.2', '2.3', '3.'))
     is_v21 = bp_version.startswith(('2.1', '2.2', '2.3', '3.'))
     is_v10 = bp_version.startswith('10.') or (is_v21 and not is_v22)
@@ -332,6 +334,11 @@ def validate_blueprint(data) -> dict:
                             errors.append(
                                 f'{sid}: continuity_link.mode=shared_anchor 必须写清具体承接元素 carry_element（≥ 4 字）'
                             )
+                        if is_v23 and (cl_mode == 'magic_move' or tr_type == 'magic_move'):
+                            if re.search(r'(→|->|_badge\b|_tag\b|_chip\b|小胶囊|小标签|角落角标|过渡徽章)', carry, re.IGNORECASE):
+                                errors.append(
+                                    f'{sid}: magic_move 承接元素 carry_element ("{carry}") 不能是带箭头的过渡小胶囊/角标，请共享真实主体图形或改用其他转场'
+                                )
                         if cl_mode != 'chapter_break':
                             non_chapter_link_count += 1
                             if cl_mode in CONTINUOUS_CONTINUITY_MODES:
@@ -366,6 +373,24 @@ def validate_blueprint(data) -> dict:
         is_custom = primary.startswith('custom:') or primary.startswith('custom_') or _norm(secondary).startswith('custom:')
         if is_custom:
             custom_visual_count += 1
+            if is_v23 and lk != 'cinematic_store' and (primary.startswith('custom:') or primary.startswith('custom_')):
+                custom_primary_scenes.setdefault(primary, []).append(sid)
+
+        # v2.3.1: Optional per-beat visual design map check (enforces beat-1 immediate visual & no multi-beat laziness)
+        beat_map = sc.get('beat_visual_map')
+        if beat_map is not None:
+            if not isinstance(beat_map, list) or len(beat_map) < 1:
+                errors.append(f'{sid}: beat_visual_map 必须为非空数组（逐句对应画面变化）')
+            else:
+                first_desc = str(beat_map[0] or '').strip()
+                if not first_desc or re.search(r'(留空|空屏|空白|仅标题|等第\s*2\s*句|暂无画面)', first_desc):
+                    errors.append(f'{sid}: beat_visual_map[0] 第 1 句不能留空屏或仅显示标题，请安排首帧即时视觉主体')
+                for bi, bdesc in enumerate(beat_map):
+                    bs = str(bdesc or '').strip()
+                    if len(bs) < 4:
+                        errors.append(f'{sid}: beat_visual_map[{bi}] 描述过短，请写清该句口播对应的画面变化')
+                    elif LAZY_MOTION_PLAN_RE.search(bs):
+                        errors.append(f'{sid}: beat_visual_map[{bi}] 包含偷懒静态写法（"{bs[:36]}"）')
 
         if is_v21 and isinstance(sc.get('estimated_sec'), (int, float)) and float(sc['estimated_sec']) > 36.0:
             errors.append(
@@ -409,6 +434,13 @@ def validate_blueprint(data) -> dict:
             errors.append(
                 f'同一集内内置图表原语 "{pat}" 重复出现 {len(sids)} 次（上限 {max_builtin_repeat} 次）：{", ".join(sids)}；请穿插其他信息图或定制 SVG 视觉'
             )
+
+    if is_v23:
+        for cpat, sids in sorted(custom_primary_scenes.items()):
+            if len(sids) > 1:
+                errors.append(
+                    f'v2.3+ 禁止多个非实景场景复用同一泛化定制形态 "{cpat}"（出现 {len(sids)} 次：{", ".join(sids)}），请为每个场景独立命名并设计专属视觉意象'
+                )
 
     for stg, sids in sorted(stage_scenes.items()):
         if len(sids) > max_builtin_repeat and (strict_v91 or is_v10 or is_v22):
