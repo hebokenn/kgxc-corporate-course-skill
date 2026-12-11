@@ -509,6 +509,47 @@ async function runDomGeometryAudit(htmlPath, chromePath, samplePlan = [], contac
         }
       }
 
+      // 6b. Decorative floating pill / badge colliding with hero heading text
+      const heroHeadings = allEls.filter((el) => {
+        const st = getComputedStyle(el);
+        const fs = parseFloat(st.fontSize) || 0;
+        const txt = (el.innerText || '').trim();
+        return fs >= 38 && txt.length >= 2 && el.children.length <= 3;
+      });
+      const floatingPills = allEls.filter((el) => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        const rad = parseFloat(st.borderRadius) || 0;
+        const txt = (el.innerText || '').trim();
+        return rad >= 14 && r.height <= 88 && r.width >= 48 && r.width <= 380 && txt.length > 0 && txt.length <= 16 && el.children.length <= 2;
+      });
+      for (const h of heroHeadings) {
+        const hr = h.getBoundingClientRect();
+        for (const p of floatingPills) {
+          if (h.contains(p) || p.contains(h)) continue;
+          if (intersect(hr, p.getBoundingClientRect()) > 60) {
+            issues.push({
+              code: 'DECORATIVE_TEXT_COLLISION',
+              owner_skill: 'video-layout-aesthetics',
+              detail: \`装饰胶囊 "\${(p.innerText || '').trim().slice(0, 12)}" 与主标题 "\${(h.innerText || '').trim().slice(0, 14)}" 发生穿字重叠，请移至外围安全带\`,
+            });
+          }
+        }
+      }
+
+      // 6c. Excessive PPT card wall without dominant visual stage
+      const hasDominantVisual = Boolean(
+        document.querySelector('#dom-stage .wm-store-stage, #dom-stage .vla-mechanism-svg, #dom-stage video, .wm-store-stage, .vla-mechanism-svg')
+        || largePhotos.length > 0
+      );
+      if (cards.length >= 4 && !hasDominantVisual) {
+        issues.push({
+          code: 'EXCESSIVE_CARD_WALL',
+          owner_skill: 'video-layout-aesthetics',
+          detail: \`检测到 \${cards.length} 张方框卡片堆叠且缺少主视觉舞台，疑似死板 PPT 卡片墙，请改用零边框大留白构图或物理隐喻舞台\`,
+        });
+      }
+
       // 7. Capture M4 mechanism stage & state-flip signature
       const hasMechanismStage = Boolean(document.querySelector('#dom-stage .vla-mechanism-stage, .vla-mechanism-stage'));
       const mechNodes = Array.from(document.querySelectorAll('#dom-stage [data-mechanism-node], .vla-mechanism-stage [data-mechanism-node]')).filter(vis);

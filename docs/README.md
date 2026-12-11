@@ -1,6 +1,6 @@
 # 文档索引
 
-[返回项目主页](../README.md)
+[返回项目主页](../README.md) · [在线产品页](index.html)
 
 本目录收录日常使用指南、环境依赖、制作参考与历史版本归档：
 
@@ -12,8 +12,6 @@
 | [CHARACTERS.md](CHARACTERS.md) | 矢量角色形象、服饰规范与便装扩展说明 |
 | [SOUND.md](SOUND.md) | 内置原库提示音效与混音说明 |
 | [MOTION.md](MOTION.md) | 动效节奏、运镜与舞台基础说明 |
-| [ARCHIVE.md](ARCHIVE.md) | 历史版本演示、旧样片与已停用插件归档 |
 | [CHANGELOG.md](CHANGELOG.md) | 完整版本变更历史与详细验证记录 |
 | [RELEASING.md](RELEASING.md) | 主页结构规范、打包检查与版本发布流程 |
-
-> **关于历史验证文档**：本目录下的 `verification-*.md`、`V5*-VERIFICATION.md`、`V4-VERIFICATION.md`、`VERIFICATION.md` 与 `release-v*.md` 均为过往版本的发布验证记录，保留备查，日常安装与制课无需阅读。
+| [ARCHIVE.md](ARCHIVE.md) | 旧版主页快照、历史演示样片、已退役界面与验证文档归档（`archive/`） |

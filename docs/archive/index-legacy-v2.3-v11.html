@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>酷果星创 · 企业培训课程全链路制作引擎（v3.1.0）</title>
+<meta name="description" content="将企业制度、SOP 与产品手册转化为带本地离线配音、无标点字幕与独立封面的 1080p 培训动画课或独立交互课件。内置 8 套艺术媒介视觉风格与本机自定义风格拓展库、47 种去 AI 味网页动效原语、跨场魔术移动转场与开工前浏览器 60fps 实时预览。">
+<style>
+:root{
+  color-scheme:light;
+  --ink:#141C2B;
+  --quiet:#4E5A70;
+  --brand:#B42334;
+  --sec:#1F49A3;
+  --sec-soft:#E7EFFC;
+  --line:#D5DDEB;
+  --soft:#EDF2FA;
+  --paper:#F6F8FC;
+  --dark:#0B1222;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.72 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sec);text-underline-offset:.22em}
+a:focus-visible,video:focus-visible{outline:3px solid var(--brand);outline-offset:4px}
+.frame{width:min(100% - 48px,1140px);margin:0 auto}
+header{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid var(--line);min-height:74px;font-weight:650}
+.brand{letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.ver-pill{font-size:.78rem;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--sec-soft);color:var(--sec)}
+.header-links{display:flex;gap:18px;align-items:center;font-size:.94rem}
+main{padding:46px 0 68px}
+.label{font-size:.82rem;font-weight:800;letter-spacing:.1em;color:var(--brand);margin:0 0 10px;text-transform:uppercase}
+h1{font-size:clamp(2.0rem,4.6vw,3.45rem);line-height:1.14;letter-spacing:-.03em;margin:.1em 0 .28em}
+h2{font-size:clamp(1.26rem,2.4vw,1.72rem);line-height:1.3;margin:0 0 .45em}
+.lede{max-width:860px;color:var(--quiet);margin:.6em 0 1.4em;font-size:1.05rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;font-weight:750;font-size:.96rem;text-decoration:none;border:1.5px solid transparent;transition:transform .12s ease,box-shadow .12s ease}
+.btn-primary{background:var(--sec);color:#fff;box-shadow:0 10px 24px rgba(31,73,163,.22)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 28px rgba(31,73,163,.28)}
+.btn-dark{background:var(--dark);color:#F8FAFC;box-shadow:0 10px 24px rgba(11,18,34,.18)}
+.btn-dark:hover{transform:translateY(-1px)}
+.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--sec);color:var(--sec)}
+.showcase-split{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:stretch;margin-bottom:28px}
+.video-wrap{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 16px 38px rgba(20,28,43,.06);display:flex;flex-direction:column}
+video{display:block;width:100%;aspect-ratio:16/9;background:#0B1222;border-radius:12px}
+.watch{padding:12px 4px 2px;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;color:var(--quiet);font-size:.88rem}
+.live-card{background:linear-gradient(155deg,#0B1222 0%,#13203E 60%,#0D172E 100%);color:#F8FAFC;border-radius:20px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 42px rgba(11,18,34,.18);border:1px solid rgba(148,163,184,.24)}
+.live-card .label{color:#60A5FA}
+.live-card h2{color:#fff;font-size:1.35rem;margin-bottom:8px}
+.live-card p{color:#CBD5E1;font-size:.93rem;margin:0 0 14px}
+.live-thumb{display:block;width:100%;border-radius:12px;border:1px solid rgba(148,163,184,.28);margin-bottom:16px}
+.install-box{margin:34px 0;padding:24px 28px;border-radius:18px;background:#fff;border:1.5px solid var(--sec);box-shadow:0 10px 28px rgba(31,73,163,.06)}
+.install-box pre{margin:12px 0 8px;padding:14px 16px;border-radius:12px;background:var(--soft);color:var(--ink);font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.cards{margin:32px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:18px;padding:24px;background:#fff}
+.card p{margin:.5em 0 0;color:var(--quiet);font-size:.96rem}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin:40px 0 16px}
+.section-note{color:var(--quiet);font-size:.94rem;margin:0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px;margin:0 0 38px}
+.shot{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 24px rgba(20,28,43,.04)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:12px 16px;font-size:.91rem;color:var(--quiet)}
+.shot figcaption strong{color:var(--ink)}
+.links{display:flex;gap:14px 26px;flex-wrap:wrap;padding-top:10px}
+footer{padding:24px 0;border-top:1px solid var(--line);color:var(--quiet);font-size:.88rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(max-width:860px){.showcase-split{grid-template-columns:1fr}}
+@media(max-width:650px){.frame{width:calc(100% - 32px)}main{padding-top:28px}.cards{grid-template-columns:1fr}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header>
+  <span class="brand">酷果星创 · 企业培训课程全链路引擎 <span class="ver-pill">v3.1.0</span></span>
+  <nav class="header-links" aria-label="顶部导航">
+    <a href="demo-v11-live.html">在线动效预览</a>
+    <a href="https://github.com/hebokenn/kgxc-corporate-course-skill">GitHub 仓库</a>
+    <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v3.1.0">下载 v3.1.0</a>
+  </nav>
+</header>
+
+<main>
+<p class="label">开源 Agent Skill · 教学设计 × 浏览器确定性渲染引擎 × 本地离线配音</p>
+<h1>把企业制度、SOP 与产品手册，直接编译为 1080p 有声动画课或独立课件</h1>
+<p class="lede">
+  面向企业培训团队、内训师与业务运营：先逐页建立业务规则、前提与例外台账并输出覆盖对照，再由 <strong>v3.1.0 浏览器混合渲染引擎</strong>（8 套内置艺术媒介风格 + 本机自由拓展库、47 种去 AI 味网页与 3D 动效原语、DOM 双舞台魔术移动转场、HTML 60fps 实时预览先行确认再压片，以及本地 Qwen3-TTS 离线配音）编译成片或独立课件，同步产出讲义、题库与实战作业。
+</p>
+
+<div class="cta-row">
+  <a class="btn btn-dark" href="demo-v11-live.html">▶ 在线体验 v11.4 有声实时预览（可切 8 种画风）</a>
+  <a class="btn btn-primary" href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/kgxc-course-suite-v3.1.0.zip">下载 v3.1.0 安装包</a>
+  <a class="btn btn-ghost" href="https://github.com/hebokenn/kgxc-corporate-course-skill">查看完整文档与源码</a>
+</div>
+
+<div class="showcase-split">
+  <div class="video-wrap">
+    <video controls playsinline preload="metadata" aria-label="68 秒 60fps v11.4 能力演示片" poster="media/v11/kgxc-v11-promo-poster.jpg">
+      <source src="media/v11/kgxc-v11-promo.mp4" type="video/mp4">
+      当前浏览器不支持 HTML5 视频，请点击下方链接下载 MP4。
+    </video>
+    <div class="watch">
+      <span>68 秒 60fps 能力演示片（本地离线双人配音 + 8 套艺术媒介展示 + 自动化交付校验）</span>
+      <span><a href="media/v11/kgxc-v11-promo.mp4">下载 1080p 60fps MP4</a> · <a href="media/v11/kgxc-v11-promo.srt">下载 SRT 字幕</a></span>
+    </div>
+  </div>
+
+  <aside class="live-card" aria-label="v3.1.0 交互式实时动效预览入口">
+    <div>
+      <p class="label">v3.1.0 实时交互预演 · 8 画风实时切换</p>
+      <h2>浏览器直接播放 60fps 真动效并切换 8 套艺术画风</h2>
+      <p>压片前无需等待视频编码，直接在浏览器试看真实 60fps 动效、跨场转场与配音同步，支持实时切换 8 套艺术媒介及「+ 拓展风格」可视化定制，确认后同源直出 MP4。</p>
+      <a href="demo-v11-live.html"><img class="live-thumb" src="media/v11/v11-8-styles-gallery.jpg" alt="v3.1.0 八套艺术媒介风格对比与浏览器实时预览"></a>
+    </div>
+    <a class="btn btn-primary" style="justify-content:center" href="demo-v11-live.html">打开 10 幕有声交互预览 →</a>
+  </aside>
+</div>
+
+<section class="install-box" aria-label="快速安装">
+  <p class="label">快速安装 · 兼容主流 Agent Skill 平台</p>
+  <h2>复制下方指令发送至 AI 助手（Antigravity / Claude Code / Codex / Cursor / Windsurf / WorkBuddy / Trae）</h2>
+  <pre>请安装这个企业培训制课 Skill：https://github.com/hebokenn/kgxc-corporate-course-skill</pre>
+  <p style="margin:6px 0 0;color:var(--quiet);font-size:.92rem">
+    配音与画面渲染在本地完成（macOS Apple Silicon 已实测验证），资料解析与写稿由宿主 AI 模型处理；也可手动获取
+    <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/kgxc-course-suite-v3.1.0.zip">v3.1.0 独立安装包</a>
+    与 <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/SHA256SUMS">SHA256 校验清单</a>。
+  </p>
+</section>
+
+<div class="cards">
+  <section class="card">
+    <p class="label">01 · 教学拆解与来源台账</p>
+    <h2>条款条件不遗漏，口播自然易懂</h2>
+    <p>系统解析 PDF、Word、PPT、扫描件图表与访谈记录，单独列出每条业务规则的前提、适用条件与例外，并输出覆盖对照报告供人工核对。支持“先白话讲道理、再引术语”的新人写法，可按需选择交付独立课件或系列动画视频。</p>
+  </section>
+  <section class="card">
+    <p class="label">02 · 8 套艺术媒介画风 + 本机自由拓展</p>
+    <h2>告别换壳 PPT 与 AI 味，跨课复用专属画风</h2>
+    <p>内置手绘素描、苹果液态玻璃、纯中文纸刊版画、丝网海报、水彩插画、粉笔黑板、东方宣纸水墨与 35mm 胶片 8 套真实视觉媒介，并配套 47 种去 AI 味动效原语（含视差滚动、吸顶导航、悬停菜单、横向画廊、遮罩展开、3D 设备放大镜与防穿线拓扑）。支持在预览页点「+ 拓展风格」或对话新增画种，自动保存在本机目录且升级不丢失。</p>
+  </section>
+  <section class="card">
+    <p class="label">03 · HTML 实时预览先行，确认后再压 MP4</p>
+    <h2>省算力、少返工，先拍板再同源直出成片</h2>
+    <p>先在 1 秒内打包单文件 60fps 交互预览页，并跑 5 秒无压片自动化重叠体检（检查文字溢出、字幕碰撞与跨元素遮挡）；用户在浏览器直接看真动效、切画风、听配音并拍板后，再由同一份源码送入增量并行引擎压制正式 MP4。</p>
+  </section>
+  <section class="card">
+    <p class="label">04 · 本地离线配音、增量渲染与双门禁</p>
+    <h2>局部修改快速重渲，出片硬伤自动拦截</h2>
+    <p>本地运行 Qwen3-TTS 离线配音（内置获授权男女参考音色，支持读音覆写与防吞尾字保护）；按场景与转场桥接切片缓存并多路并行渲染，改局部仅重渲受影响片段；交付前自动执行排版溢出、音画同步、字幕与封面硬校验，并生成三联帧审阅表辅助终审。</p>
+  </section>
+</div>
+
+<div class="section-head">
+  <h2>v11.4 实渲画面画廊</h2>
+  <p class="section-note">以下 1080p 画面均由本套件 v3.1.0 引擎代码直接渲染生成（均为公开通用演示样例）</p>
+</div>
+
+<div class="gallery">
+  <figure class="shot">
+    <img src="media/v11/v11-8-styles-gallery.jpg" alt="八套内置艺术媒介视觉风格同屏对比">
+    <figcaption><strong>八套内置艺术媒介画风：</strong>手绘素描、液态玻璃、纯中文纸刊、丝网海报、水彩插画、粉笔黑板、东方宣纸水墨与 35mm 胶片同屏呈现。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-4-new-styles-ext.jpg" alt="四大新增艺术媒介与本机永久风格拓展入口">
+    <figcaption><strong>本机自定义风格拓展库：</strong>支持在浏览器预览页可视化定制或对话新增油画、木刻、蓝图等画种，永久保存于本机并跨课复用。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-3d-loupe-v114.jpg" alt="磁吸悬停菜单、CSS 3D 悬浮设备与局部放大镜演示">
+    <figcaption><strong>悬停菜单 × 3D 设备 × 精准放大镜：</strong>三维机身动态扫光搭配磁吸悬停导航、虚拟光标点击与局部放大镜状态反馈。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-topology-v114.jpg" alt="外轮廓裁切防穿线协作拓扑与边标签自动避让">
+    <figcaption><strong>外轮廓裁切防穿线拓扑：</strong>贝塞尔连线按节点外轮廓精准截断、边标签自动避让节点，半透明液态玻璃卡片不透底线。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-waterfall-bridge.png" alt="动态瀑布桥接算账图与跨场魔术承接">
+    <figcaption><strong>瀑布算账桥接图 × 魔术移动承接：</strong>核心差价卡片从上一场平滑飞移落位，逐柱弹簧拆解售价、补贴与最终实付。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-trend-funnel.png" alt="趋势折线游标图与全链路转化漏斗">
+    <figcaption><strong>趋势折线游标 × 转化漏斗：</strong>曲线平滑生长并由光点带动悬浮数值气泡，右侧同步拆解业务转化环节。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-3d-device-ui-loupe.png" alt="CSS 3D 悬浮设备扫光与虚拟光标放大镜操作演示">
+    <figcaption><strong>3D 悬浮设备 × 光标放大镜操作演示：</strong>三维机身动态扫光搭配虚拟光标移动、局部放大镜核对与操作提示反馈。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-bezier-node-graph.png" alt="贝塞尔曲线协作拓扑图与信号光点流动">
+    <figcaption><strong>贝塞尔协作拓扑 × 信号流：</strong>以平滑曲线、彩色标签胶囊与流动光点直观呈现多岗位协同闭环。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v11/v11-live-preview-hud.png" alt="浏览器 60fps 实时交互动效预览器界面">
+    <figcaption><strong>交互式 HTML 实时预览器：</strong>浏览器直接播放动效与跨场转场，支持进度拖拽、倍速切换、一键跳场与 A/B/C 节点检视。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v90/cinematic-store-handover.png" alt="门店实景演绎与可动矢量角色交互">
+    <figcaption><strong>门店实景演绎 × 接地道具交互：</strong>Canvas 实景舞台保留可动矢量角色步态、手持真机特写与自动避让对话气泡。</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="media/v71/bright-palettes-16.png" alt="16 套明亮高对比浅色画布色板">
+    <figcaption><strong>16 套高对比浅色画布：</strong>通过 WCAG ≥ 4.5:1 对比度校验，保障课程视频与配套讲义视觉统一清晰。</figcaption>
+  </figure>
+</div>
+
+<nav class="links" aria-label="相关链接">
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill">GitHub 主仓库与能力说明</a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/blob/main/docs/USAGE.md">安装与使用指南</a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/blob/main/docs/CHANGELOG.md">完整版本更新记录</a>
+  <a href="archive.html">历史版本与过往演示归档</a>
+</nav>
+</main>
+
+<footer>
+  <span>酷果星创 · 企业培训课程全链路引擎 · PolyForm Noncommercial 1.0.0</span>
+  <a href="archive.html">历史版本归档 →</a>
+</footer>
+</div>
+</body>
+</html>
