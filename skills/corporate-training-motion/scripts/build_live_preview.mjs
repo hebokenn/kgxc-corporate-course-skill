@@ -79,6 +79,7 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     border-radius: 0;
     box-shadow: none;
     transform-origin: center center;
+    transition: transform 0.18s ease, margin 0.18s ease;
   }
   body.mode-wall {
     background: #F4F6FA !important;
@@ -436,10 +437,26 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     document.body.prepend(vp);
 
     function fitViewport() {
-      // Full-viewport edge-to-edge 16:9 fill
-      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-      vp.style.transform = 'scale(' + Math.max(0.18, s).toFixed(4) + ')';
-      vp.style.marginBottom = '0px';
+      if (document.body.classList.contains('mode-wall')) return;
+      const hudEl = document.getElementById('kgxc-preview-hud');
+      const hintEl = document.getElementById('kgxc-hud-hint');
+      const hudVisible = Boolean(hudEl && !hudEl.classList.contains('is-hidden') && hudEl.style.display !== 'none');
+      if (hudVisible) {
+        const topPad = (hintEl && hintEl.style.display !== 'none') ? (hintEl.offsetHeight || 28) + 20 : 12;
+        const bottomPad = (hudEl.offsetHeight || 168) + 32;
+        const availW = Math.max(320, window.innerWidth - 24);
+        const availH = Math.max(180, window.innerHeight - topPad - bottomPad);
+        const s = Math.min(availW / 1920, availH / 1080);
+        vp.style.transform = 'scale(' + Math.max(0.18, s).toFixed(4) + ')';
+        vp.style.marginTop = topPad + 'px';
+        vp.style.marginBottom = bottomPad + 'px';
+      } else {
+        // Full-viewport edge-to-edge 16:9 fill when HUD is hidden
+        const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        vp.style.transform = 'scale(' + Math.max(0.18, s).toFixed(4) + ')';
+        vp.style.marginTop = '0px';
+        vp.style.marginBottom = '0px';
+      }
     }
 
     // 2. Build interactive HUD (auto-hides during playback so full screen stays clean)
@@ -579,6 +596,7 @@ function buildPreviewOverlayCode(previewPayloadJson) {
         if (wrap) wrap.style.transform = 'scale(' + sc + ')';
         if (thumb.contains(vp)) {
           vp.style.transform = 'scale(' + sc + ')';
+          vp.style.marginTop = '0px';
           vp.style.marginBottom = '0px';
         }
       });
@@ -830,12 +848,14 @@ function buildPreviewOverlayCode(previewPayloadJson) {
         if (playing && !hud.matches(':hover')) {
           hud.classList.add('is-hidden');
           hint.style.opacity = '0.35';
+          fitViewport();
         }
       }, 2200);
     }
     function revealHud() {
       hud.classList.remove('is-hidden');
       hint.style.opacity = '1';
+      fitViewport();
       scheduleHudHide();
     }
     window.addEventListener('mousemove', (e) => {
@@ -1131,11 +1151,14 @@ function buildPreviewOverlayCode(previewPayloadJson) {
         hud.style.display = vis ? '' : 'none';
         hint.style.display = vis ? '' : 'none';
         if (!vis) {
+          vp.style.transition = 'none';
           vp.style.transform = 'none';
+          vp.style.marginTop = '0px';
           vp.style.marginBottom = '0px';
           vp.style.borderRadius = '0px';
           vp.style.boxShadow = 'none';
         } else {
+          vp.style.transition = '';
           fitViewport();
         }
       },
@@ -1159,10 +1182,12 @@ function buildPreviewOverlayCode(previewPayloadJson) {
         document.body.classList.add('mode-wall');
       } else {
         fitViewport();
+        requestAnimationFrame(fitViewport);
       }
       refreshWallThumbnails();
     } else {
       fitViewport();
+      requestAnimationFrame(fitViewport);
       paintAt(0.2);
     }
   }
@@ -1379,6 +1404,14 @@ export function buildLivePreview(options) {
   const actorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/actors_v3_cute.js'), 'utf8');
   const metaphorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/visual_metaphors.js'), 'utf8');
   const directorJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/director_stage.js'), 'utf8');
+  const storeScenesDir = path.join(skillDir, 'assets/store_scenes');
+  let storeScenesJs = '';
+  if (fs.existsSync(storeScenesDir)) {
+    const sceneFiles = fs.readdirSync(storeScenesDir)
+      .filter(f => f.endsWith('.js'))
+      .sort((a, b) => (a === 'index.js' ? 1 : (b === 'index.js' ? -1 : a.localeCompare(b))));
+    storeScenesJs = sceneFiles.map(f => fs.readFileSync(path.join(storeScenesDir, f), 'utf8')).join('\n');
+  }
   const webMotionPath = path.join(skillDir, 'workbench/motion/web_motion_v10.js');
   const webMotionJs = fs.existsSync(webMotionPath) ? fs.readFileSync(webMotionPath, 'utf8') : '';
   const DS = loadDirectorStageInNode(directorJs);
@@ -1388,6 +1421,7 @@ export function buildLivePreview(options) {
     .replace('__ACTORS_CUTE_JS__', () => actorsJs)
     .replace('__VISUAL_METAPHORS_JS__', () => metaphorsJs)
     .replace('__DIRECTOR_STAGE_JS__', () => directorJs)
+    .replace('__STORE_SCENES_JS__', () => storeScenesJs)
     .replace('__WEB_MOTION_V10_JS__', () => webMotionJs);
 
   const resolvedLogoPath = [

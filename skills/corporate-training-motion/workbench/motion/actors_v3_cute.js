@@ -609,8 +609,10 @@ window.CourseActorsCute = (() => {
     const bob = walkBob + Math.sin(t * 2.8) * 1.3 * (1 - wWeight);
     const hipY = -78 + bob * 0.5;
 
-    // Convert world-space planted feet into local facing-right coordinates (+ subtle depth lift on far leg)
-    const localFeet = walkState ? walkState.feet.map((ft, idx) => ({
+    // Convert world-space planted feet into local facing-right coordinates (+ subtle depth lift on far leg).
+    // When stationary (wWeight <= 0.01), ALWAYS use natural uncrossed stance aligned to -hipHalf / +hipHalf
+    // so left-facing actors (facing === -1) never cross their legs in an X shape.
+    let localFeet = (walkState && wWeight > 0.01) ? walkState.feet.map((ft, idx) => ({
       lx: ((ft.wx - rootX) / scale) * facing,
       ly: -(ft.lift / scale) - (idx === 0 ? 1.6 * wWeight : 0),
       pitch: ft.pitch * facing
@@ -618,6 +620,9 @@ window.CourseActorsCute = (() => {
       { lx: -10, ly: 0, pitch: 0 },
       { lx: 10, ly: 0, pitch: 0 },
     ];
+    if (walkState && wWeight > 0.01 && (walkState.dir || 1) * facing < 0) {
+      localFeet = [localFeet[1], localFeet[0]];
+    }
 
     // Hips converge toward side-profile centerline as body turns sideways during walk
     const hipHalf = lerp(8, 2, turn);

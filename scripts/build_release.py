@@ -34,7 +34,10 @@ def main():
     versions=metadata.get('skill_versions',{})
     if metadata.get('version')!=version or versions.get(NAME)!=version or not isinstance(versions.get('elearning-course-design'),str) or not versions['elearning-course-design']:
         raise ValueError('Release metadata and declared Skill versions must match before writing artifacts')
-    names=[NAME,'elearning-course-design']
+    names=metadata.get('skills') or list(versions.keys()) or [NAME,'elearning-course-design']
+    missing_ver=[n for n in names if not isinstance(versions.get(n),str) or not versions[n]]
+    if missing_ver:
+        raise ValueError(f'Missing declared skill_versions for: {", ".join(missing_ver)}')
     stage=ROOT/'dist/staging'/version/uuid.uuid4().hex
     for name in names:
         skill=ROOT/'skills'/name;manifest=skill/'package-manifest.json'

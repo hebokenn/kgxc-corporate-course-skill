@@ -1,5 +1,5 @@
 {
-  "version": "2.3.1",
+  "version": "3.1.0",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -7,12 +7,30 @@
   "verified_platform": "macOS arm64",
   "skills": [
     "corporate-training-motion",
-    "elearning-course-design"
+    "elearning-course-design",
+    "course-source-ingest",
+    "course-outliner",
+    "course-scriptwriter",
+    "video-director-hub",
+    "video-render-delivery",
+    "video-layout-aesthetics",
+    "video-motion-choreography",
+    "video-asset-visual-qa",
+    "video-audio-sfx"
   ],
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "2.3.1",
-    "elearning-course-design": "2.1.2"
+    "corporate-training-motion": "3.1.0",
+    "elearning-course-design": "2.1.2",
+    "course-source-ingest": "3.1.0",
+    "course-outliner": "3.1.0",
+    "course-scriptwriter": "3.1.0",
+    "video-director-hub": "3.1.0",
+    "video-render-delivery": "3.1.0",
+    "video-layout-aesthetics": "3.1.0",
+    "video-motion-choreography": "3.1.0",
+    "video-asset-visual-qa": "3.1.0",
+    "video-audio-sfx": "3.1.0"
   },
-  "release_status": "2.3.1 introduces Keynote-grade actor lifecycles (WM.actor), Focus-to-Dock spotlight choreography (WM.focusDockStage), virtual camera pan/zoom with HUD protection (WM.cameraRig), deterministic SVG morphing (WM.svgMorph), anti-ghosting Magic Move 2.0 cross-scene transitions, modular per-scene storyboard wall previews, and mobile-first typography & natural-breath captions"
+  "release_status": "3.1.0 upgrades the suite to a 11-skill modular pipeline (5 serial production stages + 4 visual/motion/QA/audio specialist modules + core router & instructional design), introduces 5 reusable Apple Premium Reseller retail store scenes with authentic KGXC branding, grounded actor feet & solid counter occlusion rules, two-phase camera pan choreography, and independent cross-module visual QA"
 }

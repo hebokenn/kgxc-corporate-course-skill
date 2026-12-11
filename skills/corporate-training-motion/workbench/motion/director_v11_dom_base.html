@@ -41,15 +41,21 @@
   #store-canvas { z-index: 1; display: none; }
 
   .dom-stage-layer {
-    padding: 68px 68px 150px 68px;
+    padding: 52px 72px 150px 72px;
     display: flex; flex-direction: column;
     color: var(--ink);
     background: var(--stage-light-bg, var(--canvas));
     overflow: hidden;
     will-change: transform, opacity, clip-path;
   }
+  .dom-stage-layer.progress-bar-on {
+    padding-bottom: 198px;
+  }
   .dom-stage-layer.stage-theater {
     padding: 54px 52px 146px 52px;
+  }
+  .dom-stage-layer.stage-theater.progress-bar-on {
+    padding-bottom: 194px;
   }
   .dom-stage-layer.bridge-transparent-bg {
     background: transparent !important;
@@ -664,7 +670,7 @@
   #dom-progress-bar.theme-dark .wm-prog-seg[data-seg-state="active"] .wm-prog-num { background: #F6AD55; color: #111318; }
 
   /* ---- Editorial Typography & 12-Col Grid (v2.2.0 Mobile-First Scale) ---- */
-  .l1-head { margin-bottom: 18px; }
+  .l1-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; padding-right: 248px; margin-bottom: 22px; }
   .l1-kicker {
     display: inline-flex; align-items: center; gap: 10px;
     font-size: 24px; font-weight: 800; color: var(--accent); letter-spacing: 0.03em;
@@ -756,6 +762,7 @@
     transform-origin: left center; transform: scaleX(var(--strike-p, 0));
   }
   svg.editorial-svg { width: 100%; height: auto; overflow: visible; display: block; }
+/* __VIDEO_LAYOUT_AESTHETICS_CSS__ */
 </style>
 </head>
 <body>
@@ -825,7 +832,13 @@ __VISUAL_METAPHORS_JS__
 __DIRECTOR_STAGE_JS__
 </script>
 <script>
+__STORE_SCENES_JS__
+</script>
+<script>
 __WEB_MOTION_V10_JS__
+</script>
+<script>
+/* __VIDEO_MOTION_CHOREO_JS__ */
 </script>
 <script>
 (() => {
@@ -1109,6 +1122,7 @@ __WEB_MOTION_V10_JS__
 
   const LOGO_IMG = new Image();
   LOGO_IMG.src = '__LOGO_DATA_URI__';
+  window.__BRAND_LOGO_URI__ = '__LOGO_DATA_URI__';
   const KG_ORIG = new Image();
   KG_ORIG.src = '__KG_ORIG_DATA_URI__';
   const ACTOR_IMAGES = { kg: LOGO_IMG, kgOriginal: KG_ORIG };
@@ -1192,6 +1206,7 @@ __SCENES_JS__
     }
     applyCoursePalette(data?.epMeta?.pal || data?.epMeta?.palette || window.__COURSE_PAL_OVERRIDE__);
     const st = DS.resolveTimeline(data.lines, t);
+    if (st && st.sceneDuration != null && st.sceneDur == null) st.sceneDur = st.sceneDuration;
     st._frameIdx = frameIdx;
     const steps = getSceneSteps(data.lines, st.sceneId);
     const isStore = st.layoutKind === 'cinematic_store';
@@ -1274,6 +1289,13 @@ __SCENES_JS__
     return { st, isStore: isStore && !hasHtmlStore, hasHtmlStore, theme, activePal, activeStyle, chromeMode };
   }
 
+  function isProgressBarEnabled(data) {
+    if (window.__SHOW_PROGRESS_BAR__ === false) return false;
+    if (window.__SHOW_PROGRESS_BAR__ === true) return true;
+    if (data?.epMeta?.show_progress_bar === false || data?.epMeta?.bottom_progress_bar === false) return false;
+    return true;
+  }
+
   function resetStageStyles() {
     domStage.style.display = 'flex';
     domStage.style.background = '';
@@ -1281,7 +1303,7 @@ __SCENES_JS__
     domStage.style.transform = 'none';
     domStage.style.clipPath = 'none';
     domStage.style.filter = 'none';
-    domStage.classList.remove('store-mode', 'theme-dark', 'stage-theater', 'bridge-transparent-bg');
+    domStage.classList.remove('store-mode', 'theme-dark', 'stage-theater', 'bridge-transparent-bg', 'progress-bar-on');
     Array.from(domStage.children).forEach(ch => { ch.style.opacity = ''; ch.style.transform = ''; });
     domStage.querySelectorAll('[data-magic]').forEach(el => { el.style.visibility = ''; });
     domStageIn.style.display = 'none';
@@ -1290,7 +1312,7 @@ __SCENES_JS__
     domStageIn.style.transform = 'none';
     domStageIn.style.clipPath = 'none';
     domStageIn.style.filter = 'none';
-    domStageIn.classList.remove('store-mode', 'theme-dark', 'stage-theater', 'bridge-transparent-bg');
+    domStageIn.classList.remove('store-mode', 'theme-dark', 'stage-theater', 'bridge-transparent-bg', 'progress-bar-on');
     Array.from(domStageIn.children).forEach(ch => { ch.style.opacity = ''; ch.style.transform = ''; });
     domStageIn.querySelectorAll('[data-magic]').forEach(el => { el.style.visibility = ''; });
     domMagicLayer.style.display = 'none';
@@ -1302,7 +1324,7 @@ __SCENES_JS__
   }
 
   function renderHtmlProgressBar(t, data, activeStyle, isDark, skipAudit) {
-    if (!domProgressBar || data?.epMeta?.show_progress_bar === false) {
+    if (!domProgressBar || !isProgressBarEnabled(data)) {
       if (domProgressBar) domProgressBar.style.display = 'none';
       return null;
     }
@@ -1333,6 +1355,7 @@ __SCENES_JS__
     const chromeMode = meta.chromeMode || data?.epMeta?.chrome_mode || activeStyle.chrome_mode || 'course';
     const capStyle = data?.epMeta?.caption_style || activeStyle.caption_style || 'glass_pill';
     const sub = activeSubtitle(data.subs || [], t);
+    const progressEnabled = isProgressBarEnabled(data);
 
     if (chromeMode === 'none') {
       if (domProgressBar) domProgressBar.style.display = 'none';
@@ -1340,27 +1363,36 @@ __SCENES_JS__
       return;
     }
 
-    const navInfo = renderHtmlProgressBar(t, data, activeStyle, isDark, skipAudit);
-    const subY = navInfo ? 968 : (chromeMode === 'minimal' ? 996 : 976);
+    const navInfo = progressEnabled ? renderHtmlProgressBar(t, data, activeStyle, isDark, skipAudit) : null;
+    // BUG-004: Dynamically lift subtitle by 48px when bottom progress bar is enabled
+    const subY = progressEnabled ? (navInfo ? 948 : 956) : 996;
+
+    // v3.2: Persistent top-right brand logo with clean frosted pill backing & auto-clearance
+    if (data?.epMeta?.show_brand !== false && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
+      const logoH = 30;
+      const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
+      const padX = 14;
+      const padY = 8;
+      const boxW = logoW + padX * 2;
+      const boxH = logoH + padY * 2;
+      const boxX = 1920 - 36 - boxW;
+      const boxY = 24;
+      chromeCtx.save();
+      chromeCtx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.92)' : 'rgba(255, 255, 255, 0.84)';
+      chromeCtx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.08)';
+      chromeCtx.lineWidth = 1.2;
+      chromeCtx.beginPath();
+      chromeCtx.roundRect(boxX, boxY, boxW, boxH, 12);
+      chromeCtx.fill();
+      chromeCtx.stroke();
+      chromeCtx.globalAlpha = 0.94;
+      chromeCtx.drawImage(LOGO_IMG, boxX + padX, boxY + padY, logoW, logoH);
+      chromeCtx.restore();
+    }
 
     if (chromeMode === 'minimal') {
-      // Minimal cinema top bar (brand watermark only) + caption + style-adaptive HTML chapter progress bar
-      if (data?.epMeta?.show_brand !== false && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
-        const logoH = 26;
-        const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
-        chromeCtx.save();
-        if (isDark) {
-          chromeCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          chromeCtx.beginPath();
-          chromeCtx.roundRect(64 - 8, 36 - 5, logoW + 16, logoH + 10, 7);
-          chromeCtx.fill();
-        }
-        chromeCtx.globalAlpha = isDark ? 0.94 : 0.84;
-        chromeCtx.drawImage(LOGO_IMG, 64, 36, logoW, logoH);
-        chromeCtx.restore();
-      }
       if (sub) VM.drawCleanCaption(chromeCtx, sub, subY, { theme, style: capStyle, fontFamily: FONT });
-      if (!navInfo) {
+      if (progressEnabled && !navInfo) {
         const totalDur = Math.max(0.1, Number(data.totalDuration) || 1);
         const frac = clamp(t / totalDur, 0, 1);
         chromeCtx.save();
@@ -1372,26 +1404,8 @@ __SCENES_JS__
       }
       return;
     }
-
-    if (isDark && LOGO_IMG && LOGO_IMG.complete && LOGO_IMG.naturalWidth > 0) {
-      const logoH = 32;
-      const logoW = logoH * (LOGO_IMG.naturalWidth / LOGO_IMG.naturalHeight);
-      chromeCtx.save();
-      chromeCtx.fillStyle = 'rgba(248, 250, 252, 0.94)';
-      chromeCtx.beginPath();
-      chromeCtx.roundRect(120 - 8, 38 - 5, logoW + 16, logoH + 10, 9);
-      chromeCtx.fill();
-      chromeCtx.restore();
-    }
-    VM.drawQuietTopBar(
-      chromeCtx, LOGO_IMG,
-      data.epMeta.ep_label || '酷果星创实战课',
-      data.epMeta.short_title || '',
-      activePal,
-      { fontFamily: FONT, rightMeta: data.epMeta.right_meta || '' },
-    );
     if (sub) VM.drawCleanCaption(chromeCtx, sub, subY, { theme, style: capStyle, fontFamily: FONT });
-    if (!navInfo) {
+    if (progressEnabled && !navInfo) {
       const fallbackNav = VM.drawSegmentedProgressBar(chromeCtx, getNavSegments(data), t, activePal, {
         style: 'inline_pill', font: FONT,
       });
@@ -1401,13 +1415,18 @@ __SCENES_JS__
 
   window.renderFrame = (frameIdx, t, data, opts = {}) => {
     resetStageStyles();
+    window.__ACTIVE_CAMERA_STATE__ = null;
+    const progressEnabled = isProgressBarEnabled(data);
+    domStage.classList.toggle('progress-bar-on', progressEnabled);
     const stProbe = DS.resolveTimeline(data.lines, t);
-    if (AUDITOR && !opts.skipAudit) {
-      AUDITOR.beginFrame(frameIdx, t, stProbe, stProbe.layoutKind || 'kinetic_metaphor', DS.steadyCamera());
-    }
     const res = renderSceneInto(domStage, frameIdx, t, data, { paintStore: true, skipAudit: Boolean(opts.skipAudit) });
+    if (AUDITOR && !opts.skipAudit) {
+      const cam = window.__ACTIVE_CAMERA_STATE__ || DS.steadyCamera();
+      AUDITOR.beginFrame(frameIdx, t, stProbe, stProbe.layoutKind || 'kinetic_metaphor', cam);
+    }
     if (WM && AUDITOR && !opts.skipAudit) {
-      const captionTopY = res.chromeMode === 'course' ? 918 : 924;
+      // BUG-004: Shift caption safe zone up by 48px when bottom progress bar is enabled
+      const captionTopY = progressEnabled ? 894 : 942;
       WM.auditDomOverflow(domStage, AUDITOR, { captionTopY });
       if (typeof WM.auditDomScene === 'function') {
         WM.auditDomScene(domStage, AUDITOR, { captionTopY });
@@ -1448,7 +1467,28 @@ __SCENES_JS__
       if (typeof WM.auditDomScene === 'function') WM.auditDomScene(activeTarget, AUDITOR);
     }
 
-    if (type === 'diagonal_wipe' || type === 'wipe') {
+    const progressEnabled = isProgressBarEnabled(data);
+    domStage.classList.toggle('progress-bar-on', progressEnabled);
+    domStageIn.classList.toggle('progress-bar-on', progressEnabled);
+
+    if (type === 'unified_canvas_pan') {
+      // BUG-005: Seamless continuous canvas pan (no clearing, no fade-to-black, fixed HUD)
+      const dir = spec.dir === -1 ? -1 : 1;
+      const axis = String(spec.axis || 'x').toLowerCase();
+      if (axis === 'y') {
+        const dyOut = (-dir * ep * 1080).toFixed(1);
+        const dyIn = (dir * (1 - ep) * 1080).toFixed(1);
+        domStage.style.transform = `translate3d(0, ${dyOut}px, 0)`;
+        domStageIn.style.transform = `translate3d(0, ${dyIn}px, 0)`;
+      } else {
+        const dxOut = (-dir * ep * 1920).toFixed(1);
+        const dxIn = (dir * (1 - ep) * 1920).toFixed(1);
+        domStage.style.transform = `translate3d(${dxOut}px, 0, 0)`;
+        domStageIn.style.transform = `translate3d(${dxIn}px, 0, 0)`;
+      }
+      domStage.style.opacity = '1';
+      domStageIn.style.opacity = '1';
+    } else if (type === 'diagonal_wipe' || type === 'wipe') {
       const dir = spec.dir === -1 ? -1 : 1;
       const lead = clamp(ep * 124, 0, 124);
       const trail = clamp(ep * 124 - 24, 0, 124);

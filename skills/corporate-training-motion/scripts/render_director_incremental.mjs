@@ -28,6 +28,10 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { spawn, execFileSync } from 'node:child_process';
 import { loadLocalCustomStyles } from './manage_styles.mjs';
+import { ensureMacosPath, enforceGate } from './gate_guard.mjs';
+import { buildModularScenePreviews, resolveSceneFiles } from './build_scene_preview.mjs';
+
+ensureMacosPath();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -358,14 +362,14 @@ function fmtSrt(sec) {
   return `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor(ms % 3600000 / 60000)).padStart(2, '0')}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`;
 }
 
-function loadSfxCatalog(skillDir) {
+export function loadSfxCatalog(skillDir, projectSfxDir = null) {
   const catalog = {};
   const nativeDir = path.join(skillDir, 'assets/sfx/teaching-native-v1');
   if (fs.existsSync(path.join(nativeDir, 'ding.wav'))) {
-    catalog.ding = { path: path.join(nativeDir, 'ding.wav'), gain: 0.24, durationSec: 0.65 };
+    catalog.ding = { path: path.join(nativeDir, 'ding.wav'), gain: 0.24, durationSec: 0.65, source: 'builtin' };
   }
   if (fs.existsSync(path.join(nativeDir, 'dudong.wav'))) {
-    catalog.dudong = { path: path.join(nativeDir, 'dudong.wav'), gain: 0.28, durationSec: 0.45 };
+    catalog.dudong = { path: path.join(nativeDir, 'dudong.wav'), gain: 0.28, durationSec: 0.45, source: 'builtin' };
   }
   const editorialDir = path.join(skillDir, 'assets/sfx/course-editorial-v1');
   const palPath = path.join(editorialDir, 'palette.json');
@@ -378,53 +382,125 @@ function loadSfxCatalog(skillDir) {
           path: f,
           gain: Number(a.defaultGain ?? 0.20),
           durationSec: Number(a.durationSec ?? 0.25),
+          source: 'builtin',
         };
       }
+    }
+  }
+  // BUG-011: Load project-specific SFX directory (e.g. versions/vX/05_audio/sfx/)
+  if (projectSfxDir && fs.existsSync(projectSfxDir) && fs.statSync(projectSfxDir).isDirectory()) {
+    const projPal = path.join(projectSfxDir, 'palette.json');
+    if (fs.existsSync(projPal)) {
+      try {
+        const pal = JSON.parse(fs.readFileSync(projPal, 'utf8'));
+        for (const a of pal.assets || []) {
+          const f = path.resolve(projectSfxDir, a.path || '');
+          if (a.id && fs.existsSync(f)) {
+            catalog[String(a.id).toLowerCase()] = {
+              path: f,
+              gain: Number(a.defaultGain ?? 0.24),
+              durationSec: Number(a.durationSec ?? 0.35),
+              source: 'project',
+            };
+          }
+        }
+      } catch {}
+    }
+    for (const fname of fs.readdirSync(projectSfxDir)) {
+      const ext = path.extname(fname).toLowerCase();
+      if (!['.wav', '.mp3', '.m4a', '.ogg', '.flac'].includes(ext)) continue;
+      const full = path.join(projectSfxDir, fname);
+      const stem = path.basename(fname, ext).toLowerCase();
+      if (!catalog[stem] || catalog[stem].source !== 'project') {
+        catalog[stem] = { path: full, gain: 0.24, durationSec: 0.35, source: 'project' };
+      }
+      catalog[fname.toLowerCase()] = catalog[stem];
     }
   }
   return catalog;
 }
 
-function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
-  const catalog = loadSfxCatalog(skillDir);
+export function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
+  const catalog = loadSfxCatalog(skillDir, opts.projectSfxDir || null);
   const fps = Math.max(1, Number(opts.fps || 30));
   const bridges = Array.isArray(opts.bridges) ? opts.bridges : [];
   const segments = Array.isArray(opts.segments) ? opts.segments : [];
   const enableTransitionSfx = opts.enableTransitionSfx !== false;
+  const bgmPath = opts.bgmPath && fs.existsSync(opts.bgmPath) ? path.resolve(opts.bgmPath) : null;
+  const bgmGain = Number(opts.bgmGain ?? 0.18);
+  const useLoudnorm = opts.loudnorm !== false;
 
-  const args = ['-v', 'error', '-y', '-i', manifest.mix_wav];
-  const filters = ['[0:a]aresample=48000,aformat=channel_layouts=stereo[base]'];
+  // BUG-10: Resolve manifest.mix_wav relative to audioDir if cwd-relative path does not exist
+  let resolvedMixWav = manifest.mix_wav;
+  if (resolvedMixWav && !fs.existsSync(resolvedMixWav) && opts.audioDir) {
+    const alt1 = path.resolve(opts.audioDir, resolvedMixWav);
+    const alt2 = path.resolve(opts.audioDir, path.basename(resolvedMixWav));
+    if (fs.existsSync(alt1)) resolvedMixWav = alt1;
+    else if (fs.existsSync(alt2)) resolvedMixWav = alt2;
+  }
+  const args = ['-v', 'error', '-y', '-i', resolvedMixWav];
+  const filters = bgmPath
+    ? ['[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=2[base][narr_sc]']
+    : ['[0:a]aresample=48000,aformat=channel_layouts=stereo[base]'];
   const mixInputs = ['[base]'];
   const applied = [];
   const skippedTransitions = [];
   let idx = 1;
 
-  // 1. Line-level SFX (`ding`, `dudong`, plus editorial micro-SFX like `glass_snap`, `organic_focus`, `studio_step`, `minimal_notif`)
+  if (bgmPath) {
+    args.push('-stream_loop', '-1', '-i', bgmPath);
+    filters.push(
+      `[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${bgmGain.toFixed(3)}[bgm_pre]`,
+      `[bgm_pre][narr_sc]sidechaincompress=threshold=0.03:ratio=4:attack=30:release=300[bgm_ducked]`,
+    );
+    mixInputs.push('[bgm_ducked]');
+    idx++;
+  }
+
+  // 1. Line-level SFX (`ding`, `dudong`, editorial micro-SFX, plus project-level custom SFX)
   for (const ln of manifest.lines || []) {
     const sfx = String(ln.sfx || 'none').trim().toLowerCase();
     if (sfx && sfx !== 'none' && catalog[sfx]) {
       const entry = catalog[sfx];
       args.push('-i', entry.path);
       const gain = ln.sfx_gain != null ? Number(ln.sfx_gain) : entry.gain;
-      const ms = Math.max(0, Math.round((ln.speech_start ?? ln.start ?? 0) * 1000));
+      const leadShift = Number(ln.audio_lead_sec || 0);
+      const ms = Math.max(0, Math.round(((ln.speech_start ?? ln.start ?? 0) - leadShift) * 1000));
       filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain.toFixed(3)},adelay=${ms}|${ms}[s${idx}]`);
       mixInputs.push(`[s${idx}]`);
-      applied.push({ kind: 'line', id: ln.id, sfx, at_sec: Number((ms / 1000).toFixed(3)), gain });
+      applied.push({ kind: 'line', id: ln.id, sfx, source: entry.source, at_sec: Number((ms / 1000).toFixed(3)), gain });
       idx++;
     }
   }
 
-  // 2. Explicit extra SFX cue events (optional `manifest.sfx_events`: [{ at, sfx, gain, label }])
-  for (const ev of manifest.sfx_events || []) {
+  // 2. Explicit extra SFX cue events (`manifest.sfx_events` + optional `05_audio/sfx_plan.json`, BUG-011)
+  const extraEvents = [...(manifest.sfx_events || [])];
+  if (opts.sfxPlanPath && fs.existsSync(opts.sfxPlanPath)) {
+    try {
+      const planRaw = JSON.parse(fs.readFileSync(opts.sfxPlanPath, 'utf8'));
+      const planList = Array.isArray(planRaw) ? planRaw : (planRaw.events || planRaw.sfx_events || []);
+      for (const ev of planList) extraEvents.push(ev);
+    } catch {}
+  }
+  for (const ev of extraEvents) {
     const sfx = String(ev?.sfx || 'none').trim().toLowerCase();
-    if (sfx && sfx !== 'none' && catalog[sfx]) {
-      const entry = catalog[sfx];
-      args.push('-i', entry.path);
-      const gain = ev.gain != null ? Number(ev.gain) : entry.gain;
+    let resolvedPath = null;
+    let defaultGain = 0.24;
+    let source = 'project';
+    if (ev?.file && fs.existsSync(ev.file)) {
+      resolvedPath = path.resolve(ev.file);
+    } else if (sfx && sfx !== 'none' && catalog[sfx]) {
+      resolvedPath = catalog[sfx].path;
+      defaultGain = catalog[sfx].gain;
+      source = catalog[sfx].source;
+    }
+    if (resolvedPath) {
+      args.push('-i', resolvedPath);
+      const gain = ev.gain != null ? Number(ev.gain) : defaultGain;
       const ms = Math.max(0, Math.round(Number(ev.at || 0) * 1000));
       filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gain.toFixed(3)},adelay=${ms}|${ms}[s${idx}]`);
       mixInputs.push(`[s${idx}]`);
-      applied.push({ kind: 'event', id: ev.label || ev.id || `ev_${idx}`, sfx, at_sec: Number((ms / 1000).toFixed(3)), gain });
+      applied.push({ kind: 'event', id: ev.label || ev.id || `ev_${idx}`, sfx: sfx || path.basename(resolvedPath), source, at_sec: Number((ms / 1000).toFixed(3)), gain });
       idx++;
     }
   }
@@ -450,7 +526,6 @@ function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
       const entry = catalog[sfx];
       const cutSec = br.cutFrame / fps;
       const bridgeStartSec = br.startFrame / fps;
-      // Tuck audio inside pre-cut silence so it finishes before next narration onset
       const startSec = Math.max(0, Math.max(bridgeStartSec - 0.05, cutSec - entry.durationSec));
       const ms = Math.max(0, Math.round(startSec * 1000));
       const gain = br.spec.sfxGain != null ? Number(br.spec.sfxGain) : entry.gain;
@@ -463,6 +538,7 @@ function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
         to: br.to_scene_id,
         type: br.spec.type,
         sfx,
+        source: entry.source,
         at_sec: Number((ms / 1000).toFixed(3)),
         gain,
       });
@@ -470,15 +546,30 @@ function mixBodyAudio(manifest, outWav, skillDir, opts = {}) {
     }
   }
 
-  filters.push(`${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:normalize=0,alimiter=limit=0.95[out]`);
+  // BUG-006 & BUG-11: Apply broadcast loudness normalization (-14 LUFS, -1.0 dBTP) and apad tail
+  // so loudnorm's ~40ms lookahead trimming never causes -shortest to drop final video frames.
+  const targetDurSec = Math.max(Number(manifest.total_duration || 0), Number(opts.targetDurationSec || 0));
+  // alimiter defaults to level=true, which auto-renormalises the signal back up to the
+  // ceiling and silently undoes loudnorm's -14 LUFS gain (measured: -13.1 LUFS / -0.2 dBTP
+  // instead of the declared -14.0 / -1.0). level=false keeps loudnorm's gain intact and
+  // only clips the peaks that exceed the ceiling.
+  const postChain = useLoudnorm
+    ? `loudnorm=I=-14.0:TP=-1.5:LRA=11,alimiter=limit=0.891:level=false,apad=whole_dur=${(targetDurSec + 0.08).toFixed(3)}`
+    : `alimiter=limit=0.95:level=false,apad=whole_dur=${(targetDurSec + 0.08).toFixed(3)}`;
+  filters.push(`${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=first:normalize=0,${postChain}[out]`);
   args.push(
     '-filter_complex', filters.join(';'),
     '-map', '[out]',
-    '-t', Number(manifest.total_duration).toFixed(3),
+    '-t', targetDurSec.toFixed(3),
     '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', outWav,
   );
   execFileSync('ffmpeg', args, { stdio: 'inherit' });
-  return { applied, skippedTransitions };
+  return {
+    applied,
+    skippedTransitions,
+    bgm_ducking: Boolean(bgmPath),
+    loudnorm_target: useLoudnorm ? 'I=-14.0:TP=-1.5:LRA=11' : null,
+  };
 }
 
 class CDPClient {
@@ -918,7 +1009,7 @@ function probeVideoFrameCount(file) {
 
 export async function renderDirectorIncremental(options) {
   const {
-    htmlPath,
+    htmlPath = null,
     audioDir,
     outDir,
     tmpDir,
@@ -930,6 +1021,15 @@ export async function renderDirectorIncremental(options) {
     outroMp4 = null,
     blueprintPath = null,
     palettePath = null,
+    stateJson = null,
+    allowBypassGate = false,
+    scenesDir = null,
+    alignedTimelinePath = null,
+    projectSfxDir = null,
+    sfxPlanPath = null,
+    bgmPath = null,
+    bgmGain = 0.18,
+    loudnorm = true,
     transitions = null,
     autoTransitions = true,
     enableTransitionSfx = true,
@@ -944,8 +1044,15 @@ export async function renderDirectorIncremental(options) {
   } = options;
 
   const tStart = Date.now();
-  const chrome = findChromePath(chromePath);
-  const absHtmlPath = path.resolve(htmlPath);
+  // BUG-013: Enforce 05_render stage gate when state.json is provided
+  let loadedState = null;
+  let versionDir = null;
+  if (stateJson) {
+    const gateReport = enforceGate(stateJson, '05_render', { allowBypass: allowBypassGate });
+    loadedState = gateReport.state;
+    versionDir = path.dirname(path.resolve(stateJson));
+  }
+
   const absAudioDir = path.resolve(audioDir);
   const absOutDir = path.resolve(outDir);
   const absTmpDir = path.resolve(tmpDir);
@@ -957,19 +1064,69 @@ export async function renderDirectorIncremental(options) {
   const epId = epMeta?.ep_id || 'ep';
   const stem = epMeta?.stem || epId;
 
+  // BUG-002: Auto-assemble director HTML from selected scene_versions in state.json when --html is omitted
+  let resolvedHtmlPath = htmlPath ? path.resolve(htmlPath) : null;
+  let resolvedSceneVersions = null;
+  if (!resolvedHtmlPath && (scenesDir || versionDir)) {
+    const targetScenesDir = scenesDir ? path.resolve(scenesDir) : path.join(versionDir, '04_director', 'scenes');
+    const assembledDir = path.join(absTmpDir, 'assembled_director');
+    // resolveSceneFiles() returns { sharedFile, sceneIds, fileMap, versionMap } — not an array.
+    // Previously `.map()` on it threw "resMap.map is not a function" for every
+    // --state-json run without --html (i.e. the documented default invocation).
+    const resMap = resolveSceneFiles(targetScenesDir, loadedState);
+    resolvedSceneVersions = Object.fromEntries(
+      Object.entries(resMap.versionMap || {}).map(([sid, rec]) => [sid, (rec && rec.selected) || 'v1']),
+    );
+    // buildModularScenePreviews() reads opts.stateJson / opts.metaJson / opts.alignedTimeline
+    // and returns snake_case { director_html }. The previous call passed *JsonPath /
+    // *TimelinePath names, so state was never loaded and director_html came back undefined,
+    // making the documented `--state-json` invocation always fail with "required".
+    const buildRes = buildModularScenePreviews({
+      scenesDir: targetScenesDir,
+      outDir: assembledDir,
+      stateJson: stateJson || null,
+      allowBypassGate: true,
+      metaJson: options.metaJson || null,
+      alignedTimeline: alignedTimelinePath || null,
+      skillDir,
+    });
+    resolvedHtmlPath = buildRes.director_html;
+  }
+  if (!resolvedHtmlPath) {
+    throw new Error('renderDirectorIncremental: --html or --state-json (with 04_director/scenes) is required.');
+  }
+  const absHtmlPath = resolvedHtmlPath;
+  const chrome = findChromePath(chromePath);
+
   // 1. Inline motion libraries & brand assets if placeholders are present
   const actorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/actors_v3_cute.js'), 'utf8');
   const metaphorsJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/visual_metaphors.js'), 'utf8');
   const directorJs = fs.readFileSync(path.join(skillDir, 'workbench/motion/director_stage.js'), 'utf8');
+  const storeScenesDir = path.join(skillDir, 'assets/store_scenes');
+  let storeScenesJs = '';
+  if (fs.existsSync(storeScenesDir)) {
+    const sceneFiles = fs.readdirSync(storeScenesDir)
+      .filter(f => f.endsWith('.js'))
+      .sort((a, b) => (a === 'index.js' ? 1 : (b === 'index.js' ? -1 : a.localeCompare(b))));
+    storeScenesJs = sceneFiles.map(f => fs.readFileSync(path.join(storeScenesDir, f), 'utf8')).join('\n');
+  }
   const webMotionPath = path.join(skillDir, 'workbench/motion/web_motion_v10.js');
   const webMotionJs = fs.existsSync(webMotionPath) ? fs.readFileSync(webMotionPath, 'utf8') : '';
+  const skillsRoot = path.resolve(skillDir, '..');
+  const aestheticsCssPath = path.join(skillsRoot, 'video-layout-aesthetics/assets/layout-aesthetics.css');
+  const motionChoreoJsPath = path.join(skillsRoot, 'video-motion-choreography/lib/motion_primitives.js');
+  const aestheticsCss = fs.existsSync(aestheticsCssPath) ? fs.readFileSync(aestheticsCssPath, 'utf8') : '';
+  const motionChoreoJs = fs.existsSync(motionChoreoJsPath) ? fs.readFileSync(motionChoreoJsPath, 'utf8') : '';
   const DS = loadDirectorStageInNode(directorJs);
 
   let inlinedHtml = fs.readFileSync(absHtmlPath, 'utf8');
   inlinedHtml = inlinedHtml
+    .replace('/* __VIDEO_LAYOUT_AESTHETICS_CSS__ */', () => aestheticsCss)
+    .replace('/* __VIDEO_MOTION_CHOREO_JS__ */', () => motionChoreoJs)
     .replace('__ACTORS_CUTE_JS__', () => actorsJs)
     .replace('__VISUAL_METAPHORS_JS__', () => metaphorsJs)
     .replace('__DIRECTOR_STAGE_JS__', () => directorJs)
+    .replace('__STORE_SCENES_JS__', () => storeScenesJs)
     .replace('__WEB_MOTION_V10_JS__', () => webMotionJs);
   const resolvedLogoPath = [
     logoPath,
@@ -1000,10 +1157,39 @@ export async function renderDirectorIncremental(options) {
   const inlinedHtmlPath = path.resolve(absTmpDir, `${epId}_director_inlined.html`);
   fs.writeFileSync(inlinedHtmlPath, inlinedHtml, 'utf8');
 
-  // 2. Load audio manifest, subtitles, course palette, and optional blueprint transition plan
+  // 2. Load audio manifest, aligned_timeline (BUG-007), subtitles, course palette, and optional blueprint transition plan
   const manifest = JSON.parse(fs.readFileSync(path.join(absAudioDir, 'audio_manifest.json'), 'utf8'));
+  const autoAligned = alignedTimelinePath
+    || [path.join(absAudioDir, 'aligned_timeline.json'), versionDir ? path.join(versionDir, '05_audio', 'aligned_timeline.json') : null]
+      .find((p) => p && fs.existsSync(p)) || null;
+  if (autoAligned && fs.existsSync(autoAligned)) {
+    try {
+      const aligned = JSON.parse(fs.readFileSync(autoAligned, 'utf8'));
+      const byId = new Map((aligned.lines || []).map((l) => [l.id, l]));
+      for (const ln of manifest.lines || []) {
+        const a = byId.get(ln.id);
+        if (!a) continue;
+        if (a.start != null) ln.start = a.start;
+        if (a.end != null) ln.end = a.end;
+        if (a.speech_start != null) ln.speech_start = a.speech_start;
+        if (a.speech_end != null) ln.speech_end = a.speech_end;
+        if (a.audio_lead_sec != null) ln.audio_lead_sec = a.audio_lead_sec;
+        if (a.anchors && Object.keys(a.anchors).length) ln.anchors = a.anchors;
+      }
+      if (aligned.total_duration) manifest.total_duration = aligned.total_duration;
+    } catch {}
+  }
   const subs = parseSrt(path.join(absAudioDir, 'body.srt'));
   const effectiveEpMeta = (epMeta && typeof epMeta === 'object') ? { ...epMeta } : {};
+  if (loadedState?.specs?.director_preferences) {
+    const prefs = loadedState.specs.director_preferences;
+    if (prefs.bottom_progress_bar !== undefined && effectiveEpMeta.bottom_progress_bar === undefined) {
+      effectiveEpMeta.bottom_progress_bar = Boolean(prefs.bottom_progress_bar);
+      effectiveEpMeta.show_progress_bar = Boolean(prefs.bottom_progress_bar);
+    }
+    if (prefs.style_preset && !effectiveEpMeta.style_preset) effectiveEpMeta.style_preset = prefs.style_preset;
+    if (prefs.tone && !effectiveEpMeta.tone) effectiveEpMeta.tone = prefs.tone;
+  }
   if (!effectiveEpMeta.pal && !effectiveEpMeta.palette) {
     const autoPal = discoverCoursePalette(palettePath, absHtmlPath, absAudioDir, absOutDir);
     if (autoPal) effectiveEpMeta.pal = autoPal;
@@ -1014,6 +1200,7 @@ export async function renderDirectorIncremental(options) {
     lines: manifest.lines,
     subs,
     customStylePresets: loadLocalCustomStyles(),
+    resolvedSceneVersions,
   };
   const partition = DS.partitionSceneFrames(manifest.lines, manifest.total_duration, fps);
   const { segments, totalFrames } = partition;
@@ -1039,13 +1226,26 @@ export async function renderDirectorIncremental(options) {
       timelinePieces: segments.map((s, i) => ({ kind: 'body', sceneIndex: i, scene_id: s.scene_id, startFrame: s.startFrame, endFrame: s.endFrame, frameCount: s.frameCount, segment: s })),
     };
 
-  // 3. Mix narration + teaching SFX + tucked inter-scene transition SFX
+  // 3. Mix narration + teaching/project SFX + tucked transition SFX + BGM ducking + loudnorm (-14 LUFS)
+  const resolvedProjectSfxDir = projectSfxDir
+    || [path.join(absAudioDir, 'sfx'), versionDir ? path.join(versionDir, '05_audio', 'sfx') : null]
+      .find((p) => p && fs.existsSync(p)) || null;
+  const resolvedSfxPlanPath = sfxPlanPath
+    || [path.join(absAudioDir, 'sfx_plan.json'), versionDir ? path.join(versionDir, '05_audio', 'sfx_plan.json') : null]
+      .find((p) => p && fs.existsSync(p)) || null;
   const mixedWav = path.join(absTmpDir, `${epId}_mixed.wav`);
   const sfxMixSummary = mixBodyAudio(manifest, mixedWav, skillDir, {
     fps,
+    audioDir: absAudioDir,
+    targetDurationSec: totalFrames / fps,
     segments,
     bridges: transitionPlan.bridges,
     enableTransitionSfx,
+    projectSfxDir: resolvedProjectSfxDir,
+    sfxPlanPath: resolvedSfxPlanPath,
+    bgmPath,
+    bgmGain,
+    loudnorm,
   });
 
   // 4. Launch headless Chrome & probe SCENE_RENDERERS mapping on tab 0
@@ -1200,13 +1400,12 @@ export async function renderDirectorIncremental(options) {
       `(${dirtyFrames}/${totalFrames} frames to render, workers=${workers}, chromeSplit=${stageChromeSplit})`,
     );
 
-    // 6. Render cover PNG on tab 0 (if enabled; supports both v2.1 HTML string covers and v8/v10 DOM/canvas covers)
+    // 6. Render cover PNG on tab 0 (BUG-12 default fallback + BUG-13 full-bleed zero-padding cover)
     let coverOut = null;
     if (!skipCover) {
       coverOut = path.join(outDir, `${stem}-封面.png`);
       const covEv = await tab0.send('Runtime.evaluate', {
         expression: `(() => {
-          if (typeof window.renderCover !== "function") return false;
           const meta = ${JSON.stringify(effectiveEpMeta)};
           if (typeof window.applyCoursePalette === "function" && (meta.pal || meta.palette)) {
             window.applyCoursePalette(meta.pal || meta.palette);
@@ -1224,10 +1423,31 @@ export async function renderDirectorIncremental(options) {
           }
           const pb = document.getElementById('dom-progress-bar');
           if (pb) pb.style.display = 'none';
-          const out = window.renderCover(meta);
+          const cc = document.getElementById('chrome-canvas');
+          // Built-in default renderCover fallback (BUG-12)
+          const coverFn = typeof window.renderCover === "function"
+            ? window.renderCover
+            : (m) => {
+                const title = (m && (m.title || m.course_title || m.ep_title)) || '企业实战培训课程';
+                const sub = (m && (m.subtitle || m.ep_label)) || '酷果星创 · 门店标准实战课';
+                return '<div style="width:1920px;height:1080px;display:flex;flex-direction:column;justify-content:center;padding:0 128px;box-sizing:border-box;background:linear-gradient(135deg,#18212F 0%,#263449 100%);color:#FFFFFF;font-family:sans-serif;">' +
+                  '<div style="font-size:28px;letter-spacing:0.12em;color:#F3C262;margin-bottom:24px;font-weight:700;">' + sub + '</div>' +
+                  '<div style="font-size:78px;line-height:1.18;font-weight:900;max-width:1400px;">' + title + '</div>' +
+                  '</div>';
+              };
+          const out = coverFn(meta);
           if (typeof out === 'string' && ds) {
+            // BUG-13: Strip stage padding/margin so cover renders full-bleed with zero white border.
+            // These are INLINE styles on the shared #dom-stage, so they must be put back after the
+            // capture — otherwise the first scene later rendered on this tab loses its 68px top
+            // padding and its header collides with the brand bar (observed on sc04).
+            ds.dataset.prevPad = ds.style.padding || '';
+            ds.dataset.prevMargin = ds.style.margin || '';
+            ds.dataset.prevInset = ds.style.inset || '';
+            ds.style.padding = '0';
+            ds.style.margin = '0';
+            ds.style.inset = '0';
             ds.innerHTML = out;
-            const cc = document.getElementById('chrome-canvas');
             if (cc) cc.style.display = 'none';
             return true;
           }
@@ -1246,6 +1466,21 @@ export async function renderDirectorIncremental(options) {
       } else {
         coverOut = null;
       }
+      // Restore the stage inline styles consumed by the cover pass so scene rendering on this
+      // tab still sees the CSS padding/margin (see BUG-13 note above).
+      await tab0.send('Runtime.evaluate', {
+        expression: `(() => {
+          const ds = document.getElementById('dom-stage');
+          if (!ds) return false;
+          ds.style.padding = ds.dataset.prevPad || '';
+          ds.style.margin = ds.dataset.prevMargin || '';
+          ds.style.inset = ds.dataset.prevInset || '';
+          ds.innerHTML = '';
+          delete ds.dataset.prevPad; delete ds.dataset.prevMargin; delete ds.dataset.prevInset;
+          return true;
+        })()`,
+        returnByValue: true,
+      });
     }
 
     // 7. Spawn extra worker tabs (up to min(workers, dirtyTasks.length)) and render dirty scenes & bridges in parallel
@@ -1499,6 +1734,15 @@ function parseCliArgs(argv) {
     else if (a === '--meta-json') opts.metaJson = argv[++i];
     else if (a === '--blueprint') opts.blueprintPath = argv[++i];
     else if (a === '--palette') opts.palettePath = argv[++i];
+    else if (a === '--state-json') opts.stateJson = argv[++i];
+    else if (a === '--allow-bypass-gate') opts.allowBypassGate = true;
+    else if (a === '--scenes-dir') opts.scenesDir = argv[++i];
+    else if (a === '--aligned-timeline') opts.alignedTimelinePath = argv[++i];
+    else if (a === '--project-sfx-dir') opts.projectSfxDir = argv[++i];
+    else if (a === '--sfx-plan') opts.sfxPlanPath = argv[++i];
+    else if (a === '--bgm') opts.bgmPath = argv[++i];
+    else if (a === '--bgm-gain') opts.bgmGain = parseFloat(argv[++i]);
+    else if (a === '--no-loudnorm') opts.loudnorm = false;
     else if (a === '--intro') opts.introMp4 = argv[++i];
     else if (a === '--outro') opts.outroMp4 = argv[++i];
     else if (a === '--logo') opts.logoPath = argv[++i];
@@ -1520,8 +1764,8 @@ function parseCliArgs(argv) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const cli = parseCliArgs(process.argv.slice(2));
-  if (!cli.htmlPath || !cli.audioDir || !cli.outDir || !cli.tmpDir) {
-    console.error('Usage: node render_director_incremental.mjs --html <file> --audio-dir <dir> --out-dir <dir> --tmp-dir <dir> [--meta-json <file>] [--blueprint <json>] [--auto-transitions] [--no-transition-sfx] [--intro <mp4> --outro <mp4>] [--workers 3] [--port 9388] [--force] [--skip-cover]');
+  if ((!cli.htmlPath && !cli.stateJson) || !cli.audioDir || !cli.outDir || !cli.tmpDir) {
+    console.error('Usage: node render_director_incremental.mjs (--html <file> | --state-json <state.json>) --audio-dir <dir> --out-dir <dir> --tmp-dir <dir> [--meta-json <file>] [--blueprint <json>] [--bgm <audio>] [--project-sfx-dir <dir>] [--sfx-plan <json>] [--aligned-timeline <json>] [--intro <mp4> --outro <mp4>] [--workers 3] [--force]');
     process.exit(2);
   }
   const epMeta = cli.metaJson ? JSON.parse(fs.readFileSync(cli.metaJson, 'utf8')) : { ep_id: 'ep', stem: 'episode' };

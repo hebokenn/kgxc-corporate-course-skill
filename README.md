@@ -11,11 +11,11 @@
   <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><b>产品展示页</b></a> ·
   <a href="#30-秒上手"><b>快速安装</b></a> ·
   <a href="#视频引擎内核"><b>引擎架构</b></a> ·
-  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.1/kgxc-course-suite-v2.3.1.zip"><b>下载 v2.3.1</b></a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/kgxc-course-suite-v3.1.0.zip"><b>下载 v3.1.0</b></a>
 </p>
 
 <p>
-  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v2.3.1"><img src="https://img.shields.io/badge/Release-v2.3.1-141C2B?style=flat-square" alt="v2.3.1"></a>
+  <a href="https://github.com/hebokenn/kgxc-corporate-course-skill/releases/tag/v3.1.0"><img src="https://img.shields.io/badge/Release-v3.1.0-141C2B?style=flat-square" alt="v3.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-1F49A3?style=flat-square" alt="License"></a>
   <a href="docs/DEPENDENCIES.md"><img src="https://img.shields.io/badge/Verified-macOS_Apple_Silicon-4E5A70?style=flat-square" alt="Platform"></a>
   <a href="#30-秒上手"><img src="https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex_%7C_Cursor-1D7A58?style=flat-square" alt="Agents"></a>
@@ -24,7 +24,7 @@
 <br>
 
 <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/"><img src="docs/media/v11/kgxc-v11-promo-poster.jpg" width="820" alt="68 秒 60fps v11.4 能力演示片封面"></a><br>
-<sub>68 秒 60fps 能力演示片由本套件 v2.3.1 引擎实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v11/kgxc-v11-promo.mp4">1080p 60fps MP4</a> · <a href="docs/media/v11/kgxc-v11-promo.srt">SRT 字幕</a> · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html"><b>10 幕 60fps 有声交互预览（在线切 8 种画风）</b></a></sub>
+<sub>68 秒 60fps 能力演示片由本套件 v3.1.0 引擎实际渲染 · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/">在线观看</a> · <a href="docs/media/v11/kgxc-v11-promo.mp4">1080p 60fps MP4</a> · <a href="docs/media/v11/kgxc-v11-promo.srt">SRT 字幕</a> · <a href="https://hebokenn.github.io/kgxc-corporate-course-skill/demo-v11-live.html"><b>10 幕 60fps 有声交互预览（在线切 8 种画风）</b></a></sub>
 
 </div>
 
@@ -108,7 +108,7 @@ A source-available Agent Skill suite that compiles internal policies, SOPs, and 
 
 企业培训落地有三个长期无解的矛盾：通用 AI PPT 漏条款、退化成白框堆字；AI 生成式视频（文生视频/数字人）改不了文字口径与精确数字；人工用 AE/PR 制作周期长、业务规则一变就得重剪。
 
-本仓库用两个解耦的 Agent Skill 解决这条链路：**`elearning-course-design`** 负责把原始文档拆成可溯源的教学设计与口播逐字稿；**`corporate-training-motion`** 用浏览器级程序化引擎把逐字稿编译成 1080p 30fps 视频或独立课件。
+本仓库在 v3.1.0 升级为 **11 模块协同的 Agent Skill 套件**：以 **`corporate-training-motion`** 为总控路由，串行调度 5 个生产阶段模块（资料解析、大纲规划、逐字稿创作、导演编排、渲染交付），并配套 4 个专注视觉美学、动效编舞、独立视觉质检与音频音效的专业模块以及 **`elearning-course-design`** 教学设计规范，把企业原件稳步编译为 1080p 视频或独立课件。
 
 | 维度 | 通用 AI PPT / 录屏 | 扩散模型 AI 视频 | 本套件（v11 引擎） |
 | --- | --- | --- | --- |
@@ -127,8 +127,8 @@ A source-available Agent Skill suite that compiles internal policies, SOPs, and 
 支持 **Antigravity、Claude Code、Codex、Cursor、Windsurf、WorkBuddy、Trae**。将以下指令直接发给 AI：
 
 ```text
-请安装这个企业培训制课 Skill：https://github.com/hebokenn/kgxc-corporate-course-skill
-（macOS Apple Silicon 运行 ./install.sh --agent both；若只需加载规范可只装 skills/corporate-training-motion 与 skills/elearning-course-design。）
+请安装这个企业培训制课 Skill 套件：https://github.com/hebokenn/kgxc-corporate-course-skill
+（macOS Apple Silicon 运行 ./install.sh --agent both 一键安装全部 11 个模块化 Skill 与本地渲染配音环境；若仅同步 Skill 规范可加 --skill-only。）
 ```
 
 ### 2. 附带业务资料直接开课
@@ -144,9 +144,9 @@ A source-available Agent Skill suite that compiles internal policies, SOPs, and 
 <details>
 <summary>手动安装包下载 / 环境体检 / 校验清单</summary>
 
-- **独立安装包**：下载 [`kgxc-course-suite-v2.3.1.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.1/kgxc-course-suite-v2.3.1.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、配置与既有课程工程；仅同步 Skill 运行 `./install.sh --skill-only --agent both`）。
+- **独立安装包**：下载 [`kgxc-course-suite-v3.1.0.zip`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/kgxc-course-suite-v3.1.0.zip) → 解压 → 双击`安装或更新.command`（升级自动保留个人配音、配置与既有课程工程；仅同步 Skill 运行 `./install.sh --skill-only --agent both`）。
 - **环境体检**：运行 `"$HOME/.local/bin/kgxc-course" doctor` 检查 FFmpeg、Chromium 与本地 Qwen3-TTS。
-- **完整性校验**：[`SHA256SUMS`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v2.3.1/SHA256SUMS) · [完整依赖清单](docs/DEPENDENCIES.md)
+- **完整性校验**：[`SHA256SUMS`](https://github.com/hebokenn/kgxc-corporate-course-skill/releases/download/v3.1.0/SHA256SUMS) · [完整依赖清单](docs/DEPENDENCIES.md)
 
 </details>
 
@@ -187,7 +187,7 @@ flowchart TB
 - **实测工程指标（仓库真实运行记录）**：
   - 单集 18 场景（11,088 帧）仅更换封面，正片 **18/18 场景命中缓存**零重渲；仅修改局部公用绘制函数，自动识别依赖闭包命中 **14/18** 场景；
   - 3 路并行增量重渲局部修改单场景实测提速 **2.11×**；
-  - 10 幕 68 秒能力宣传片（1080p / 60fps / 4,055 帧 / 8 组 DOM 转场）在 macOS Apple Silicon 上 3 路冷启动渲染耗时约 **78 秒**；v2.3.1 新增 6 类自动体检门禁已通过 19 项本地引擎单测与无头 Chrome 正反例实测验证。
+  - 10 幕 68 秒能力宣传片（1080p / 60fps / 4,055 帧 / 8 组 DOM 转场）在 macOS Apple Silicon 上 3 路冷启动渲染耗时约 **78 秒**；v3.1.0 新增 6 类自动体检门禁已通过 19 项本地引擎单测与无头 Chrome 正反例实测验证。
 
 | 内置授权音色 | 典型适用位置 | 实声试听 |
 | --- | --- | --- |
@@ -206,9 +206,9 @@ flowchart TB
 | **教学设计** | **无原件视角与新人友好** | 讲稿残留“见原表/如图”；新人一上来听不懂行话 | 去除悬空指代、隐藏小标题连读自检；先用白话讲清业务道理再引简称与红线 |
 | **认知负荷** | **单一重心与稳定阅读**<br>Mayer · WCAG ≥ 4.5 | 同屏双标题抢戏、图表与卡片复述同一组数字、配色发灰 | 每屏唯一主标题与唯一视觉主角，旁白讲因果、画面展结构；16 套色板做 4.5:1 对比校验 |
 | **AI 工程**<br>*(v10–v11)* | **低阻力高质感反制刷题作弊**<br>Goodhart's Law 反制 | 严苛像素帧差与运动遥测会逼出“顶部 1~20 伪节拍条、机械缩放白框”等过检外挂 | 将 30 种网页组件封装进底座，使调用高级动效比手写白框更省事；门禁 A 只管客观硬伤与 DOM 溢出，门禁 B 审三联帧语义演进 |
-| **渲染架构**<br>*(v2.3.1)* | **统一 HTML 动作剧场，不手算坐标** | 门店与信息双轨割裂且模型直接拼网格容易退化成静态 PPT | 信息图、物理隐喻、三维透视与门店角色表演统一进同一套浏览器动作组件，只传业务数据即可驱动演进 |
-| **制片流程**<br>*(v2.3.1)* | **HTML 预演先行 + 三时刻抽检** | 只看结尾截图很难发现开场剧透或先灰后亮点亮，直接压片成本高 | 预览工具自动比对开场起态、动作中段与收尾三时刻状态演变，用户实播确认后再同源压制 MP4 |
-| **视觉节奏**<br>*(v2.3.1)* | **明暗节奏与色板延续** | 全片纯浅色易疲劳，硬切通用深蓝割裂课程风格 | 16 套课程色板自动注入浅色常规页，并按本课主辅色派生深色极光高潮舞台 |
+| **渲染架构**<br>*(v3.1.0)* | **统一 HTML 动作剧场，不手算坐标** | 门店与信息双轨割裂且模型直接拼网格容易退化成静态 PPT | 信息图、物理隐喻、三维透视与门店角色表演统一进同一套浏览器动作组件，只传业务数据即可驱动演进 |
+| **制片流程**<br>*(v3.1.0)* | **HTML 预演先行 + 三时刻抽检** | 只看结尾截图很难发现开场剧透或先灰后亮点亮，直接压片成本高 | 预览工具自动比对开场起态、动作中段与收尾三时刻状态演变，用户实播确认后再同源压制 MP4 |
+| **视觉节奏**<br>*(v3.1.0)* | **明暗节奏与色板延续** | 全片纯浅色易疲劳，硬切通用深蓝割裂课程风格 | 16 套课程色板自动注入浅色常规页，并按本课主辅色派生深色极光高潮舞台 |
 
 ---
 
@@ -342,6 +342,12 @@ flowchart TD
 ---
 
 ## 版本更新
+
+### 3.1.0 · 2026-12-10 · 11 模块架构、五套门店实景与防穿模升级
+
+- **全面拆分为 11 个模块化协作 Skill**：将原单体大手册重构为「总控路由 + 5 个串行阶段模块（资料解析、大纲、逐字稿、导演中心、渲染交付）+ 4 个专业协作模块（版面美学、动效编舞、独立视觉质检、音频音效）+ 教学设计规范」，按阶段按需加载并设独立视觉质检防串料与穿模。
+- **新增 5 套可复用 Apple 授权门店实景与接地规范**：内置门店外立面、体验区长桌、配件墙、收银台与后台仓 5 套统一比例实景（配原版酷果星创红标、满载配件陈列柜与实心收银台），强制实景与信息舞台具备清晰地面层、人物站立自然接地且杜绝站台后空心穿模或站姿交叉腿。
+- **升级两段式镜头推移与无框叙事编舞**：支持左半区演绎收束退场后平滑左移画布、让核心主体居中聚焦的动态叙事，去除冗余小外框束缚，在浏览器全景预览墙与独立实景角色展示页中直接试播确认后再压制正片。
 
 ### 2.3.1 · 2026-12-09 · 反模板复读、口型同步与防重叠体检
 

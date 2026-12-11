@@ -72,14 +72,15 @@ def walk(nodes):
 
 def graph_errors(doc):
     errors=[];nodes=list(walk(doc.get('sceneGraph',{}).get('nodes',[])));ids=set();scene_ids={s['id'] for s in doc['scenes']};assets={a['id'] for a in doc['assets']}
-    allowed={'text','image','rect','ellipse','path','line','group'};motion={'x','y','opacity','rotation','scaleX','scaleY','width','height'}
+    allowed={'text','image','rect','ellipse','path','line','group','video'};motion={'x','y','opacity','rotation','scaleX','scaleY','width','height'}
     if doc.get('status')!='draft' and not nodes:errors.append('课程场景图为空，不能交付空画布')
     for n in nodes:
         if not n.get('id') or n['id'] in ids:errors.append('画面对象ID缺失或重复')
         ids.add(n.get('id'))
         if n.get('type') not in allowed:errors.append('不支持的画面类型 '+str(n.get('type')))
         if n.get('sceneId') and n['sceneId'] not in scene_ids:errors.append('画面引用不存在的场景 '+n['id'])
-        if n.get('type')=='image' and n.get('assetId') not in assets:errors.append('图片节点缺少素材 '+n['id'])
+        if n.get('type') in ('image','video') and n.get('assetId') not in assets:errors.append('媒体节点缺少素材 '+n['id'])
+        if n.get('type')=='video' and n.get('muted') is not True:errors.append('视频节点暂不支持场景内原声直混，请显式设 muted=true 并由旁白轨讲解 '+n['id'])
         for rule in ['enclosesTextIds','nonOverlappingTextIds']:
             if rule in n and (not isinstance(n[rule],list) or not n[rule] or any(not isinstance(i,str) for i in n[rule])):errors.append('文字布局约束无效 '+n['id'])
         if 'crop' in n:

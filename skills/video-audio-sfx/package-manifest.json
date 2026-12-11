@@ -1,0 +1,9 @@
+{
+  "name": "video-audio-sfx",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "8e5cee54fa382fe07ddba5b76236d49653365e5268499b5407870bc640d9d5ea",
+    "assets/approved_sfx_registry.json": "ce0219918b518572cce12bf695b33b5ceaea624a01ba087a75ea9e8592f7ce97"
+  }
+}

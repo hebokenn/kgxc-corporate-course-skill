@@ -2201,11 +2201,34 @@
     return false;
   }
 
+  function _resolveStoreCamera(camCfg, sT) {
+    if (!camCfg) return { scale: 1, tx: 0, ty: 0 };
+    if (Array.isArray(camCfg) && camCfg.length) {
+      let scale = Number(camCfg[0].scale ?? 1);
+      let tx = Number(camCfg[0].tx ?? 0);
+      let ty = Number(camCfg[0].ty ?? 0);
+      for (let i = 1; i < camCfg.length; i++) {
+        const kf = camCfg[i];
+        const at = Number(kf.at ?? 0);
+        const dur = Math.max(0.08, Number(kf.dur ?? 0.65));
+        if (sT < at) break;
+        const p = clamp((sT - at) / dur);
+        const e = resolveEase(kf.ease || 'appleInOut', p);
+        scale = lerp(scale, Number(kf.scale ?? scale), e);
+        tx = lerp(tx, Number(kf.tx ?? tx), e);
+        ty = lerp(ty, Number(kf.ty ?? ty), e);
+      }
+      return { scale, tx, ty };
+    }
+    return {
+      scale: Number(camCfg.scale ?? 1),
+      tx: Number(camCfg.tx ?? 0),
+      ty: Number(camCfg.ty ?? 0),
+    };
+  }
+
   function storeStage(cfg = {}, sT = 0, opts = {}) {
     const w = 1776, h = 840;
-    const backdrop = cfg.backdrop || 'apple_zone';
-    const signTitle = cfg.signTitle || 'Apple 授权企业专区';
-    const wallAccent = backdrop === 'service_desk' ? '#1F49A3' : (backdrop === 'smb_meeting' ? '#1D7A58' : '#182238');
     const actors = Array.isArray(cfg.actors) ? cfg.actors : [];
     const stepsList = Array.isArray(cfg.steps)
       ? cfg.steps
@@ -2223,30 +2246,46 @@
       }
     }
 
-    // Crisp vector SVG retail interior
-    const tablePropSvg = cfg.tableProp === 'macbook'
-      ? `<g transform="translate(826 516)"><rect x="0" y="0" width="124" height="72" rx="6" fill="#1E293B" stroke="#94A3B8" stroke-width="2.5"/><rect x="-12" y="70" width="148" height="10" rx="4" fill="#CBD5E1"/></g>`
-      : (cfg.tableProp === 'ipad'
-        ? `<g transform="translate(850 532)"><rect x="0" y="0" width="76" height="54" rx="6" fill="#0F172A" stroke="#94A3B8" stroke-width="2.5"/><rect x="28" y="54" width="20" height="22" fill="#94A3B8"/></g>`
-        : '');
+    // Resolve categorized APR vector scene (门前 / 前场 / 展桌前 / 收银台前 / 后场) when cfg.scene is specified
+    const sceneLib = (typeof window !== 'undefined' && window.StoreScenes) || (typeof globalThis !== 'undefined' && globalThis.StoreScenes) || null;
+    const presetScene = (cfg.scene && sceneLib && typeof sceneLib.get === 'function')
+      ? sceneLib.get(cfg.scene, cfg.sceneOpts || {})
+      : null;
 
-    const signUnits = Array.from(String(signTitle)).reduce((s, ch) => s + (ch.charCodeAt(0) > 127 ? 1 : 0.55), 0);
-    const signFontSize = signUnits > 18 ? 27 : (signUnits > 13 ? 32 : 36);
-    const signW = Math.max(580, Math.min(860, Math.round(signUnits * signFontSize + 92)));
-    const signX = ((w - signW) / 2).toFixed(1);
-    const backdropSvg = `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;display:block;">` +
-      `<defs><linearGradient id="wmFloorGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E7D8BE"/><stop offset="100%" stop-color="#D6C09D"/></linearGradient></defs>` +
-      `<rect width="${w}" height="568" fill="#F4F5F0"/>` +
-      `<rect x="0" y="568" width="${w}" height="272" fill="url(#wmFloorGrad)"/>` +
-      `<line x1="0" y1="568" x2="${w}" y2="568" stroke="#C4B59B" stroke-width="3"/>` +
-      `<rect x="64" y="42" width="330" height="390" rx="12" fill="#E6EAE3" stroke="#C5CEC4" stroke-width="2"/>` +
-      `<rect x="${w - 394}" y="42" width="330" height="390" rx="12" fill="#E6EAE3" stroke="#C5CEC4" stroke-width="2"/>` +
-      `<rect x="${signX}" y="30" width="${signW}" height="92" rx="14" fill="${wallAccent}" opacity="0.95"/>` +
-      `<text x="888" y="88" text-anchor="middle" fill="#FFFFFF" font-size="${signFontSize}" font-weight="900" letter-spacing="0.8">${escHtml(signTitle)}</text>` +
-      `<rect x="498" y="592" width="780" height="164" rx="16" fill="#EFEAE0" stroke="#BEB3A2" stroke-width="2.5"/>` +
-      `<rect x="484" y="576" width="808" height="26" rx="10" fill="#F9F7F2" stroke="#BEB3A2" stroke-width="2"/>` +
-      tablePropSvg +
-      `</svg>`;
+    let bgLayerHtml = '';
+    let fgLayerHtml = '';
+    if (presetScene) {
+      bgLayerHtml = `<div class="wm-store-bg-layer" data-wm-font-exempt="1" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;">${presetScene.bgSvg || ''}</div>`;
+      if (presetScene.fgSvg) {
+        fgLayerHtml = `<div class="wm-store-fg-layer" data-wm-font-exempt="1" style="position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;">${presetScene.fgSvg}</div>`;
+      }
+    } else {
+      const backdrop = cfg.backdrop || 'apple_zone';
+      const signTitle = cfg.signTitle || 'Apple 授权企业专区';
+      const wallAccent = backdrop === 'service_desk' ? '#1F49A3' : (backdrop === 'smb_meeting' ? '#1D7A58' : '#182238');
+      const tablePropSvg = cfg.tableProp === 'macbook'
+        ? `<g transform="translate(826 516)"><rect x="0" y="0" width="124" height="72" rx="6" fill="#1E293B" stroke="#94A3B8" stroke-width="2.5"/><rect x="-12" y="70" width="148" height="10" rx="4" fill="#CBD5E1"/></g>`
+        : (cfg.tableProp === 'ipad'
+          ? `<g transform="translate(850 532)"><rect x="0" y="0" width="76" height="54" rx="6" fill="#0F172A" stroke="#94A3B8" stroke-width="2.5"/><rect x="28" y="54" width="20" height="22" fill="#94A3B8"/></g>`
+          : '');
+      const signUnits = Array.from(String(signTitle)).reduce((s, ch) => s + (ch.charCodeAt(0) > 127 ? 1 : 0.55), 0);
+      const signFontSize = signUnits > 18 ? 27 : (signUnits > 13 ? 32 : 36);
+      const signW = Math.max(580, Math.min(860, Math.round(signUnits * signFontSize + 92)));
+      const signX = ((w - signW) / 2).toFixed(1);
+      bgLayerHtml = `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;">` +
+        `<defs><linearGradient id="wmFloorGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E7D8BE"/><stop offset="100%" stop-color="#D6C09D"/></linearGradient></defs>` +
+        `<rect width="${w}" height="568" fill="#F4F5F0"/>` +
+        `<rect x="0" y="568" width="${w}" height="272" fill="url(#wmFloorGrad)"/>` +
+        `<line x1="0" y1="568" x2="${w}" y2="568" stroke="#C4B59B" stroke-width="3"/>` +
+        `<rect x="64" y="42" width="330" height="390" rx="12" fill="#E6EAE3" stroke="#C5CEC4" stroke-width="2"/>` +
+        `<rect x="${w - 394}" y="42" width="330" height="390" rx="12" fill="#E6EAE3" stroke="#C5CEC4" stroke-width="2"/>` +
+        `<rect x="${signX}" y="30" width="${signW}" height="92" rx="14" fill="${wallAccent}" opacity="0.95"/>` +
+        `<text x="888" y="88" text-anchor="middle" fill="#FFFFFF" font-size="${signFontSize}" font-weight="900" letter-spacing="0.8">${escHtml(signTitle)}</text>` +
+        `<rect x="498" y="592" width="780" height="164" rx="16" fill="#EFEAE0" stroke="#BEB3A2" stroke-width="2.5"/>` +
+        `<rect x="484" y="576" width="808" height="26" rx="10" fill="#F9F7F2" stroke="#BEB3A2" stroke-width="2"/>` +
+        tablePropSvg +
+        `</svg>`;
+    }
 
     const narratorDialogMisuses = [];
     const resolvedSpeeches = actors.map(a => {
@@ -2279,14 +2318,19 @@
       })()
       : null;
 
+    const defaultFloorY = presetScene?.floorY || 726;
     const actorStatePayload = actors.map((a, idx) => {
       const fx = Number(a.fromX ?? a.x ?? 600);
       const tx = Number(a.toX ?? a.x ?? 600);
       const approxX = fx === tx ? fx : lerp(fx, tx, clamp((sT - Number(a.walkStart ?? 0)) / 1.4));
-      let facing = a.facing ?? (tx >= 888 ? -1 : 1);
+      let rawFacing = a.facing;
+      if (rawFacing === 'left') rawFacing = -1;
+      else if (rawFacing === 'right') rawFacing = 1;
+      let facing = (rawFacing != null && Number.isFinite(Number(rawFacing))) ? Number(rawFacing) : (tx >= 888 ? -1 : 1);
       if (stepsList && speakerApproxX != null && idx !== speakerIdx && !a.lockFacing && Math.abs(speakerApproxX - approxX) > 24) {
         facing = speakerApproxX > approxX ? 1 : -1;
       }
+      const depth = a.depth === 'behind' ? 'behind' : 'front';
       return {
         id: a.id,
         preset: a.preset || 'staff_bun',
@@ -2294,11 +2338,12 @@
         speaking: Boolean(resolvedSpeeches[idx]),
         fromX: fx,
         toX: tx,
-        footY: Number(a.footY ?? 726),
+        footY: Number(a.footY ?? a.y ?? defaultFloorY),
         scale: Number(a.scale ?? 1.65),
         walkStart: Number(a.walkStart ?? 0),
         walkMode: a.walkMode || 'brisk',
         facing,
+        depth,
         mood: a.mood || 'neutral',
         gesture: a.gesture || 'idle',
         prop: a.prop || null,
@@ -2306,6 +2351,9 @@
         hideAt: a.hideAt ?? null,
       };
     });
+
+    const behindActors = actorStatePayload.filter(a => a.depth === 'behind');
+    const frontActors = actorStatePayload.filter(a => a.depth !== 'behind');
 
     const bubblesHtml = [];
     const activeStates = [];
@@ -2323,16 +2371,19 @@
       activeStates.push(`${act.id}@${Math.round(approxX / 40)}${speech ? ':say' : ''}`);
       if (speech && speech.text) {
         const goRight = (act.facing || 1) >= 0;
-        const headTopY = act.footY - 242 * (act.scale || 1.65);
-        const headHalfW = 64 * (act.scale || 1.65);
+        const headTopY = act.footY - 246 * (act.scale || 1.65);
+        const headHalfW = 66 * (act.scale || 1.65);
         const bx = goRight
-          ? clamp(approxX + headHalfW + 18, 80, w - 460)
-          : clamp(approxX - headHalfW - 18, 460, w - 80);
-        const by = clamp(headTopY - 10, 180, 316);
+          ? clamp(approxX + headHalfW + 18, 84, w - 470)
+          : clamp(approxX - headHalfW - 18, 470, w - 84);
+        // Forehead-safe bubble clamp: keep bubble bottom clearly above headTopY while never clipping top edge or cashier lightbox title
+        const minBottomY = rawDef.roleLabel ? 148 : 118;
+        const maxBottomY = (presetScene && presetScene.id === 'cashier_counter') ? 216 : 340;
+        const by = clamp(headTopY - 22, minBottomY, maxBottomY);
         const txPct = goRight ? '0%' : '-100%';
         const isCust = String(act.preset || '').startsWith('cust_');
         bubblesHtml.push(
-          `<div class="wm-store-bubble" data-wm-bubble="1" data-wm-surface="1" data-wm-box="1" data-rec="bub_${escHtml(act.id)}" style="position:absolute;left:${(bx / w * 100).toFixed(2)}%;top:${(by / h * 100).toFixed(2)}%;max-width:440px;transform:translate(${txPct},-100%);padding:16px 22px;border-radius:var(--wm-radius, 20px);background:var(--surface, #FFFFFF);border:2.5px solid ${isCust ? 'var(--gold, #C97D20)' : 'var(--accent, #1F49A3)'};box-shadow:var(--wm-shadow, 0 18px 36px rgba(15,23,42,0.16));font-size:23px;font-weight:800;color:var(--ink, #182238);line-height:1.45;z-index:6;">` +
+          `<div class="wm-store-bubble" data-wm-bubble="1" data-wm-surface="1" data-wm-box="1" data-rec="bub_${escHtml(act.id)}" style="position:absolute;left:${(bx / w * 100).toFixed(2)}%;top:${(by / h * 100).toFixed(2)}%;max-width:450px;transform:translate(${txPct},-100%);padding:16px 22px;border-radius:var(--wm-radius, 20px);background:var(--surface, #FFFFFF);border:2.5px solid ${isCust ? 'var(--gold, #C97D20)' : 'var(--accent, #1F49A3)'};box-shadow:var(--wm-shadow, 0 18px 36px rgba(15,23,42,0.16));font-size:23px;font-weight:800;color:var(--ink, #182238);line-height:1.45;z-index:6;">` +
           (rawDef.roleLabel ? `<div style="font-size:22px;font-weight:900;color:${isCust ? 'var(--gold, #C97D20)' : 'var(--accent, #1F49A3)'};margin-bottom:4px;">${escHtml(rawDef.roleLabel)}</div>` : '') +
           `<div>${escHtml(speech.text)}</div></div>`
         );
@@ -2352,18 +2403,47 @@
       activeStates.push(`focus:${fd.device || 'ui'}`);
     }
 
+    const cam = _resolveStoreCamera(cfg.camera, sT);
+    const camTransform = (Math.abs(cam.scale - 1) > 0.001 || Math.abs(cam.tx) > 0.2 || Math.abs(cam.ty) > 0.2)
+      ? `transform:translate3d(${cam.tx.toFixed(1)}px,${cam.ty.toFixed(1)}px,0) scale(${cam.scale.toFixed(4)});transform-origin:center center;`
+      : '';
+
+    const behindCanvasHtml = behindActors.length
+      ? `<canvas class="wm-store-actor-canvas wm-store-actors-behind" width="${w}" height="${h}" data-wm-store-actors="${escHtml(JSON.stringify({ sT, actors: behindActors }))}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;"></canvas>`
+      : '';
+    const frontCanvasHtml = frontActors.length
+      ? `<canvas class="wm-store-actor-canvas wm-store-actors-front" width="${w}" height="${h}" data-wm-store-actors="${escHtml(JSON.stringify({ sT, actors: frontActors }))}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"></canvas>`
+      : '';
+
+    // Aspect-ratio lock: ALWAYS scale the unified 1776x840 world uniformly so actors never squash
+    // and the floor layer is never cropped off when stageH < 840.
+    const stageH = Number(opts.height || cfg.height || h);
+    const fitScale = Math.min(1, Math.max(0.4, stageH / h));
+    const isMallFloor = presetScene && presetScene.id === 'storefront_entrance';
+    const wallEndPct = isMallFloor ? 78.1 : 72.4;
+    const outerBg = isMallFloor
+      ? `linear-gradient(180deg, #191B1F 0%, #111215 18%, #F4F3EE 18%, #EAE8E0 ${wallEndPct}%, #DED9CE ${wallEndPct}%, #CBC5B8 100%)`
+      : `linear-gradient(180deg, #EBE9E1 0%, #EBE9E1 15%, #F6F5F0 15%, #EBE9E1 ${wallEndPct}%, #4D5056 ${wallEndPct}%, #36393E 100%)`;
+
     const storeTelemetry = escHtml(JSON.stringify({
+      scene: presetScene ? presetScene.id : (cfg.backdrop || 'apple_zone'),
       visibleActors: visibleActorIds,
       speakingActors: speakingActorIds,
       bubbleCount: bubblesHtml.length,
       narratorDialogMisuses,
       usesStepsBinding: Boolean(stepsList),
+      fitScale: Number(fitScale.toFixed(4)),
     }));
-    const serialized = escHtml(JSON.stringify({ sT, actors: actorStatePayload }));
-    return `<div class="wm-store-stage" data-wm-store-stage="1" data-wm-store-telemetry="${storeTelemetry}" data-wm-rig="storeStage" data-wm-state="${escHtml(activeStates.join('|') || 'idle')}" data-wm-progress="${clamp(sT / 12).toFixed(3)}" style="position:relative;width:100%;height:${h}px;border-radius:var(--wm-radius, 18px);overflow:hidden;border:1.5px solid var(--line, #DAE3F0);${opts.style || ''}">` +
-      backdropSvg +
-      `<canvas class="wm-store-actor-canvas" width="${w}" height="${h}" data-wm-store-actors="${serialized}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"></canvas>` +
+    return `<div class="wm-store-stage" data-wm-store-stage="1" data-wm-store-telemetry="${storeTelemetry}" data-wm-rig="storeStage" data-wm-state="${escHtml(activeStates.join('|') || 'idle')}" data-wm-progress="${clamp(sT / 12).toFixed(3)}" style="position:relative;width:100%;height:${stageH}px;border-radius:var(--wm-radius, 18px);overflow:hidden;border:1.5px solid var(--line, #DAE3F0);background:${outerBg};${opts.style || ''}">` +
+      `<div class="wm-store-fit" style="position:absolute;left:50%;top:0;width:${w}px;height:${h}px;transform:translateX(-50%) scale(${fitScale.toFixed(5)});transform-origin:top center;">` +
+      `<div class="wm-store-camera" style="position:absolute;inset:0;width:${w}px;height:${h}px;${camTransform}">` +
+      bgLayerHtml +
+      behindCanvasHtml +
+      fgLayerHtml +
+      frontCanvasHtml +
       bubblesHtml.join('') +
+      `</div>` +
+      `</div>` +
       focusOverlay +
       `</div>`;
   }
@@ -2424,8 +2504,8 @@
         }, imgs);
         if (AUDITOR && typeof AUDITOR.recordActor === 'function' && bounds) {
           AUDITOR.recordActor(a.id || `actor_${i}`, {
-            rootX: ox + bounds.rootX * sx,
-            footY: oy + bounds.footY * sy,
+            rootX: bounds.rootX,
+            footY: bounds.footY,
             headRect: scaleRect(bounds.headRect),
             bodyRect: scaleRect(bounds.bodyRect),
           }, ws);
@@ -2587,12 +2667,21 @@
             sigParts.push(`T:${Math.round(r.left / 20)},${Math.round(r.top / 20)}:${(el.textContent || '').trim().slice(0, 12)}`);
           }
         }
-        // Include SVG stroke animation progress in signature so pure SVG path growth counts as real visual evolution
-        const svgAnimated = domStage.querySelectorAll('svg [stroke-dashoffset]');
+        // Include SVG stroke, mechanism node states, and SVG/inline transforms in signature so bespoke SVG animation counts as real visual evolution
+        const svgAnimated = domStage.querySelectorAll('svg [stroke-dashoffset], svg [data-mechanism-node], svg [transform], svg [style*="transform"]');
         for (let i = 0; i < svgAnimated.length; i++) {
           const el = svgAnimated[i];
-          const off = parseFloat(el.getAttribute('stroke-dashoffset') || '0');
-          if (Number.isFinite(off)) sigParts.push(`sd${i}:${Math.round(off / 5)}`);
+          if (el.hasAttribute('stroke-dashoffset')) {
+            const off = parseFloat(el.getAttribute('stroke-dashoffset') || '0');
+            if (Number.isFinite(off)) sigParts.push(`sd${i}:${Math.round(off / 5)}`);
+          }
+          if (el.hasAttribute('data-mechanism-node')) {
+            sigParts.push(`mn:${el.getAttribute('data-mechanism-node')}=${el.getAttribute('data-state') || ''}`);
+          }
+          const attrTf = el.getAttribute('transform');
+          if (attrTf) sigParts.push(`stf${i}:${attrTf.replace(/\s+/g, '')}`);
+          const styleTf = el.style && el.style.transform;
+          if (styleTf) sigParts.push(`itf${i}:${styleTf.replace(/\s+/g, '')}`);
         }
       }
       const coverage = clamp(coveredPx2 / mainArea, 0, 1);

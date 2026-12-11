@@ -1,4 +1,4 @@
 interface:
-  display_name: "酷果星创课程设计与制作（2.3.0）"
-  short_description: "2.3.0 去 PPT/Excel 卡片感 + Keynote 级构件生命周期（WM.actor）与聚焦归位（WM.focusDockStage）、虚拟摄像机（WM.cameraRig）、Magic Move 2.0 跨场神奇移动、分段全景预览墙与手机大字号硬门禁"
-  default_prompt: "使用 $corporate-training-motion（2.3.0）设计或继续制作当前课程：彻底去 PPT 母版壳子与卡片墙，优先使用 WM.focusDockStage、WM.actor、WM.cameraRig、WM.svgMorph 与 data-magic 跨场神奇移动，严格执行 80-v10-html-svg-director-and-review.md 与 81-v10-web-motion-menu.md，通过 build_scene_preview.mjs 与 audit_live_preview.mjs 完成全景分镜预览墙及 S/B/C 体检后再交用户拍板并同源渲染 MP4。"
+  display_name: "酷果星创课程设计与制作（3.1.0）"
+  short_description: "3.1.0 模块化 11 Skill 协作架构 + 5 套可复用 APR 门店实景、脚底接地与防穿模规范、两段式镜头推移与跨模块独立视觉质检"
+  default_prompt: "使用 $corporate-training-motion（3.1.0）设计或继续制作当前课程：严格按 5 阶段串行路由（course-source-ingest → course-outliner → course-scriptwriter → video-director-hub → video-render-delivery）协作，结合 4 大视觉/动效/质检/音频专业模块与 5 套 APR 门店实景库，通过全景预览墙与独立质检后再同源压制 MP4。"

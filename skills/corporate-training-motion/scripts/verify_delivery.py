@@ -8,10 +8,23 @@ Note: Technical pass never substitutes for human/visual listening and aesthetics
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
+import sys
 import unicodedata
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+try:
+    from workbench.runtime import ensure_macos_path
+    ensure_macos_path()
+except Exception:
+    for _p in ('/opt/homebrew/bin', '/usr/local/bin'):
+        if os.path.isdir(_p) and _p not in os.environ.get('PATH', '').split(os.pathsep):
+            os.environ['PATH'] = os.environ.get('PATH', '') + os.pathsep + _p
 
 
 def probe(path: Path) -> dict:
@@ -68,14 +81,25 @@ def sample_frames_rgb(video: Path, frame_indices: list, stream_index: int) -> di
     return out
 
 
+def _bytes_mae(buf_a: bytes, buf_b: bytes) -> float:
+    """Mean absolute difference across equal-length RGB byte buffers (with numpy or pure-Python fallback, BUG-008)."""
+    try:
+        import numpy as np
+        a = np.frombuffer(buf_a, dtype=np.uint8).astype(np.float32)
+        b = np.frombuffer(buf_b, dtype=np.uint8).astype(np.float32)
+        return float(np.mean(np.abs(a - b))) if len(a) else 0.0
+    except ImportError:
+        n = min(len(buf_a), len(buf_b))
+        if not n:
+            return 0.0
+        return sum(abs(x - y) for x, y in zip(buf_a[:n], buf_b[:n])) / float(n)
+
+
 def _main_canvas_mae(buf_a: bytes, buf_b: bytes) -> float:
     """Compare main content canvas (rows 36..144 of 180px, excluding top chrome/cheat-bar band & bottom caption zone)."""
-    import numpy as np
-    # Exclude top 20% (y < 216px at 1080p: quiet top bar + L1 headline / any fake beat-rail bar)
-    # and bottom 20% (y >= 864px: subtitle + segmented progress bar).
-    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
-    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
-    return float(np.mean(np.abs(arr_a - arr_b)))
+    row_stride = 320 * 3
+    lo, hi = 36 * row_stride, 144 * row_stride
+    return _bytes_mae(buf_a[lo:hi], buf_b[lo:hi])
 
 
 def _coarse_structure_stats(buf_a: bytes, buf_b: bytes) -> tuple:
@@ -84,16 +108,37 @@ def _coarse_structure_stats(buf_a: bytes, buf_b: bytes) -> tuple:
     Excludes top chrome/cheat-rail band (rows 0..35) and bottom caption/progress band (rows 144..179)
     so a fake top progress bar can never spoof content motion.
     """
-    import numpy as np
-    arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
-    arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
-    # 108 = 6 * 18, 320 = 20 * 16 -> 6x20 coarse grid
-    coarse_a = arr_a.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
-    coarse_b = arr_b.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
-    block_diff = np.mean(np.abs(coarse_a - coarse_b), axis=2)
-    coarse_mae = float(np.mean(block_diff))
-    top3_blk = float(np.mean(np.sort(block_diff.ravel())[-3:]))
-    return coarse_mae, top3_blk
+    try:
+        import numpy as np
+        arr_a = np.frombuffer(buf_a, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
+        arr_b = np.frombuffer(buf_b, dtype=np.uint8).reshape(180, 320, 3)[36:144].astype(np.float32)
+        coarse_a = arr_a.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
+        coarse_b = arr_b.reshape(6, 18, 20, 16, 3).mean(axis=(1, 3))
+        block_diff = np.mean(np.abs(coarse_a - coarse_b), axis=2)
+        coarse_mae = float(np.mean(block_diff))
+        top3_blk = float(np.mean(np.sort(block_diff.ravel())[-3:]))
+        return coarse_mae, top3_blk
+    except ImportError:
+        row_stride = 320 * 3
+        block_diffs = []
+        pix_per_block = 18 * 16
+        for br in range(6):
+            r0 = 36 + br * 18
+            for bc in range(20):
+                c0 = bc * 16 * 3
+                sa = [0, 0, 0]
+                sb = [0, 0, 0]
+                for dr in range(18):
+                    base = (r0 + dr) * row_stride + c0
+                    sl_a = buf_a[base:base + 48]
+                    sl_b = buf_b[base:base + 48]
+                    sa[0] += sum(sl_a[0::3]); sa[1] += sum(sl_a[1::3]); sa[2] += sum(sl_a[2::3])
+                    sb[0] += sum(sl_b[0::3]); sb[1] += sum(sl_b[1::3]); sb[2] += sum(sl_b[2::3])
+                d = (abs(sa[0] - sb[0]) + abs(sa[1] - sb[1]) + abs(sa[2] - sb[2])) / (3.0 * pix_per_block)
+                block_diffs.append(d)
+        coarse_mae = sum(block_diffs) / float(len(block_diffs) or 1)
+        top3_blk = sum(sorted(block_diffs)[-3:]) / 3.0 if block_diffs else 0.0
+        return coarse_mae, top3_blk
 
 
 def _coarse_structure_mae(buf_a: bytes, buf_b: bytes) -> float:
@@ -268,7 +313,8 @@ def check_beat_visual_pacing(video: Path, stream_index: int, fps: float, total_d
 
 def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
                        max_consecutive_card_box: int = 2,
-                       max_summary_board_ratio: float = 0.22) -> dict:
+                       max_summary_board_ratio: float = 0.22,
+                       progress_bar_enabled: bool = True) -> dict:
     """Validate DirectorStage render_audit.json telemetry as a non-negotiable v9.0 hard gate."""
     data = json.loads(audit_path.read_text(encoding='utf-8'))
     errors = []
@@ -276,7 +322,12 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     overlaps = data.get('text_actor_overlap_violations') or []
     replays = data.get('scene_replay_violations') or []
     sways = data.get('camera_sway_violations') or []
-    gratuitous_cams = data.get('gratuitous_camera_motion_violations') or []
+    raw_gratuitous = data.get('gratuitous_camera_motion_violations') or []
+    # BUG-003: Allow declared intentional smooth camera motion (e.g. ken_burns / slow_push_in) with zero direction reversals
+    gratuitous_cams = [
+        g for g in raw_gratuitous
+        if not (isinstance(g, dict) and g.get('intentional_camera') is True and int(g.get('direction_reversals', 0)) == 0)
+    ]
     liveness_violations = data.get('scene_liveness_violations') or []
     spoiler_dumps = data.get('opening_spoiler_dump_violations') or []
     opacity_lightups = data.get('opacity_lightup_violations') or []
@@ -450,17 +501,20 @@ def check_render_audit(audit_path: Path, max_card_box_ratio: float = 0.25,
     # (`DS.steadyCamera()` or discrete `DS.evalShotCuts()`); motion is enforced via element liveness
     # (`scene_liveness_violations` + `static_ppt_grid_violations`) and anti-drift (`gratuitous_camera_motion_violations`).
     for c in cams:
+        if c.get('intentional_camera') is True and int(c.get('direction_reversals', 0)) == 0:
+            continue
         if int(c.get('continuous_drift_frames', 0)) >= 4 and (
             float(c.get('zoom_span', 0.0)) > 0.008 or float(c.get('pan_span_px', 0.0)) > 6.0
         ) and not gratuitous_cams:
             errors.append(
-                f'检测到场景 {c.get("scene_id")} 存在缓慢推进/平移漂移运镜（连续漂移 {c.get("continuous_drift_frames")} 帧），请改为锁定机位或分镜切景'
+                f'检测到场景 {c.get("scene_id")} 存在缓慢推进/平移漂移运镜（连续漂移 {c.get("continuous_drift_frames")} 帧），请改为锁定机位、分镜切景或显式声明 DS.kenBurnsCamera()'
             )
             break
 
     pb = data.get('progress_bar_summary')
     total_beats = int(data.get('total_beats', 0))
-    if total_beats >= 12:
+    pb_explicitly_disabled = (not progress_bar_enabled) or (isinstance(pb, dict) and pb.get('mode') == 'disabled')
+    if total_beats >= 12 and not pb_explicitly_disabled:
         if not isinstance(pb, dict) or pb.get('mode') != 'segmented' or int(pb.get('segment_count', 0)) < 2:
             errors.append(
                 '未检测到分段章节进度条（禁止退化为单根总进度条），请调用 VisualMetaphors.drawSegmentedProgressBar + DirectorStage.buildNavSegments 并记录 auditor.recordProgressBar()'
@@ -580,12 +634,68 @@ def check_blueprint_render_parity(blueprint_path: Path, audit_path: Path) -> dic
     return {'checked_scenes': checked, 'errors': errors}
 
 
+def measure_loudness_ebur128(video: Path, audio_stream_index: int = None) -> dict:
+    """Measure EBU R128 Integrated Loudness (LUFS), LRA (LU), and True Peak (dBTP) via FFmpeg (BUG-009)."""
+    map_arg = f'0:{audio_stream_index}' if audio_stream_index is not None else '0:a:0'
+    proc = subprocess.run([
+        'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-v', 'info',
+        '-i', str(video), '-map', map_arg, '-af', 'ebur128=peak=true', '-f', 'null', '-',
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    stderr = proc.stderr or ''
+    summary_idx = stderr.rfind('Summary:')
+    summary_text = stderr[summary_idx:] if summary_idx >= 0 else stderr
+    i_match = re.search(r'I:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*LUFS', summary_text)
+    lra_match = re.search(r'LRA:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*LU', summary_text)
+    peak_match = re.search(r'Peak:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dBFS', summary_text)
+    return {
+        'ok': proc.returncode == 0 and i_match is not None,
+        'integrated_lufs': float(i_match.group(1)) if i_match else None,
+        'lra_lu': float(lra_match.group(1)) if lra_match else None,
+        'true_peak_dbtp': float(peak_match.group(1)) if peak_match else None,
+    }
+
+
+def detect_black_and_freeze(video: Path, video_stream_index: int = 0,
+                            black_min_sec: float = 0.3, freeze_min_sec: float = 2.5) -> dict:
+    """Scan rendered video for black frames (>= 0.3s) and long freezes (>= 2.5s) via FFmpeg (BUG-V11)."""
+    proc = subprocess.run([
+        'ffmpeg', '-nostdin', '-hide_banner', '-nostats', '-v', 'info',
+        '-i', str(video), '-map', f'0:{video_stream_index}',
+        '-vf', f'blackdetect=d={black_min_sec}:pix_th=0.10,freezedetect=n=-60dB:d={freeze_min_sec}',
+        '-f', 'null', '-',
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    stderr = proc.stderr or ''
+    blacks = []
+    for m in re.finditer(r'black_start:([0-9.]+)\s+black_end:([0-9.]+)\s+black_duration:([0-9.]+)', stderr):
+        blacks.append({
+            'start': round(float(m.group(1)), 3),
+            'end': round(float(m.group(2)), 3),
+            'duration': round(float(m.group(3)), 3),
+        })
+    freezes = []
+    for m in re.finditer(r'freeze_start:\s*([0-9.]+).*?freeze_end:\s*([0-9.]+)\s+freeze_duration:\s*([0-9.]+)', stderr, re.S):
+        freezes.append({
+            'start': round(float(m.group(1)), 3),
+            'end': round(float(m.group(2)), 3),
+            'duration': round(float(m.group(3)), 3),
+        })
+    return {
+        'ok': proc.returncode == 0 and len(blacks) == 0,
+        'black_segments': blacks,
+        'freeze_segments': freezes,
+    }
+
+
 def verify_video(video: Path, srt: Path = None, cover: Path = None,
                  require_attached_pic: bool = False, check_first_frame_cover: bool = True,
                  strict_no_punctuation: bool = True, max_srt_chars: int = 28,
                  timeline: Path = None, visual_audit: Path = None,
                  render_audit: Path = None, strict_ppt_guard: bool = False,
-                 visual_blueprint: Path = None) -> dict:
+                 visual_blueprint: Path = None, state_json: Path = None,
+                 progress_bar_enabled: bool = None, skip_loudness: bool = False,
+                 target_lufs_min: float = -15.0, target_lufs_max: float = -13.0,
+                 max_true_peak: float = -1.0, expected_fps: float = None,
+                 skip_black_check: bool = False) -> dict:
     errors = []
     warnings = []
     report = {'video': str(video), 'ok': False, 'errors': errors, 'warnings': warnings, 'checks': {}}
@@ -613,10 +723,38 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
         errors.append(f'分辨率非 1920x1080: {v.get("width")}x{v.get("height")}')
     if v.get('pix_fmt') != 'yuv420p':
         errors.append(f'像素格式非 yuv420p: {v.get("pix_fmt")}')
+    # BUG-V11: Assert expected frame rate (default 30fps or state.json fps; pass 0 to skip)
+    actual_fps = _parse_fps(v.get('avg_frame_rate') or v.get('r_frame_rate'))
+    target_fps = expected_fps
+    if target_fps is None:
+        target_fps = 30.0
+        if state_json is not None and state_json.is_file():
+            try:
+                st_fps = json.loads(state_json.read_text(encoding='utf-8')).get('fps')
+                if st_fps:
+                    target_fps = float(st_fps)
+            except Exception:
+                pass
+    if target_fps and target_fps > 0 and abs(actual_fps - float(target_fps)) > 0.5:
+        errors.append(f'成片帧率不达标（实测 {actual_fps:.2f}fps，要求 {float(target_fps):.0f}fps），请统一重采样输出')
     if a.get('sample_rate') != '48000':
         errors.append(f'音频采样率非 48000Hz: {a.get("sample_rate")}')
     if dur <= 0:
         errors.append('视频时长无效')
+
+    if not skip_black_check:
+        bf = detect_black_and_freeze(video, v['index'])
+        report['checks']['black_and_freeze'] = bf
+        if bf['black_segments']:
+            b0 = bf['black_segments'][0]
+            errors.append(
+                f'检测到 {len(bf["black_segments"])} 处异常黑帧（如 {b0["start"]}s–{b0["end"]}s 持续 {b0["duration"]}s），禁止交付含黑屏片段'
+            )
+        if bf['freeze_segments']:
+            f0 = bf['freeze_segments'][0]
+            warnings.append(
+                f'检测到 {len(bf["freeze_segments"])} 处长静帧（如 {f0["start"]}s–{f0["end"]}s 持续 {f0["duration"]}s），请人工核查是否符合预期'
+            )
 
     if require_attached_pic and not attached:
         errors.append('容器缺少 attached_pic 封面流')
@@ -647,16 +785,33 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
     if tail_db > -18.0:
         warnings.append(f'最后 0.15s 峰值较高 ({tail_db:.1f} dB)，请人工确认尾句完整无截断或多余起音')
 
+    # EBU R128 loudness & True Peak gate (BUG-009): target -14 +/- 1 LUFS, True Peak <= -1.0 dBTP
+    if not skip_loudness:
+        loud = measure_loudness_ebur128(video, a['index'])
+        report['checks']['loudness'] = loud
+        if not loud.get('ok') or loud.get('integrated_lufs') is None:
+            errors.append('无法通过 FFmpeg ebur128 测量成片响度（LUFS / True Peak）')
+        else:
+            lufs = loud['integrated_lufs']
+            tp = loud.get('true_peak_dbtp')
+            if lufs < target_lufs_min or lufs > target_lufs_max:
+                errors.append(
+                    f'成片响度超出标准范围（实测 {lufs:.1f} LUFS，目标 {target_lufs_min:.1f}..{target_lufs_max:.1f} LUFS），请经过 loudnorm=-14 LUFS 归一化后重新封装'
+                )
+            if tp is not None and tp > max_true_peak:
+                errors.append(
+                    f'成片音频真峰值过高（实测 {tp:.2f} dBTP > {max_true_peak:.1f} dBTP 上限），存在削波失真风险'
+                )
+
     # Cover frame 0 vs frame 1 check (must not linger on static cover beyond frame 0)
     if check_first_frame_cover and cover and cover.is_file():
-        import numpy as np
-        f0 = np.frombuffer(frame_rgb(video, 0, v['index']), dtype=np.uint8).astype(np.float32)
-        f1 = np.frombuffer(frame_rgb(video, 1, v['index']), dtype=np.uint8).astype(np.float32)
-        cov = np.frombuffer(subprocess.check_output([
+        f0 = frame_rgb(video, 0, v['index'])
+        f1 = frame_rgb(video, 1, v['index'])
+        cov = subprocess.check_output([
             'ffmpeg', '-v', 'error', '-i', str(cover), '-vf', 'scale=320:180,format=rgb24', '-f', 'rawvideo', '-',
-        ]), dtype=np.uint8).astype(np.float32)
-        diff0 = float(np.mean(np.abs(f0 - cov)))
-        diff1 = float(np.mean(np.abs(f1 - cov)))
+        ])
+        diff0 = _bytes_mae(f0, cov)
+        diff1 = _bytes_mae(f1, cov)
         report['checks']['cover_frame0_mae'] = round(diff0, 2)
         report['checks']['cover_frame1_mae'] = round(diff1, 2)
         if diff0 > 12.0:
@@ -695,12 +850,22 @@ def verify_video(video: Path, srt: Path = None, cover: Path = None,
                     break
             report['checks']['srt_cues'] = len(cues)
 
+    effective_pb = True if progress_bar_enabled is None else bool(progress_bar_enabled)
+    if progress_bar_enabled is None and state_json is not None and state_json.is_file():
+        try:
+            st = json.loads(state_json.read_text(encoding='utf-8'))
+            prefs = (st.get('specs') or {}).get('director_preferences') or {}
+            if 'bottom_progress_bar' in prefs:
+                effective_pb = bool(prefs['bottom_progress_bar'])
+        except Exception:
+            pass
+
     steady_scenes = set()
     if render_audit is not None:
         if not render_audit.is_file():
             errors.append(f'渲染遥测审计文件不存在: {render_audit}')
         else:
-            ra = check_render_audit(render_audit)
+            ra = check_render_audit(render_audit, progress_bar_enabled=effective_pb)
             report['checks']['render_audit'] = ra
             steady_scenes = set(ra.get('steady_scenes') or [])
             errors.extend(ra['errors'])
@@ -776,6 +941,14 @@ def main():
     p.add_argument('--visual-audit', type=Path, help='Optional per-beat screen_chars / visual_metaphor audit JSON')
     p.add_argument('--render-audit', type=Path, help='v9.0 DirectorStage render_audit.json hard gate (blocks floating walk, overlap, redundancy, double headline, pattern repeat, PPT >25%%, dead camera)')
     p.add_argument('--visual-blueprint', type=Path, help='v9.0 visual-blueprint.json diversity & anti-redundancy check')
+    p.add_argument('--state-json', type=Path, help='Optional versions/vX/state.json to sync bottom_progress_bar preference')
+    p.add_argument('--no-progress-bar', action='store_true', help='Skip segmented progress bar requirement when progress bar is disabled')
+    p.add_argument('--skip-loudness', action='store_true', help='Skip EBU R128 loudness & True Peak gate')
+    p.add_argument('--target-lufs-min', type=float, default=-15.0)
+    p.add_argument('--target-lufs-max', type=float, default=-13.0)
+    p.add_argument('--max-true-peak', type=float, default=-1.0)
+    p.add_argument('--expected-fps', type=float, default=None, help='Expected frame rate (default 30 or state.json fps; pass 0 to disable)')
+    p.add_argument('--skip-black-check', action='store_true', help='Skip blackdetect/freezedetect scan')
     p.add_argument('--strict-ppt-guard', action='store_true', help='Fail instead of warn when PPT stagnation, animation replay, or dense text is found')
     p.add_argument('--require-attached-pic', action='store_true')
     p.add_argument('--no-first-frame-cover', action='store_true')
@@ -791,6 +964,14 @@ def main():
         render_audit=args.render_audit,
         strict_ppt_guard=args.strict_ppt_guard,
         visual_blueprint=args.visual_blueprint,
+        state_json=args.state_json,
+        progress_bar_enabled=False if args.no_progress_bar else None,
+        skip_loudness=args.skip_loudness,
+        target_lufs_min=args.target_lufs_min,
+        target_lufs_max=args.target_lufs_max,
+        max_true_peak=args.max_true_peak,
+        expected_fps=args.expected_fps,
+        skip_black_check=args.skip_black_check,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
     raise SystemExit(0 if res['ok'] else 1)

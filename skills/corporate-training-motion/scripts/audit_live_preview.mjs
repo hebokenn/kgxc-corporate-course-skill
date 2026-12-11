@@ -14,6 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { ensureMacosPath } from './gate_guard.mjs';
+
+ensureMacosPath();
 
 function findChrome() {
   const cands = [
@@ -30,13 +33,15 @@ function findChrome() {
 }
 
 function parseArgs(argv) {
-  const out = { port: 9394 };
+  const out = { port: 9394, showProgressBar: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--preview') out.preview = argv[++i];
     else if (a === '--out-dir') out.outDir = argv[++i];
     else if (a === '--port') out.port = parseInt(argv[++i], 10);
     else if (a === '--style') out.style = argv[++i];
+    else if (a === '--no-progress-bar') out.showProgressBar = false;
+    else if (a === '--progress-bar') out.showProgressBar = true;
   }
   return out;
 }
@@ -147,7 +152,9 @@ async function main() {
       expression: `(() => {
         window.__PREVIEW_API__.setHudVisible(false);
         ${args.style ? `window.__PREVIEW_API__.setStyle(${JSON.stringify(args.style)});` : ''}
-        if (typeof window.initAudit === 'function') window.initAudit({ previewMode: true });
+        ${args.showProgressBar !== null ? `window.__SHOW_PROGRESS_BAR__ = ${JSON.stringify(args.showProgressBar)};` : ''}
+        const pbOn = window.__SHOW_PROGRESS_BAR__ !== false && window.__DATA__?.epMeta?.show_progress_bar !== false && window.__DATA__?.epMeta?.bottom_progress_bar !== false;
+        if (typeof window.initAudit === 'function') window.initAudit({ previewMode: true, captionTopY: pbOn ? 894 : 942 });
         return {
           fps: window.__PREVIEW_API__.fps,
           totalDur: window.__PREVIEW_API__.totalDur,
@@ -165,6 +172,8 @@ async function main() {
     const fps = info.fps || 60;
     const violations = [];
     const snapshots = [];
+    const contactSheets = [];
+    const contactSheetDir = path.join(absOut, 'contact_sheets');
     const ROLE_PREFIX_RE = /^(?:(?:旁白|讲师|主播|主持人|老师|店长|黑衣店长|店员|蓝衣店员|导购|销售|顾问|客服|顾客|客户|老板|采购|行政|财务|经理|主管|员工|新人|学员|路人|[甲乙丙丁AB]|小[\u4e00-\u9fff]|[\u4e00-\u9fff]{1,2}(?:工|总|姐|哥|叔|姨|经理|主管|店长|店员|老师|先生|女士|同学))(?:[（(][^）)]{1,14}[）)])?|[\u4e00-\u9fffA-Za-z0-9]{1,6}[（(][^）)]{1,14}[）)])\s*[：:]\s*/;
     const ROLE_SPACE_PREFIX_RE = /^(?:旁白|讲师|主播|主持人|黑衣店长|蓝衣店员|陈工|林主管)\s+/;
 
@@ -266,6 +275,7 @@ async function main() {
 
       const blankCheckpoints = [];
       const beatProbes = [];
+      const sceneShots = [];
       let reportedNarratorMisuse = false;
 
       for (const cp of checkpoints) {
@@ -372,6 +382,46 @@ async function main() {
           const fpath = path.join(absOut, fname);
           fs.writeFileSync(fpath, Buffer.from(shot.data, 'base64'));
           snapshots.push({ scene_id: seg.scene_id, tag: cp.tag, t: Number(cp.t.toFixed(2)), file: fpath });
+          if (shot?.data) sceneShots.push({ tag: cp.tag, t: Number(cp.t.toFixed(2)), data: shot.data });
+        }
+      }
+
+      if (sceneShots.length > 0) {
+        const stitchRes = await cdp.send('Runtime.evaluate', {
+          awaitPromise: true,
+          returnByValue: true,
+          expression: `(async () => {
+            const shots = ${JSON.stringify(sceneShots)};
+            const cols = shots.length;
+            const pad = 12;
+            const tileW = Math.floor((1280 - pad * (cols + 1)) / cols);
+            const tileH = Math.round(tileW * 9 / 16);
+            const headerH = 26;
+            const c = document.createElement('canvas');
+            c.width = 1280;
+            c.height = tileH + headerH + pad * 2;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, c.width, c.height);
+            for (let i = 0; i < shots.length; i++) {
+              const img = new Image();
+              await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/jpeg;base64,' + shots[i].data; });
+              const x = pad + i * (tileW + pad);
+              ctx.drawImage(img, x, pad + headerH, tileW, tileH);
+              ctx.fillStyle = '#e2e8f0';
+              ctx.font = 'bold 14px sans-serif';
+              ctx.fillText(shots[i].tag + ' @ ' + shots[i].t + 's', x + 4, pad + 18);
+            }
+            return c.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+          })()`,
+        });
+        const sheetB64 = stitchRes?.result?.value;
+        if (sheetB64) {
+          fs.mkdirSync(contactSheetDir, { recursive: true });
+          const safeSid = String(seg.scene_id).replace(/[^a-zA-Z0-9_-]/g, '_');
+          const sheetPath = path.join(contactSheetDir, `contact_sheet_${safeSid}.png`);
+          fs.writeFileSync(sheetPath, Buffer.from(sheetB64, 'base64'));
+          contactSheets.push({ scene_id: seg.scene_id, path: sheetPath, frames: sceneShots.length });
         }
       }
 
@@ -518,6 +568,7 @@ async function main() {
       violation_count: violations.length,
       violations,
       snapshots,
+      contact_sheets: contactSheets,
     };
     const repPath = path.join(absOut, 'preview_audit.json');
     fs.writeFileSync(repPath, JSON.stringify(report, null, 2), 'utf8');

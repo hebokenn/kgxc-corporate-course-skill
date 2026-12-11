@@ -1,0 +1,10 @@
+{
+  "name": "video-layout-aesthetics",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "19b0ed5ff6ac0aefaa88eee712ace3293497e03c963f7ed5312d61857d92e78e",
+    "assets/layout-aesthetics.css": "e7f553c6136cf6d0bf4edfb2bed47a929e9cdee81dbc9ac4a07e567e3e379a2a",
+    "references/scene-elements.md": "a6646701ae269a5be560c76869414df7f4431ea15aeedbeb3bfd762bd8d229ee"
+  }
+}

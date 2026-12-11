@@ -214,7 +214,7 @@ console.log('JS_V8_OK');
                 'gratuitous_camera_motion_violations': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'continuous_drift_frames': 90, 'zoom_span': 0.045, 'pan_span_px': 36}],
                 'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.045, 'pan_span_px': 36, 'continuous_drift_frames': 90}],
             }), encoding='utf-8')
-            bad_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=bad_audit)
+            bad_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=bad_audit, expected_fps=24.0, skip_loudness=True, skip_black_check=True)
             self.assertFalse(bad_res['ok'])
             self.assertEqual(len(bad_res['errors']), 6, bad_res['errors'])
 
@@ -233,7 +233,7 @@ console.log('JS_V8_OK');
                 'scene_liveness_violations': [],
                 'camera_summary': [{'scene_id': 's1', 'layout_kind': 'cinematic_store', 'frames': 96, 'zoom_span': 0.45, 'pan_span_px': 120, 'continuous_drift_frames': 0, 'shot_cut_count': 2}],
             }), encoding='utf-8')
-            good_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=good_audit)
+            good_res = verify_delivery.verify_video(replay_vid, check_first_frame_cover=False, render_audit=good_audit, expected_fps=24.0, skip_loudness=True, skip_black_check=True)
             self.assertTrue(good_res['ok'], good_res)
 
     def test_v8_1_speech_onset_anchors_hold_camera_and_sway_reveal_gates(self):
@@ -463,7 +463,7 @@ console.log('SEG_BAR_JS_OK');
             }
             bad_p = p / 'missing_seg.json'
             bad_p.write_text(json.dumps(base_audit), encoding='utf-8')
-            bad_res = verify_delivery.verify_video(vid, check_first_frame_cover=False, render_audit=bad_p)
+            bad_res = verify_delivery.verify_video(vid, check_first_frame_cover=False, render_audit=bad_p, expected_fps=24.0, skip_loudness=True, skip_black_check=True)
             self.assertFalse(bad_res['ok'])
             self.assertTrue(any('分段章节进度条' in e for e in bad_res['errors']), bad_res['errors'])
 
@@ -473,7 +473,7 @@ console.log('SEG_BAR_JS_OK');
                 'labels': ['A', 'B', 'C', 'D', 'E', 'F'], 'bar_top_y': 1032, 'visited_segments': 6,
             })
             good_p.write_text(json.dumps(good_audit), encoding='utf-8')
-            good_res = verify_delivery.verify_video(vid, check_first_frame_cover=False, render_audit=good_p)
+            good_res = verify_delivery.verify_video(vid, check_first_frame_cover=False, render_audit=good_p, expected_fps=24.0, skip_loudness=True, skip_black_check=True)
             self.assertTrue(good_res['ok'], good_res)
 
     def test_v812_tts_punctuation_and_zero_token_tail_guard(self):
@@ -524,7 +524,7 @@ const CA = window.CourseActorsCute;
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.1');
+assert.equal(DS.VERSION, '3.1.0');
 assert.ok(CA.VALID_HELD_PROPS.includes('phone'));
 assert.ok(CA.VALID_HELD_PROPS.includes('qr_card'));
 
@@ -931,7 +931,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.1');
+assert.equal(DS.VERSION, '3.1.0');
 assert.equal(VM.GRID_12.cols, 12);
 const left7 = VM.gridCols(1, 7);
 const right5 = VM.gridCols(8, 5);
@@ -1401,7 +1401,7 @@ eval(fs.readFileSync({json.dumps(str(MOTION_DIR / 'director_stage.js'))}, 'utf8'
 const VM = window.VisualMetaphors;
 const DS = window.DirectorStage;
 
-assert.equal(DS.VERSION, '2.3.1');
+assert.equal(DS.VERSION, '3.1.0');
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('hero_to_dock'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('center_grow_row'));
 assert.ok(DS.CHOREOGRAPHY_MODES.includes('full_to_split'));
@@ -1696,7 +1696,7 @@ console.log(JSON.stringify({{
         parsed = json.loads(out)
         self.assertEqual(parsed['glyphs'], 1)
         self.assertGreaterEqual(parsed['media'], 2)
-        self.assertTrue(any('糊图' in r for r in parsed['reasons']))
+        self.assertTrue(any(('糊图' in r or '发糊' in r) for r in parsed['reasons']))
         self.assertTrue(any('连续复用' in r for r in parsed['reasons']))
 
         # 3. verify_delivery.check_render_audit fails on missing_glyph_violations & media_reuse_violations
@@ -2115,7 +2115,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '2.3.1');
+assert.equal(DS.VERSION, '3.1.0');
 assert.equal(WM.spring(0, 0.5), 0);
 assert.ok(WM.spring(0.8, 0, {{ preset: 'snappy' }}) > 0.9);
 assert.ok(WM.spring(0.25, 0, {{ preset: 'bouncy' }}) > 0.5);
@@ -2235,7 +2235,7 @@ vm.runInContext(fs.readFileSync({json.dumps(str(wm_js))}, 'utf8'), sandbox);
 const DS = sandbox.window.DirectorStage;
 const WM = sandbox.window.WebMotion;
 
-assert.equal(DS.VERSION, '2.3.1');
+assert.equal(DS.VERSION, '3.1.0');
 
 const cg = WM.conveyorGate([
   {{ id: 'o1', title: '正常订单', status: 'pass', at: 0.2 }},

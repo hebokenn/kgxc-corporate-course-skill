@@ -77,8 +77,9 @@ def plan_core(old, new):
     data = json.loads(release_json.read_text(encoding='utf-8'))
     data['version'] = new
     versions = data.setdefault('skill_versions', {})
-    if 'corporate-training-motion' in versions:
-        versions['corporate-training-motion'] = new
+    for skill_name, skill_ver in list(versions.items()):
+        if skill_name == 'corporate-training-motion' or skill_ver == old:
+            versions[skill_name] = new
     status = data.get('release_status', '')
     if status.startswith(old):
         data['release_status'] = new + status[len(old):]

@@ -1,0 +1,10 @@
+{
+  "name": "video-asset-visual-qa",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "201cd29a01158ec918ee6a672c035fdd45802d02846858a166069939fe2f2d78",
+    "references/delivery-final-qa.md": "9cf2bad1f8f3a8d261b53e710dc968395bcf92096dc4ea7b3fee22798c331180",
+    "scripts/audit_asset_and_geometry.mjs": "c924233fa8196f355461acc99babad4e4d1109865624654e85a049caf09ab353"
+  }
+}

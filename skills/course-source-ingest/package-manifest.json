@@ -1,0 +1,10 @@
+{
+  "name": "course-source-ingest",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "2b61d10055036e41456c77c8315d4dc0f3dfcc21a2fb84695dd13272b7ba0708",
+    "config/asr-glossary-default.json": "79b6cc04045dbe3e3581cfe328493bbc40ab2ef59beb8318fe746cfc2d8205b1",
+    "scripts/ingest_sources.py": "b2f01dc12a22c9021badf1732ce0863b6d9c3498c1d58871849546c9f07e2413"
+  }
+}

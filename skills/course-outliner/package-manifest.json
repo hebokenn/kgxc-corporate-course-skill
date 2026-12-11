@@ -1,0 +1,9 @@
+{
+  "name": "course-outliner",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "455f897ec76452e1a53b42e8ad3f8eff716df8116cea045cb805d8846e63fc47",
+    "scripts/check_outline.py": "cb655615010caf4ce56954050dcbeb9a2df1ef8c0b613024b56637ee14540f31"
+  }
+}

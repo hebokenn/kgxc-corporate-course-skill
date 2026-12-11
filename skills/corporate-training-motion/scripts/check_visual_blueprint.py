@@ -49,7 +49,7 @@ BUILTIN_SINGLE_USE_STAGES = {
     'stamp_verdict', 'radar_zones', 'stage_3d',
 }
 LAZY_MOTION_PLAN_RE = re.compile(
-    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|缓慢推进|慢推|匀速推进|左右摇晃|左右晃动|镜头漂移|微推|ken\s*burns|开场画满|全屏画满|开场铺满|提前画出|预先铺满|逐步点亮|变亮展示|先灰后亮|像素密度|铺满率|vDim|dim-opacity|四列卡片|三列等宽)',
+    r'(原地淡入|静态展示|套模板|虚线占位|固定网格|待定|TBD|placeholder|左右摇晃|左右晃动|镜头漂移|开场画满|全屏画满|开场铺满|提前画出|预先铺满|逐步点亮|变亮展示|先灰后亮|像素密度|铺满率|vDim|dim-opacity|四列卡片|三列等宽)',
     re.IGNORECASE,
 )
 

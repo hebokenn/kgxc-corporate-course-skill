@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Change only KGXC course lettering on packaged approved R5/R8 Blender backgrounds (pure ffmpeg+PIL+numpy, no cv2 required)."""
 from pathlib import Path
-import argparse, json, subprocess, sys
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import argparse, hashlib, json, os, subprocess, sys
+try:
+    import numpy as np
+except ImportError:
+    np = None
+try:
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+except ImportError:
+    Image = ImageDraw = ImageFont = ImageFilter = None
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'workbench'))
@@ -11,12 +17,84 @@ try:
     from runtime import activate
     activate()
 except Exception:
-    pass
+    for _p in ('/opt/homebrew/bin', '/usr/local/bin'):
+        if os.path.isdir(_p) and _p not in os.environ.get('PATH', '').split(os.pathsep):
+            os.environ['PATH'] = os.environ.get('PATH', '') + os.pathsep + _p
 
 A = ROOT / 'assets/bookends'
 W, H, FPS = 1280, 720, 24
 FONT = A / 'CourseTitle.otf'
-TRACK = json.loads((A / 'title-tracking.json').read_text(encoding='utf-8'))
+TRACK = json.loads((A / 'title-tracking.json').read_text(encoding='utf-8')) if (A / 'title-tracking.json').is_file() else {}
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def resolve_bookends_manifest(bookends_dir=None, manifest_path=None):
+    """Locate course-bookends/config/approved-bookends.json or explicit manifest."""
+    if manifest_path:
+        p = Path(manifest_path).resolve()
+        return p if p.is_file() else None
+    candidates = []
+    if bookends_dir:
+        bd = Path(bookends_dir).resolve()
+        candidates.extend([bd / 'config' / 'approved-bookends.json', bd / 'approved-bookends.json'])
+    repo_root = ROOT.parents[2] if len(ROOT.parents) >= 3 else Path.cwd()
+    candidates.append(repo_root / 'course-bookends' / 'config' / 'approved-bookends.json')
+    candidates.append(Path.cwd() / 'course-bookends' / 'config' / 'approved-bookends.json')
+    for c in candidates:
+        if c.is_file():
+            return c
+    return None
+
+
+def verify_bookends_integrity(bookends_dir=None, manifest_path=None):
+    """Verify SHA-256 hashes of approved intro/outro masters against manifest (BUG-010)."""
+    mp = resolve_bookends_manifest(bookends_dir, manifest_path)
+    results = {'manifest': str(mp) if mp else None, 'ok': True, 'checked': [], 'errors': []}
+    if not mp:
+        results['ok'] = False
+        results['errors'].append('approved-bookends.json manifest not found')
+        return results
+    data = json.loads(mp.read_text(encoding='utf-8'))
+    base_dir = Path(bookends_dir).resolve() if bookends_dir else mp.parents[1]
+    entries = []
+    for role in ('intro', 'outro'):
+        item = data.get(role)
+        if isinstance(item, dict):
+            entries.append((role, item))
+    if isinstance(data.get('assets'), dict):
+        for k, v in data['assets'].items():
+            if isinstance(v, dict):
+                entries.append((k, v))
+    for role, item in entries:
+        rel = item.get('file') or item.get('path') or item.get('master_path') or item.get('background')
+        if not rel:
+            continue
+        fp = Path(rel) if Path(rel).is_absolute() else (base_dir / rel)
+        if not fp.is_file() and (A / Path(rel).name).is_file():
+            fp = A / Path(rel).name
+        if not fp.is_file():
+            results['ok'] = False
+            results['errors'].append(f'{role}: master file missing ({fp})')
+            continue
+        actual = sha256_file(fp)
+        expected = item.get('sha256') or item.get('master_sha256')
+        matched = (expected is None) or (actual.lower() == str(expected).lower())
+        results['checked'].append({'role': role, 'path': str(fp), 'sha256': actual, 'expected_sha256': expected, 'matched': matched})
+        if not matched:
+            results['ok'] = False
+            results['errors'].append(f'{role}: SHA-256 mismatch (expected {expected}, got {actual})')
+    for bg_name in ('intro-background.mkv', 'outro-background.mkv'):
+        bg_fp = A / bg_name
+        if bg_fp.is_file():
+            results['checked'].append({'role': bg_name, 'path': str(bg_fp), 'sha256': sha256_file(bg_fp), 'expected_sha256': None, 'matched': True})
+    return results
 
 
 def smooth_intro(x):
@@ -195,14 +273,35 @@ def encode(kind, count, layer_img, final_img, out, target_fps=24):
 
 
 def main():
+    global A, FONT, TRACK
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--title', required=True)
+    p.add_argument('--title', default='')
     p.add_argument('--subtitle', default='')
-    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--out', type=Path, default=None)
+    p.add_argument('--bookends-dir', type=Path, default=None, help='Override bookends directory (e.g. course-bookends/)')
+    p.add_argument('--manifest', type=Path, default=None, help='Path to approved-bookends.json for SHA-256 verification')
+    p.add_argument('--verify-only', action='store_true', help='Only verify bookend master SHA-256 integrity and print JSON')
     p.add_argument('--intro-frames', type=int, default=145, help='Total frames for intro at 24fps (default 145 = 6.04s; title fades in 3.72s-4.34s)')
     p.add_argument('--outro-frames', type=int, default=115, help='Total frames for outro at 24fps (default 115 = 4.79s)')
     p.add_argument('--overwrite', action='store_true')
     a = p.parse_args()
+
+    if a.bookends_dir and (a.bookends_dir / 'title-tracking.json').is_file():
+        A = a.bookends_dir.resolve()
+        FONT = A / 'CourseTitle.otf'
+        TRACK = json.loads((A / 'title-tracking.json').read_text(encoding='utf-8'))
+
+    integrity = verify_bookends_integrity(a.bookends_dir, a.manifest)
+    if a.verify_only:
+        print(json.dumps(integrity, ensure_ascii=False, indent=2))
+        sys.exit(0 if integrity['ok'] else 1)
+    if a.manifest and not integrity['ok']:
+        raise ValueError('片头片尾母版 SHA-256 校验失败: ' + '; '.join(integrity['errors']))
+    if not a.title or not a.out:
+        raise SystemExit('--title and --out are required unless --verify-only is passed')
+    if np is None or Image is None:
+        raise SystemExit('bookends encoding requires numpy and Pillow; configure tools.json python or activate your venv')
+
     a.out.mkdir(parents=True, exist_ok=True)
     if not a.overwrite and any(a.out.iterdir()):
         raise ValueError('目标目录非空，保留已有品牌片段；如需重生成请传 --overwrite 或新目录')

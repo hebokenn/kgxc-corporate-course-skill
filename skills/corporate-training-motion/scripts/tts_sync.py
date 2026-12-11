@@ -6,9 +6,11 @@ Usage:
   python3 tts_sync.py --lines lines.json --out-dir project/audio/ep01 --mix narration.wav --srt captions.srt
 """
 import argparse
+import array
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -17,6 +19,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TTS_SCRIPT = ROOT / 'scripts/qwen3_tts.py'
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from workbench.runtime import ensure_macos_path
+    ensure_macos_path()
+except Exception:
+    for _p in ('/opt/homebrew/bin', '/usr/local/bin'):
+        if os.path.isdir(_p) and _p not in os.environ.get('PATH', '').split(os.pathsep):
+            os.environ['PATH'] = os.environ.get('PATH', '') + os.pathsep + _p
 
 
 def sha_text(voice: str, text: str) -> str:
@@ -39,33 +52,68 @@ def probe_wav(wav: Path) -> dict:
 
 def check_tail_energy(wav: Path, sample_rate: int = None) -> dict:
     """Measure final 30ms & 80ms RMS to catch abrupt mid-syllable EOS/decode cutoffs, plus speech onset/end bounds."""
-    import numpy as np
     sr = sample_rate or probe_wav(wav)['sample_rate']
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(wav), '-ac', '1', '-f', 'f32le', '-'])
-    samples = np.frombuffer(raw, dtype='<f4')
-    total_dur = len(samples) / float(sr) if sr else 0.0
-    peak = float(np.max(np.abs(samples))) if len(samples) else 0.0
-    tail_n = min(len(samples), int(sr * 0.08))
-    tail_rms = float(np.sqrt(np.mean(samples[-tail_n:] ** 2))) if tail_n else 0.0
-    tail_db = 20.0 * math.log10(max(tail_rms, 1e-7))
-    tail30_n = min(len(samples), int(sr * 0.03))
-    tail30_rms = float(np.sqrt(np.mean(samples[-tail30_n:] ** 2))) if tail30_n else 0.0
-    tail30_db = 20.0 * math.log10(max(tail30_rms, 1e-7))
-    abrupt = (tail_db > -20.0) or (tail30_db > -24.0)
+    try:
+        import numpy as np
+        samples = np.frombuffer(raw, dtype='<f4')
+        total_dur = len(samples) / float(sr) if sr else 0.0
+        peak = float(np.max(np.abs(samples))) if len(samples) else 0.0
+        tail_n = min(len(samples), int(sr * 0.08))
+        tail_rms = float(np.sqrt(np.mean(samples[-tail_n:] ** 2))) if tail_n else 0.0
+        tail_db = 20.0 * math.log10(max(tail_rms, 1e-7))
+        tail30_n = min(len(samples), int(sr * 0.03))
+        tail30_rms = float(np.sqrt(np.mean(samples[-tail30_n:] ** 2))) if tail30_n else 0.0
+        tail30_db = 20.0 * math.log10(max(tail30_rms, 1e-7))
+        abrupt = (tail_db > -20.0) or (tail30_db > -24.0)
 
-    # Measure actual vocal onset and speech end using 10ms RMS windows so visuals never pop ahead of leading silence
-    win_n = max(1, int(sr * 0.01))
-    n_wins = len(samples) // win_n
-    onset_sec = 0.0
-    speech_end_sec = total_dur
-    if n_wins > 0:
-        frames = samples[:n_wins * win_n].reshape(n_wins, win_n)
-        rms = np.sqrt(np.mean(frames ** 2, axis=1))
-        thresh = max(0.012, peak * 0.035)
-        active = np.where(rms >= thresh)[0]
-        if len(active):
-            onset_sec = min(float(active[0]) * 0.01, total_dur * 0.45)
-            speech_end_sec = min(total_dur, float(active[-1] + 1) * 0.01)
+        win_n = max(1, int(sr * 0.01))
+        n_wins = len(samples) // win_n
+        onset_sec = 0.0
+        speech_end_sec = total_dur
+        if n_wins > 0:
+            frames = samples[:n_wins * win_n].reshape(n_wins, win_n)
+            rms = np.sqrt(np.mean(frames ** 2, axis=1))
+            thresh = max(0.012, peak * 0.035)
+            active = np.where(rms >= thresh)[0]
+            if len(active):
+                onset_sec = min(float(active[0]) * 0.01, total_dur * 0.45)
+                speech_end_sec = min(total_dur, float(active[-1] + 1) * 0.01)
+    except ImportError:
+        # Pure-Python fallback when numpy is unavailable (BUG-008)
+        samples = array.array('f')
+        samples.frombytes(raw[:(len(raw) // 4) * 4])
+        if sys.byteorder != 'little':
+            samples.byteswap()
+        n = len(samples)
+        total_dur = n / float(sr) if sr else 0.0
+        peak = max((abs(s) for s in samples), default=0.0)
+        tail_n = min(n, int(sr * 0.08))
+        tail_rms = math.sqrt(sum(s * s for s in samples[-tail_n:]) / tail_n) if tail_n else 0.0
+        tail_db = 20.0 * math.log10(max(tail_rms, 1e-7))
+        tail30_n = min(n, int(sr * 0.03))
+        tail30_rms = math.sqrt(sum(s * s for s in samples[-tail30_n:]) / tail30_n) if tail30_n else 0.0
+        tail30_db = 20.0 * math.log10(max(tail30_rms, 1e-7))
+        abrupt = (tail_db > -20.0) or (tail30_db > -24.0)
+
+        win_n = max(1, int(sr * 0.01))
+        n_wins = n // win_n
+        onset_sec = 0.0
+        speech_end_sec = total_dur
+        if n_wins > 0:
+            thresh = max(0.012, peak * 0.035)
+            first_act = None
+            last_act = None
+            for wi in range(n_wins):
+                seg = samples[wi * win_n:(wi + 1) * win_n]
+                w_rms = math.sqrt(sum(s * s for s in seg) / win_n)
+                if w_rms >= thresh:
+                    if first_act is None:
+                        first_act = wi
+                    last_act = wi
+            if first_act is not None:
+                onset_sec = min(float(first_act) * 0.01, total_dur * 0.45)
+                speech_end_sec = min(total_dur, float(last_act + 1) * 0.01)
 
     return {
         'peak_linear': round(peak, 4),
@@ -240,40 +288,92 @@ def _split_long_clause(clause: str, max_chars: float = 16.0) -> list:
     return [clause]
 
 
-def split_single_line_captions(text: str, start: float, duration: float, max_chars: float = 16.0) -> list:
-    """v2.2.0: Segment captions by natural breathing clauses (8-16 CJK em per cue) instead of gluing clauses together.
-    Only merges tiny fragments (<=4 em) with a visible double-space gap so mobile viewers read effortlessly."""
-    raw_parts = [s.strip() for s in re.split(r'(?<=[，。！？；：——])', str(text or '').strip()) if s.strip()]
-    clean_parts = []
-    for part in raw_parts:
-        cp = _strip_all_punctuation(part)
-        if cp:
-            clean_parts.extend(_split_long_clause(cp, max_chars=max_chars))
+def _list_available_tts_voices() -> set:
+    """Query qwen3_tts.py --list-voices once for fail-fast voice validation (BUG-08)."""
+    if not TTS_SCRIPT.is_file():
+        return set()
+    try:
+        out = subprocess.check_output([sys.executable, str(TTS_SCRIPT), '--list-voices'], text=True, stderr=subprocess.DEVNULL, timeout=15)
+        voices = set()
+        # qwen3_tts.py --list-voices emits a JSON catalog (profiles / local_profiles),
+        # not a plain line list. Parse the JSON first; keep the line parser only as a
+        # fallback for a line-oriented variant, and never let numeric seed windows
+        # (e.g. "  9.1," inside a clip-seconds array) be mistaken for voice ids.
+        try:
+            catalog = json.loads(out)
+        except ValueError:
+            catalog = None
+        if isinstance(catalog, dict):
+            for key in ('profiles', 'voices'):
+                for name in (catalog.get(key) or {}):
+                    voices.add(str(name))
+            for rec in (catalog.get('local_profiles') or []):
+                if isinstance(rec, dict) and rec.get('id'):
+                    voices.add(str(rec['id']))
+            if catalog.get('default'):
+                voices.add(str(catalog['default']))
+            return voices
+        for ln in out.splitlines():
+            s = ln.strip()
+            if not s or s.startswith('#') or s.startswith('='):
+                continue
+            if re.fullmatch(r'[-*\s]*\d+(?:\.\d+)?,?', s):
+                continue
+            m = re.match(r'^[-*\s]*([A-Za-z\u4e00-\u9fff][A-Za-z0-9_\-\u4e00-\u9fff]*)\s*$', s)
+            if m:
+                voices.add(m.group(1))
+        return voices
+    except Exception:
+        return set()
 
-    # Merge only ultra-short fragments (<=4 em) with neighbor when combined <= 15 em, keeping '  ' pause gap
+
+def split_single_line_captions(text: str, start: float, duration: float, max_chars: float = 16.0, explicit_chunks: list = None) -> list:
+    """v2.3.0: Honor author-curated caption_chunks first so clauses never break mid-phrase (e.g. '第一...第二').
+    Falls back to natural breathing-clause splitting when caption_chunks is absent."""
     chunks = []
-    for cp in clean_parts:
-        if chunks and (_cjk_char_len(chunks[-1]) <= 4.0 or _cjk_char_len(cp) <= 4.0) and (_cjk_char_len(chunks[-1]) + _cjk_char_len(cp) <= 15.0):
-            chunks[-1] = f'{chunks[-1]}  {cp}'
-        else:
-            chunks.append(cp)
+    if isinstance(explicit_chunks, list) and explicit_chunks:
+        for item in explicit_chunks:
+            cp = _strip_all_punctuation(str(item or '').strip())
+            # Strip spaces between adjacent CJK characters so verify_delivery never flags CJK-space-CJK holes
+            cp = re.sub(r'([\u4e00-\u9fff])\s+([\u4e00-\u9fff])', r'\1\2', cp)
+            if cp:
+                chunks.append(cp)
 
-    # Guard minimum readable duration (>= 0.62s for any single cue when mergeable <= 18 em)
-    while len(chunks) > 1:
-        total_w = sum(max(1.0, _cjk_char_len(c)) for c in chunks) or 1.0
-        spans = [duration * (max(1.0, _cjk_char_len(c)) / total_w) for c in chunks]
-        min_i = min(range(len(spans)), key=lambda i: spans[i])
-        if spans[min_i] >= 0.62:
-            break
-        cands = []
-        if min_i > 0:
-            cands.append((min_i - 1, _cjk_char_len(chunks[min_i - 1]) + _cjk_char_len(chunks[min_i])))
-        if min_i + 1 < len(chunks):
-            cands.append((min_i, _cjk_char_len(chunks[min_i]) + _cjk_char_len(chunks[min_i + 1])))
-        best_pos, comb_len = min(cands, key=lambda x: x[1])
-        if comb_len > 18.5:
-            break
-        chunks[best_pos:best_pos + 2] = [f'{chunks[best_pos]}  {chunks[best_pos + 1]}']
+    if not chunks:
+        raw_parts = [s.strip() for s in re.split(r'(?<=[，。！？；：——])', str(text or '').strip()) if s.strip()]
+        clean_parts = []
+        for part in raw_parts:
+            cp = _strip_all_punctuation(part)
+            if cp:
+                clean_parts.extend(_split_long_clause(cp, max_chars=max_chars))
+
+        # Merge only ultra-short fragments (<=4 em) with neighbor when combined <= 15 em,
+        # never gluing a leading ordinal ('第一'/'第二'/'第三'/'缺一条') onto the tail of the previous clause.
+        for cp in clean_parts:
+            is_lead_marker = bool(re.match(r'^(?:第[一二三四五六七八九十0-9]+|缺一条|记住|注意)', cp))
+            if (chunks and not is_lead_marker
+                    and (_cjk_char_len(chunks[-1]) <= 4.0 or _cjk_char_len(cp) <= 4.0)
+                    and (_cjk_char_len(chunks[-1]) + _cjk_char_len(cp) <= 15.0)):
+                chunks[-1] = f'{chunks[-1]}  {cp}'
+            else:
+                chunks.append(cp)
+
+        # Guard minimum readable duration (>= 0.62s for any single cue when mergeable <= 18 em)
+        while len(chunks) > 1:
+            total_w = sum(max(1.0, _cjk_char_len(c)) for c in chunks) or 1.0
+            spans = [duration * (max(1.0, _cjk_char_len(c)) / total_w) for c in chunks]
+            min_i = min(range(len(spans)), key=lambda i: spans[i])
+            if spans[min_i] >= 0.62:
+                break
+            cands = []
+            if min_i > 0:
+                cands.append((min_i - 1, _cjk_char_len(chunks[min_i - 1]) + _cjk_char_len(chunks[min_i])))
+            if min_i + 1 < len(chunks):
+                cands.append((min_i, _cjk_char_len(chunks[min_i]) + _cjk_char_len(chunks[min_i + 1])))
+            best_pos, comb_len = min(cands, key=lambda x: x[1])
+            if comb_len > 18.5:
+                break
+            chunks[best_pos:best_pos + 2] = [f'{chunks[best_pos]}  {chunks[best_pos + 1]}']
 
     if not chunks:
         cleaned = _strip_all_punctuation(text)
@@ -329,8 +429,12 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
                      mix_out: Path = None, srt_out: Path = None, no_punctuation: bool = True,
                      max_beat_chars: int = 36, max_beat_seconds: float = 7.5,
                      max_screen_chars: int = 35, strict_beats: bool = False,
-                     normalize_spoken: bool = True) -> dict:
-    """Synthesize 1-beat-1-visual Qwen3-TTS clips, check tail safety and beat granularity, and emit manifest + SRT."""
+                     normalize_spoken: bool = True, timeline_out: Path = None,
+                     state_json: Path = None, allow_bypass_gate: bool = False) -> dict:
+    """Synthesize 1-beat-1-visual Qwen3-TTS clips, check tail safety and beat granularity, and emit manifest + aligned_timeline + SRT."""
+    if state_json is not None:
+        import gate_guard
+        gate_guard.enforce_gate(state_json, '05_audio', allow_bypass=allow_bypass_gate)
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = out_dir / 'audio_manifest.json'
     previous = {}
@@ -346,10 +450,13 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
     all_cues = []
     warnings = []
     beat_errors = []
+    valid_voices = _list_available_tts_voices()
 
     for beat_idx, item in enumerate(lines):
         lid = str(item['id'])
         voice = str(item.get('voice', 'didi'))
+        if valid_voices and voice not in valid_voices:
+            raise ValueError(f'{lid}: 无效音色 "{voice}"，可用音色请运行 qwen3_tts.py --list-voices（已知：{sorted(valid_voices)[:12]}）')
         role = str(item.get('role', '旁白'))
         text = str(item['text']).strip()
         if not text:
@@ -467,7 +574,8 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
         speech_end = round(min(end, max(speech_start + 0.08, start + float(tail.get('speech_end_sec', info['duration'])))), 3)
         cue_words = item.get('cue_words') or []
         anchors = compute_phrase_anchors(text, speech_start, speech_end, cue_words) if cue_words else {}
-        cues = split_single_line_captions(text, speech_start, max(0.08, speech_end - speech_start)) if no_punctuation else [
+        explicit_chunks = item.get('caption_chunks') if isinstance(item.get('caption_chunks'), list) else None
+        cues = split_single_line_captions(text, speech_start, max(0.08, speech_end - speech_start), explicit_chunks=explicit_chunks) if no_punctuation else [
             {'start': speech_start, 'end': speech_end, 'text': text}
         ]
         all_cues.extend(cues)
@@ -494,8 +602,10 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
         if spoken != text:
             entry['tts_text'] = spoken
         for optional_key in (
-            'scene_id', 'scene', 'layout_kind', 'visual_cue', 'visual_metaphor',
-            'screen_text', 'scene_tag', 'speaker_bubble', 'params', 'sfx', 'flower_text', 'cue_words',
+            'scene_id', 'scene', 'speaker_id', 'speaker_label', 'caption_chunks',
+            'layout_kind', 'visual_cue', 'visual_metaphor', 'visual_intent', 'media_refs',
+            'screen_text', 'scene_tag', 'speaker_bubble', 'params', 'sfx', 'flower_text',
+            'cue_words', 'audio_lead_sec',
         ):
             if item.get(optional_key) is not None:
                 entry[optional_key] = item[optional_key]
@@ -523,7 +633,9 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
         mix_inputs = ['[0:a]']
         for idx, entry in enumerate(entries, start=1):
             cmd += ['-i', entry['wav']]
-            delay_ms = round(entry['start'] * 1000)
+            # Support J-cut / L-cut audio_lead_sec (BUG-005): positive leads audio ahead of visual cut
+            lead_shift = float(entry.get('audio_lead_sec') or 0.0)
+            delay_ms = max(0, round((entry['start'] - lead_shift) * 1000))
             filters.append(f'[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={delay_ms}|{delay_ms}[a{idx}]')
             mix_inputs.append(f'[a{idx}]')
         filters.append(f'{"".join(mix_inputs)}amix=inputs={len(mix_inputs)}:duration=longest:normalize=0,alimiter=limit=0.95:level=0[out]')
@@ -540,6 +652,55 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
         srt_out.write_text(srt_text, encoding='utf-8')
         manifest['srt'] = str(srt_out)
 
+    # Emit canonical aligned_timeline.json (BUG-007) for Stage 4/5 audio-driven scene alignment
+    resolved_timeline = timeline_out if timeline_out is not None else (out_dir / 'aligned_timeline.json')
+    scene_groups = []
+    for entry in entries:
+        sid = entry.get('scene_id') or entry.get('scene') or entry['id']
+        if scene_groups and scene_groups[-1]['scene_id'] == sid:
+            scene_groups[-1]['end'] = max(scene_groups[-1]['end'], entry['end'])
+            scene_groups[-1]['beats'].append(entry['id'])
+        else:
+            scene_groups.append({
+                'scene_id': sid,
+                'start': entry['start'],
+                'end': entry['end'],
+                'audio_lead_sec': float(entry.get('audio_lead_sec') or 0.0),
+                'beats': [entry['id']],
+            })
+    for sg in scene_groups:
+        sg['duration'] = round(max(0.0, sg['end'] - sg['start']), 3)
+    aligned_timeline = {
+        'schema': 'kgxc-aligned-timeline/1',
+        'total_duration': total_duration,
+        'gap_seconds': gap_seconds,
+        'lead_seconds': lead_seconds,
+        'tail_pad_seconds': tail_pad_seconds,
+        'scenes': scene_groups,
+        'lines': [
+            {
+                'id': e['id'],
+                'scene_id': e.get('scene_id') or e.get('scene'),
+                'role': e.get('role'),
+                'speaker_id': e.get('speaker_id'),
+                'speaker_label': e.get('speaker_label'),
+                'voice': e.get('voice'),
+                'start': e['start'],
+                'end': e['end'],
+                'speech_start': e['speech_start'],
+                'speech_end': e['speech_end'],
+                'duration': e['duration'],
+                'audio_lead_sec': float(e.get('audio_lead_sec') or 0.0),
+                'anchors': e.get('anchors') or {},
+                'text': e['text'],
+            }
+            for e in entries
+        ],
+    }
+    resolved_timeline.parent.mkdir(parents=True, exist_ok=True)
+    resolved_timeline.write_text(json.dumps(aligned_timeline, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    manifest['aligned_timeline'] = str(resolved_timeline)
+
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     return manifest
 
@@ -553,6 +714,9 @@ def main():
     p.add_argument('--tail-pad', type=float, default=0.30)
     p.add_argument('--mix', type=Path, help='Optional output path for mixed 48kHz stereo WAV')
     p.add_argument('--srt', type=Path, help='Optional output path for synchronized single-line SRT')
+    p.add_argument('--timeline-out', type=Path, help='Output path for aligned_timeline.json (default: <out-dir>/aligned_timeline.json)')
+    p.add_argument('--state-json', type=Path, help='Optional versions/vX/state.json to enforce 05_audio gate')
+    p.add_argument('--allow-bypass-gate', action='store_true', help='Warn only if prerequisite gates are not approved')
     p.add_argument('--max-beat-chars', type=int, default=28)
     p.add_argument('--max-beat-seconds', type=float, default=5.8)
     p.add_argument('--max-screen-chars', type=int, default=35)
@@ -566,6 +730,9 @@ def main():
         max_beat_chars=args.max_beat_chars, max_beat_seconds=args.max_beat_seconds,
         max_screen_chars=args.max_screen_chars, strict_beats=args.strict_beats,
         normalize_spoken=not args.no_spoken_normalize,
+        timeline_out=args.timeline_out,
+        state_json=args.state_json,
+        allow_bypass_gate=args.allow_bypass_gate,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

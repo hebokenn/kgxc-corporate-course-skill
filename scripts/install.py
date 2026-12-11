@@ -125,16 +125,18 @@ def main():
         launcher=Path(receipt.get('launcher',str(bindir/'kgxc-course')))
         if launcher.is_file() and launcher.read_text().startswith('#!/bin/sh\n# kgxc-course managed launcher'):launcher.rename(archive/'kgxc-course')
         receipt_path.rename(archive/'install-receipt.json');print('已卸载 Skill 和启动器 原件保留于 '+str(archive)+'；课程 配置 运行环境未移除');return 0
-    # Verify both sources before changing any installed module.
-    for name in [NAME,'elearning-course-design']:verify(ROOT/'skills'/name)
+    release_meta=read(ROOT/'release.json',{})
+    skill_names=release_meta.get('skills') or [NAME,'elearning-course-design']
+    # Verify all sources before changing any installed module.
+    for name in skill_names:verify(ROOT/'skills'/name)
     statuses=[]
     for folder in roots:
-        for name in [NAME,'elearning-course-design']:
+        for name in skill_names:
             target=dest if a.dest and name==NAME else folder/name
             status=install_skill(ROOT/'skills'/name,target,data,a.replace_skill)
             statuses.append(dict(name=name,path=str(target),status=status))
     status=statuses[0]['status']
-    receipt.update(managed_by='kgxc-course',skill_path=str(dest),skills=statuses,agent=a.agent,version=(ROOT/'VERSION').read_text().strip(),source_repository=read(ROOT/'release.json')['repository'],config_dir=str(cfg))
+    receipt.update(managed_by='kgxc-course',skill_path=str(dest),skills=statuses,agent=a.agent,version=(ROOT/'VERSION').read_text().strip(),source_repository=release_meta['repository'],config_dir=str(cfg))
     write(receipt_path,receipt)
     if not a.skill_only:
         if not a.uv:raise ValueError('找不到 uv 请运行仓库 install.sh 或先按 https://docs.astral.sh/uv/getting-started/installation/ 安装')
@@ -146,7 +148,7 @@ def main():
     command=dest/'scripts/kgxc_course.py';python=read(cfg/'tools.json',{}).get('python',sys.executable)
     launcher.write_text('#!/bin/sh\n# kgxc-course managed launcher\nexport COURSE_CONFIG_DIR='+shlex.quote(str(cfg))+'\nexec '+shlex.quote(str(python))+' '+shlex.quote(str(command))+' "$@"\n');launcher.chmod(0o755)
     receipt['launcher']=str(launcher);receipt['skill_status']=status;write(receipt_path,receipt)
-    print('\n两个课程模块已安装：'+', '.join(str(folder) for folder in roots)+'\n快捷入口：'+str(launcher)+'\n在 Codex 或 WorkBuddy 新对话中调用 corporate-training-motion；先确认教学方案与逐字稿，再选择独立课件或导演视频分支。')
+    print(f'\n{len(skill_names)} 个课程模块已安装：'+', '.join(str(folder) for folder in roots)+'\n快捷入口：'+str(launcher)+'\n在 Codex、WorkBuddy 或兼容 Agent 新对话中调用 corporate-training-motion；先确认教学方案与逐字稿，再进入导演分镜与视频渲染。')
     if a.skill_only:print('已更新技能并保留已有媒体与配音配置；新机器仍需完整安装。可运行 kgxc-course doctor 检查。');return 0
     if not a.skip_voice:
         prepare_voice(data,cfg,dest,a.uv,profile=a.voice_profile)

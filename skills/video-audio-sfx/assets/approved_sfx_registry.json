@@ -1,0 +1,90 @@
+{
+  "schema": "kgxc-approved-sfx-registry/1",
+  "policy": {
+    "strict_whitelist": true,
+    "ban_unapproved_synth": true,
+    "require_user_audition_for_new_sfx": true,
+    "notes": "仅允许使用本白名单内经用户确认的高质量音效；如需新增拟音（如真实物理砸章、阻断门栓、扫码滴声），须从 Freesound/Pixabay/Mixkit 挑 2-3 个实录样本供用户盲听拍板后再登记入表。"
+  },
+  "core_confirmed": {
+    "confirm_ding": {
+      "label": "叮（重点强调 / 条件全通 / 完成确认）",
+      "palette": "teaching-native-v1",
+      "path": "../../corporate-training-motion/assets/sfx/teaching-native-v1/ding.wav",
+      "sha256": "5f294ce36c67db2657b08ef151d151ca092cce4b022cc84b992e58578f7f1140",
+      "gain_db": -7
+    },
+    "pop_dudong": {
+      "label": "嘟咚（轻提醒 / 弹出落位 / 节点切换）",
+      "palette": "teaching-native-v1",
+      "path": "../../corporate-training-motion/assets/sfx/teaching-native-v1/dudong.wav",
+      "sha256": "95bd5a516fbe9c2171e4bd0fbfda4340a9445f971882ad8ad3b2a8a12c868c59",
+      "gain_db": -17
+    }
+  },
+  "editorial_confirmed": {
+    "switch_click": {
+      "label": "温润轻点（开关拨动 / 清单逐条点亮）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/organic_focus.wav",
+      "sha256": "3441f1237b897a1c804e25360ff86a8dc5bbf9d63e1a57fdceb009b0035fb7ad",
+      "default_gain": 0.2
+    },
+    "step_tick": {
+      "label": "步骤推进（流程 1-2-3 / 多米诺连锁 / 开关依次合上）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/studio_step.wav",
+      "sha256": "cdc3bc396ec0078d76a9acae1ffa32a47b1541fcb9f7b6c81c339bdd444df5c2",
+      "default_gain": 0.2
+    },
+    "card_snap": {
+      "label": "玻璃磁吸（元件落位 / 对比卡吸附）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/glass_snap.wav",
+      "sha256": "90b53bb02986444cff6fab5e9a1ed45ae99babbd9d28f0e057ad5a20f6ed388c",
+      "default_gain": 0.2
+    },
+    "highlight_chime": {
+      "label": "极简金句提示（与叮交替使用，防听觉疲劳）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/minimal_notif.wav",
+      "sha256": "444afba2ef0b9063dcb11dcf3580016830cabdfb81fdf370028a777e982707e6",
+      "default_gain": 0.22
+    },
+    "flip_page": {
+      "label": "单页轻翻（3D 翻转 / 正反切换）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/page_turn.wav",
+      "sha256": "388fa741bfb0e8c7897241c7cd9974e1f0d1ae9368d518ee3084683a533b15d9",
+      "default_gain": 0.22
+    },
+    "paper_slide": {
+      "label": "纸卡滑推（讲义 / 表格滑入）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/paper_slide.wav",
+      "sha256": "318b098b8f39dbc8cddcf763f1b281a3dd2052b6980ba8f85e0679447637d050",
+      "default_gain": 0.2
+    },
+    "whoosh_soft": {
+      "label": "短促柔风（遮罩擦除 / 跨章转场）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/wind_swoosh.wav",
+      "sha256": "fd79d30eb40b385d957de70fdeba0fd5add9897022d905fba70a060071ca3797",
+      "default_gain": 0.18
+    },
+    "slide_forward": {
+      "label": "演播室快推（同画布顺向平推）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/studio_forward.wav",
+      "sha256": "27dcbc99edeea09d16deb992b7c98ebad7454d2743e7733fe381b7568eb49a64",
+      "default_gain": 0.18
+    },
+    "iris_glow": {
+      "label": "柔光浮现（聚焦放大 / 穿屏缩放）",
+      "palette": "course-editorial-v1",
+      "path": "../../corporate-training-motion/assets/sfx/course-editorial-v1/zen_wake.wav",
+      "sha256": "10c9377aabbf3da76a366c223d4e5e9bb970720c937143fca16ef0db8bd2657f",
+      "default_gain": 0.2
+    }
+  }
+}

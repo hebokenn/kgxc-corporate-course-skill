@@ -1,0 +1,10 @@
+{
+  "name": "video-motion-choreography",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "948e8fcc345b7ed4deeae0cd6783436cd8dda2009db61883b98e4cbac30f82d6",
+    "lib/motion_primitives.js": "f40da28cfe1acfc1b34d71b0084d93d1bbb562298ae0ed1564f207a48fab1fab",
+    "references/camera-editing.md": "968deca44e804adfec4660c86208ab4880bb529be9cfcb1633afe2d313564507"
+  }
+}

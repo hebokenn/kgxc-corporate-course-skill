@@ -4,6 +4,19 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 11 模块化制课架构、5 套可复用 APR 门店实景与防穿模视觉体系：核心 3.1.0 · 2026-12-10
+
+- **11 个模块化 Agent Skill 全量协同架构（`skills/*` / `release.json` / `scripts/build_release.py` / `scripts/install.py`）**：
+  - 将原先单体 `corporate-training-motion` 重构为总控轻量路由 + **5 个串行阶段 Skill**（`course-source-ingest` 资料解构、`course-outliner` 大纲规划、`course-scriptwriter` 逐字稿与多集联动、`video-director-hub` 导演总控、`video-render-delivery` 渲染封装交付）+ **4 个专家模块**（`video-layout-aesthetics` 版面与门店美学、`video-motion-choreography` 动效与镜头编舞、`video-asset-visual-qa` 独立素材与几何质检、`video-audio-sfx` 音频与音效）+ `elearning-course-design` 教学设计规范。
+  - 升级 `scripts/build_release.py` 与 `scripts/install.py` 按 `release.json` 动态注册、校验哈希、打包与一键安装全部 11 个模块，各模块均通过 `check_skill_package.py` 独立体检并生成 `package-manifest.json`。
+- **5 套可复用 Apple 授权门店实景资产库与实景物理规范（`skills/corporate-training-motion/assets/store_scenes/01..05` & `index.js` / `video-layout-aesthetics`）**：
+  - 新增 5 套统一比例（`preserveAspectRatio="xMidYMid meet"`）可复用 APR 门店矢量实景：`01_storefront_entrance.js`（门头入口，集成原版酷果星创红标）、`02_experience_zone.js`（体验区长桌与配件墙）、`03_display_table.js`（实心展台与体验桌，修复空心透视渐变缺陷）、`04_cashier_counter.js`（白色实心收银台、苹果风白银立牌替换误绘红色立牌、右侧满载手机壳与配件柜）及 `05_back_office.js`（后台仓与满载货架）。
+  - 在 `video-layout-aesthetics` 与 `video-asset-visual-qa` 固化强制红线：每场人物舞台必须设置地面层且人物双脚自然接地、站立姿态禁止双腿交叉、禁止人物站入空心柜台后造成穿模、严禁随意拉伸比例或套用过多小边框挤压画面呼吸感。
+- **两段式叙事镜头推移与可声明运镜白名单（`video-motion-choreography` / `workbench/motion/director_stage.js`）**：
+  - 沉淀「左区演绎退场 → 画布平滑左移 → 核心主体居中聚焦」两段式叙事编舞规范，解决双栏演绎结束后右侧偏空、重心失衡的问题；同步在 `director_stage.js` 增加 `INTENTIONAL_CAMERA_MODES` 与 `kenBurnsCamera()` 白名单支持。
+- **验证范围**：
+  - 在 macOS arm64 本机通过全量 CI 校验链：`scripts/check_readme.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`tests/test_streamlined_v700.py`、`skills/corporate-training-motion/scripts/test_v8_tools.py`，以及 `scripts/build_release.py` 对全部 11 个 Skill 执行 `check_skill_package.py` 体检、ZIP 打包与 `SHA256SUMS` 校验。
+
 ## 反模板复读、实景口型单一真源、字幕剥离角色名与全量文字防重叠门禁：核心 2.3.1 · 2026-12-09
 
 - **限额防 `focusDockStage` 复读与蓝图逐场景分段约束（`scripts/build_scene_preview.mjs` / `scripts/check_visual_blueprint.py` / `SKILL.md` / `references/80` & `81`）**：

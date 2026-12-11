@@ -169,11 +169,32 @@
     return Math.max(floorT, absT - sceneStart);
   }
 
+  const INTENTIONAL_CAMERA_MODES = Object.freeze([
+    'ken_burns', 'slow_push_in', 'unified_canvas_pan', 'camera_rig', 'intentional_glide',
+  ]);
+  const INTENTIONAL_CAMERA_SET = new Set(INTENTIONAL_CAMERA_MODES);
+
   /**
    * Explicit rock-steady camera (zero push-in, zero pan drift, zero sway) — v9.4.0 default for all scenes.
    */
   function steadyCamera() {
     return { x: 0, y: 0, zoom: 1, rot: 0, steady: true };
+  }
+
+  /**
+   * Declared Ken Burns / Slow Push-in camera (BUG-003 whitelist for 4C/4E store photos & establishing shots).
+   */
+  function kenBurnsCamera(sceneT = 0, sceneDur = 10, opts = {}) {
+    const dur = Math.max(0.1, Number(sceneDur) || 10);
+    const easeFn = EASERS[opts.ease || 'linear'] || EASERS.linear;
+    const u = easeFn(clamp(Number(sceneT || 0) / dur));
+    return {
+      x: lerp(Number(opts.fromX ?? 0), Number(opts.toX ?? 0), u),
+      y: lerp(Number(opts.fromY ?? 0), Number(opts.toY ?? 0), u),
+      zoom: lerp(Number(opts.fromZoom ?? 1.0), Number(opts.toZoom ?? 1.05), u),
+      rot: 0,
+      intent: String(opts.intent || 'ken_burns'),
+    };
   }
 
   /**
@@ -328,10 +349,11 @@
    * Keyframe shape: { at: seconds, x, y, zoom, rot?, ease?, hold?, holdUntil?, shakeAmp?, shakeFreq? }
    * Use `hold` or `holdUntil` so the camera glides purposefully into place and then locks steady during reading.
    */
-  function evalCamera(keyframes = [], sceneT = 0, globalT = sceneT) {
+  function evalCamera(keyframes = [], sceneT = 0, globalT = sceneT, opts = {}) {
     if (!Array.isArray(keyframes) || keyframes.length === 0) {
       return { x: 0, y: 0, zoom: 1, rot: 0 };
     }
+    const intent = String((opts && (opts.intent || opts.camera_intent)) || keyframes.find(k => k && (k.intent || k.camera_intent))?.intent || keyframes.find(k => k && k.camera_intent)?.camera_intent || '').trim().toLowerCase() || undefined;
     const rawSorted = keyframes.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
     const sorted = [];
     for (let i = 0; i < rawSorted.length; i++) {
@@ -360,13 +382,14 @@
         }
       }
     }
+    const attachIntent = (res) => (intent ? { ...res, intent } : res);
     if (sceneT <= (sorted[0].at || 0)) {
       const k = sorted[0];
-      return { x: k.x || 0, y: k.y || 0, zoom: k.zoom ?? 1, rot: k.rot || 0 };
+      return attachIntent({ x: k.x || 0, y: k.y || 0, zoom: k.zoom ?? 1, rot: k.rot || 0 });
     }
     const last = sorted[sorted.length - 1];
     if (sceneT >= (last.at || 0)) {
-      return { x: last.x || 0, y: last.y || 0, zoom: last.zoom ?? 1, rot: last.rot || 0 };
+      return attachIntent({ x: last.x || 0, y: last.y || 0, zoom: last.zoom ?? 1, rot: last.rot || 0 });
     }
     let a = sorted[0], b = sorted[1];
     for (let i = 0; i < sorted.length - 1; i++) {
@@ -381,12 +404,12 @@
     const u = easeFn((sceneT - (a.at || 0)) / span);
     const shakeAmp = b.shakeAmp || 0;
     const shake = shakeAmp > 0 ? Math.sin(globalT * (b.shakeFreq || 26)) * shakeAmp * Math.sin(u * Math.PI) : 0;
-    return {
+    return attachIntent({
       x: lerp(a.x || 0, b.x || 0, u) + shake,
       y: lerp(a.y || 0, b.y || 0, u),
       zoom: lerp(a.zoom ?? 1, b.zoom ?? 1, u),
       rot: lerp(a.rot || 0, b.rot || 0, u),
-    };
+    });
   }
 
   /**
@@ -523,13 +546,14 @@
         const list = scenesByAsset.get(aid) || [];
         if (!list.includes(entry.scene_id)) list.push(entry.scene_id);
         scenesByAsset.set(aid, list);
-        if (a.nat_w > 0 && a.nat_w < 640 && a.draw_w > 0 && (a.draw_w / a.nat_w) > 2.2) {
+        if (a.nat_w > 0 && a.draw_w > 0 && ((a.draw_w / a.nat_w) >= 2.0 || (a.draw_w > 1280 && a.nat_w < 1280))) {
           violations.push({
             scene_id: entry.scene_id,
             asset_id: aid,
             nat_w: a.nat_w,
             draw_w: a.draw_w,
-            reason: `素材 "${aid}" 原生宽度仅 ${a.nat_w}px 却被拉伸至 ${a.draw_w}px（>2.2x 糊图），请改用高清原图或高保真重绘 UI`,
+            scale_ratio: Number((a.draw_w / a.nat_w).toFixed(2)),
+            reason: `素材 "${aid}" 原生宽度仅 ${a.nat_w}px 却被拉伸至 ${a.draw_w}px（放大 ${(a.draw_w / a.nat_w).toFixed(2)}x 易发糊），请改用高清原图、设备框/画中画或高保真重绘 UI`,
           });
         }
       }
@@ -1092,9 +1116,12 @@
         const cx = cam.x || 0;
         const cy = cam.y || 0;
         const cz = cam.zoom ?? 1;
+        const camIntent = String(cam.intent || cam.camera_intent || cam.cameraIntent || '').trim().toLowerCase();
         const sc = sceneCameras.get(sceneId) || {
           scene_id: sceneId,
           layout_kind: lk,
+          cameraIntent: camIntent || '',
+          intentionalCamera: INTENTIONAL_CAMERA_SET.has(camIntent),
           minX: cx, maxX: cx,
           minY: cy, maxY: cy,
           minZoom: cz, maxZoom: cz,
@@ -1108,6 +1135,10 @@
           anchorX: cx, dirX: 0, xReversals: 0,
           anchorY: cy, dirY: 0, yReversals: 0,
         };
+        if (camIntent && !sc.cameraIntent) {
+          sc.cameraIntent = camIntent;
+          sc.intentionalCamera = INTENTIONAL_CAMERA_SET.has(camIntent);
+        }
         sc.minX = Math.min(sc.minX, cx);
         sc.maxX = Math.max(sc.maxX, cx);
         sc.minY = Math.min(sc.minY, cy);
@@ -1680,23 +1711,28 @@
             reason: '场景镜头存在连续漂移与往返摇晃，禁止左右晃动运镜；请使用定机位（DS.steadyCamera）或分镜切景（DS.evalShotCuts）',
           });
         }
-        // v9.4.0: Ban slow push-in, lateral pan drift, and continuous camera glides on ALL scenes.
-        // Discrete locked shot cuts (`DS.evalShotCuts`: driftFrames === 0, shotCuts >= 1) pass cleanly.
-        if (driftFrames >= 4 && (zoomSpan > 0.008 || panSpan > 6)) {
+        // BUG-003: Allow explicitly declared intentional camera motion (ken_burns, slow_push_in,
+        // unified_canvas_pan, camera_rig) when smooth without aimless back-and-forth swaying;
+        // undeclared camera drift is still blocked.
+        const isAllowedIntentional = Boolean(sc.intentionalCamera) && reversals === 0;
+        if (driftFrames >= 4 && (zoomSpan > 0.008 || panSpan > 6) && !isAllowedIntentional) {
           gratuitousCameraViolations.push({
             scene_id: sc.scene_id,
             layout_kind: sc.layout_kind,
+            camera_intent: sc.cameraIntent || null,
             continuous_drift_frames: driftFrames,
             max_consec_move: sc.maxConsecMove || 0,
             shot_cut_count: shotCuts,
             pan_span_px: panSpan,
             zoom_span: zoomSpan,
-            reason: '禁止缓慢推进/平移漂移/左右晃动运镜；请全片锁定机位（DS.steadyCamera）或使用干脆的分镜切换（DS.evalShotCuts，如全景→道具特写），靠元素移动与变形推进画面',
+            reason: '检测到未声明的镜头漂移/缓慢推进；如需 4C/4E 合法运镜请显式声明 intent（ken_burns / slow_push_in / unified_canvas_pan / camera_rig），否则请保持定机位（DS.steadyCamera）或分镜切景（DS.evalShotCuts）',
           });
         }
         return {
           scene_id: sc.scene_id,
           layout_kind: sc.layout_kind,
+          camera_intent: sc.cameraIntent || null,
+          intentional_camera: Boolean(sc.intentionalCamera),
           pan_span_px: panSpan,
           zoom_span: zoomSpan,
           min_x: Number(sc.minX.toFixed(2)),
@@ -2248,6 +2284,8 @@
             prev.continuous_drift_frames = Number(prev.continuous_drift_frames || 0) + Number(c.continuous_drift_frames || 0);
             prev.max_consec_move = Math.max(Number(prev.max_consec_move || 0), Number(c.max_consec_move || 0));
             prev.shot_cut_count = Number(prev.shot_cut_count || 0) + Number(c.shot_cut_count || 0);
+            if (!prev.camera_intent && c.camera_intent) prev.camera_intent = c.camera_intent;
+            prev.intentional_camera = Boolean(prev.intentional_camera || c.intentional_camera);
             prev.moving_ratio = sumF > 0
               ? Number(((Number(prev.moving_ratio || 0) * prevF + Number(c.moving_ratio || 0) * curF) / sumF).toFixed(3))
               : Number(prev.moving_ratio || 0);
@@ -2502,6 +2540,7 @@
     shot_cut: 'none',
     shared_anchor: 'none',
     shared_canvas_morph: 'none',
+    unified_canvas_pan: 'none',
     actor_carry: 'none',
     magic_move: 'none',
     diagonal_wipe: 'wind_swoosh',
@@ -2519,6 +2558,7 @@
   const TRANSITION_FRAME_DEFAULTS = Object.freeze({
     shared_anchor: { pre: 10, post: 6 },
     shared_canvas_morph: { pre: 8, post: 6 },
+    unified_canvas_pan: { pre: 10, post: 8 },
     actor_carry: { pre: 6, post: 4 },
     magic_move: { pre: 10, post: 8 },
     diagonal_wipe: { pre: 8, post: 5 },
@@ -2528,7 +2568,7 @@
   });
 
   const VALID_TRANSITION_TYPES = new Set([
-    'cut', 'shot_cut', 'shared_anchor', 'shared_canvas_morph', 'actor_carry',
+    'cut', 'shot_cut', 'shared_anchor', 'shared_canvas_morph', 'unified_canvas_pan', 'actor_carry',
     'magic_move', 'diagonal_wipe', 'push_slide', 'depth_zoom', 'glass_sweep',
     'slide', 'paper_slide', 'card_flip', 'wipe', 'iris', 'zoom_through',
   ]);
@@ -2553,6 +2593,7 @@
         sfx: raw.sfx != null ? String(raw.sfx).trim().toLowerCase() : (TRANSITION_SFX_DEFAULTS[t] || 'none'),
       };
       if (raw.dir != null) spec.dir = raw.dir;
+      if (raw.axis != null) spec.axis = String(raw.axis).trim().toLowerCase();
       if (raw.anchor != null) spec.anchor = String(raw.anchor);
       if (raw.x != null && Number.isFinite(Number(raw.x))) spec.x = Number(raw.x);
       if (raw.y != null && Number.isFinite(Number(raw.y))) spec.y = Number(raw.y);
@@ -3148,12 +3189,14 @@
   }
 
   global.DirectorStage = {
-    VERSION: '2.3.1',
+    VERSION: '3.1.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,
     phraseTime,
+    INTENTIONAL_CAMERA_MODES,
     steadyCamera,
+    kenBurnsCamera,
     evalShotCuts,
     evalTransformChain,
     evalSceneExit,

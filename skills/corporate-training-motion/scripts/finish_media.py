@@ -9,11 +9,23 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import sys
 from pathlib import Path
 import re
 import subprocess
 from fractions import Fraction
 import uuid
+
+_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT / 'workbench'))
+try:
+    from runtime import activate as _activate_runtime
+    _activate_runtime()
+except Exception:
+    for _p in ('/opt/homebrew/bin', '/usr/local/bin'):
+        if os.path.isdir(_p) and _p not in os.environ.get('PATH', '').split(os.pathsep):
+            os.environ['PATH'] = os.environ.get('PATH', '') + os.pathsep + _p
 
 
 def sha(path):
@@ -128,9 +140,23 @@ def finish(plan_path):
           '-c:v','libx264','-crf',str(plan.get('crf',18)),'-preset','medium','-pix_fmt','yuv420p','-movflags','+faststart',str(video_only)]
     paths['output_video'].parent.mkdir(parents=True,exist_ok=True)
     subprocess.run(cmd,check=True)
-    # Finish audio independently. No video frame cap, -t, -shortest, implicit pad or trim.
-    audio_graph=[f'[0:a]{pitch_filter(rate,pitch)}[speech]',f'[1:a]atempo={rate}[bed]',
-        '[speech][bed]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=0:latency=1[a]']
+    # Finish audio independently with broadcast loudness (-14 LUFS / -1 dBTP) & BGM sidechain ducking (BUG-006).
+    target_lufs=float(plan.get('target_lufs',-14.0))
+    true_peak_dbtp=float(plan.get('true_peak_dbtp',-1.0))
+    duck_bgm=bool(plan.get('bgm_ducking',True))
+    if duck_bgm:
+        audio_graph=[
+            f'[0:a]{pitch_filter(rate,pitch)},asplit=2[speech_main][speech_sc]',
+            f'[1:a]aresample=48000,atempo={rate}[bed_raw]',
+            '[bed_raw][speech_sc]sidechaincompress=threshold=0.04:ratio=6:attack=20:release=350:makeup=1[bed_ducked]',
+            f'[speech_main][bed_ducked]amix=inputs=2:duration=longest:normalize=0,loudnorm=I={target_lufs:.1f}:TP={true_peak_dbtp:.1f}:LRA=11[a]',
+        ]
+    else:
+        audio_graph=[
+            f'[0:a]{pitch_filter(rate,pitch)}[speech]',
+            f'[1:a]aresample=48000,atempo={rate}[bed]',
+            f'[speech][bed]amix=inputs=2:duration=longest:normalize=0,loudnorm=I={target_lufs:.1f}:TP={true_peak_dbtp:.1f}:LRA=11[a]',
+        ]
     subprocess.run(['ffmpeg','-hide_banner','-loglevel','warning','-n','-i',str(paths['speech']),'-i',str(paths['bed']),
         '-filter_complex',';'.join(audio_graph),'-map','[a]','-vn','-c:a','aac','-b:a','192k','-ar','48000',str(audio_only)],check=True)
     # Packet-copy completed tracks. The one-frame attached image has no output cap.
@@ -154,6 +180,7 @@ def finish(plan_path):
         rate_relative_to_input=rate,speech_pitch_semitones=pitch,music_pitch_semitones=0,
         duration=actual,fps=str(fps),frames=target_frames,captions=len(cues),cover_first_frame=not timed,cover_mode='authorized-timed' if timed else 'single-frame',
         audio_complete_path=str(audio_only),audio_complete_sha256=sha(audio_only),audio_packet_count=len(after_packets),audio_packet_payloads_preserved=True,
+        audio_loudness_target_lufs=target_lufs,audio_true_peak_limit_dbtp=true_peak_dbtp,bgm_sidechain_ducking=duck_bgm,
         video_only_path=str(video_only),video_only_sha256=sha(video_only),full_decode=True,content_warnings=content_warnings,production_released=False,
         limits='Technical timing and decode proof; thumbnail aesthetics, speech intelligibility and user acceptance remain separate.')
     paths['output_video'].with_suffix('.finish.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')

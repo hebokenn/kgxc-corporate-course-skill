@@ -1,0 +1,14 @@
+{
+  "name": "video-director-hub",
+  "version": "3.1.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "a7753cae31ffcfef15dbb0aa79f2c6187cc307e442ac29edaad02351209507b1",
+    "archive/legacy-modules-20261210/4A-visual-style.md": "4f63bd29666d0ce690c2a35621d44ece560d0fe2b5a37f5f89f2cf9441726be9",
+    "archive/legacy-modules-20261210/4B-motion-physics.md": "c09c52bb4d50e8ddf6b96cc36879c0a8cceccd9cbd3ba196b97d5243367c7ecd",
+    "archive/legacy-modules-20261210/4C-camera-editing.md": "968deca44e804adfec4660c86208ab4880bb529be9cfcb1633afe2d313564507",
+    "archive/legacy-modules-20261210/4D-audio-sfx.md": "c3bdb8b906b59d04129c06c6a0ae171653c7d739b25ef92b7ab2b27cb8280260",
+    "archive/legacy-modules-20261210/4E-scene-elements.md": "a6646701ae269a5be560c76869414df7f4431ea15aeedbeb3bfd762bd8d229ee",
+    "archive/legacy-modules-20261210/4F-qa-gate.md": "9cf2bad1f8f3a8d261b53e710dc968395bcf92096dc4ea7b3fee22798c331180"
+  }
+}
