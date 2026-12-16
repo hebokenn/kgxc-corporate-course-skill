@@ -1,0 +1,124 @@
+{
+  "id": "course-editorial-v1",
+  "sampleRate": 48000,
+  "channels": 2,
+  "notes": "Curated editorial & Apple-Keynote transition/micro-interaction SFX pack complementing teaching-native-v1 (ding/dudong).",
+  "transitionDefaults": {
+    "slide": "studio_forward",
+    "paper_slide": "paper_slide",
+    "card_flip": "page_turn",
+    "wipe": "wind_swoosh",
+    "iris": "zen_wake",
+    "zoom_through": "zen_wake"
+  },
+  "assets": [
+    {
+      "id": "page_turn",
+      "role": "transition_flip",
+      "label": "单页轻翻（卡片翻面）",
+      "path": "page_turn.wav",
+      "sha256": "388fa741bfb0e8c7897241c7cd9974e1f0d1ae9368d518ee3084683a533b15d9",
+      "samples": 14024,
+      "durationSec": 0.2922,
+      "peakSample": 6140,
+      "defaultGain": 0.22,
+      "license": "Mixkit Sound Effects Free License"
+    },
+    {
+      "id": "paper_slide",
+      "role": "transition_paper",
+      "label": "纸卡滑推（讲义/工具卡铺入）",
+      "path": "paper_slide.wav",
+      "sha256": "318b098b8f39dbc8cddcf763f1b281a3dd2052b6980ba8f85e0679447637d050",
+      "samples": 20901,
+      "durationSec": 0.4354,
+      "peakSample": 16909,
+      "defaultGain": 0.2,
+      "license": "Mixkit Sound Effects Free License"
+    },
+    {
+      "id": "wind_swoosh",
+      "role": "transition_wipe",
+      "label": "短促柔风（跨章节斜带扫屏）",
+      "path": "wind_swoosh.wav",
+      "sha256": "fd79d30eb40b385d957de70fdeba0fd5add9897022d905fba70a060071ca3797",
+      "samples": 16852,
+      "durationSec": 0.3511,
+      "peakSample": 7945,
+      "defaultGain": 0.18,
+      "license": "Mixkit Sound Effects Free License"
+    },
+    {
+      "id": "studio_forward",
+      "role": "transition_slide",
+      "label": "演播室快推（T3 页内顺向平推）",
+      "path": "studio_forward.wav",
+      "sha256": "27dcbc99edeea09d16deb992b7c98ebad7454d2743e7733fe381b7568eb49a64",
+      "samples": 8154,
+      "durationSec": 0.1699,
+      "peakSample": 3736,
+      "defaultGain": 0.18,
+      "license": "MIT"
+    },
+    {
+      "id": "zen_wake",
+      "role": "transition_iris",
+      "label": "柔光浮现（T4 圆孔聚焦/穿屏缩放）",
+      "path": "zen_wake.wav",
+      "sha256": "10c9377aabbf3da76a366c223d4e5e9bb970720c937143fca16ef0db8bd2657f",
+      "samples": 12990,
+      "durationSec": 0.2706,
+      "peakSample": 418,
+      "defaultGain": 0.2,
+      "license": "MIT"
+    },
+    {
+      "id": "glass_snap",
+      "role": "pop_card",
+      "label": "玻璃磁吸（P1 卡片/对比卡落位）",
+      "path": "glass_snap.wav",
+      "sha256": "90b53bb02986444cff6fab5e9a1ed45ae99babbd9d28f0e057ad5a20f6ed388c",
+      "samples": 10560,
+      "durationSec": 0.22,
+      "peakSample": 398,
+      "defaultGain": 0.2,
+      "license": "MIT"
+    },
+    {
+      "id": "organic_focus",
+      "role": "pop_item",
+      "label": "温润木点（P2 清单逐条现身）",
+      "path": "organic_focus.wav",
+      "sha256": "3441f1237b897a1c804e25360ff86a8dc5bbf9d63e1a57fdceb009b0035fb7ad",
+      "samples": 9083,
+      "durationSec": 0.1892,
+      "peakSample": 1201,
+      "defaultGain": 0.2,
+      "license": "MIT"
+    },
+    {
+      "id": "studio_step",
+      "role": "pop_step",
+      "label": "步骤推进（P3 流程 1-2-3-4 点亮）",
+      "path": "studio_step.wav",
+      "sha256": "cdc3bc396ec0078d76a9acae1ffa32a47b1541fcb9f7b6c81c339bdd444df5c2",
+      "samples": 6197,
+      "durationSec": 0.1291,
+      "peakSample": 445,
+      "defaultGain": 0.2,
+      "license": "MIT"
+    },
+    {
+      "id": "minimal_notif",
+      "role": "highlight",
+      "label": "极简金句提示（C3 重点强调，与 ding 交替）",
+      "path": "minimal_notif.wav",
+      "sha256": "444afba2ef0b9063dcb11dcf3580016830cabdfb81fdf370028a777e982707e6",
+      "samples": 16721,
+      "durationSec": 0.3484,
+      "peakSample": 492,
+      "defaultGain": 0.22,
+      "license": "MIT"
+    }
+  ]
+}

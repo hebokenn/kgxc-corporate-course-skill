@@ -1,27 +1,29 @@
 ---
 name: video-audio-sfx
-description: 【独立声音与拟音模块 · Step 4.4 v2.0】负责两拍制配音（预演估算 → 本地 Qwen3-TTS 真实合成与毫秒时间轴回填）、按 caption_chunks 生成纯净字幕、严格白名单拟音（approved_sfx_registry.json）毫秒卡点与 -14 LUFS / -1 dBTP / 人声闪避广播级混音。可独立调用执行单点配音/拟音返工，无需唤醒导演总控。
+description: 【独立声音与拟音模块 · Step 4.1.2 / 4.4 v2.1】负责配音前置（本地 Qwen3-TTS 真实合成与毫秒时间轴 `aligned_timeline.json` 生成）、按 caption_chunks 生成纯净字幕、严格白名单拟音（approved_sfx_registry.json）毫秒卡点与 -14 LUFS / -1 dBTP / 人声闪避广播级混音。可独立调用执行单点配音/拟音返工，无需唤醒导演总控。
 ---
 
-# 声音、配音与拟音制作 Skill（`video-audio-sfx` v2.0）
+# 声音、配音与拟音制作 Skill（`video-audio-sfx` v2.1）
 
-> **在导演链路中的顺序**：**Step 4.4**（位于 Step 4.3 `video-motion-choreography` 之后、Step 4.5 `video-asset-visual-qa` 之前）；也可在单独返工“换音色 / 调字幕断句 / 加拟音 / 重混响度”时直接独立调用。
+> **在导演链路中的顺序**：**Step 4.1.2（配音前置）**先生成真声与毫秒时间轴，再于 **Step 4.4（拟音与混音）**完成白名单音效卡点与响度终混；也可在单独返工“换音色 / 调字幕断句 / 加拟音 / 重混响度”时直接独立调用。
 
-## 1. 两拍制音频工作流（兼顾改稿速度与成片精度）
+## 1. 配音前置与精准卡点工作流（与导演总控统一口径）
 
-### 第 1 拍：导演预演期（轻量化规划，不急着跑 TTS）
-- 根据阶段 3 `script_package.json` 确定多角色音色分工（默认主讲 `didi`，女角 `pipi`，男角 `Dylan / Eric`，走本机 Qwen3-TTS，严禁擅自切换收费通道）；
-- 读取编剧 `state_beats` 中的语义 `sfx_cue`，规划每场音效埋点清单（`sfx_plan.json`）；
-- 16:9 交互预演阶段使用估算语速快速驱动画面，方便低成本改台词、换画风、调转场。
+### 第 1 步（Step 4.1.2）：导演编码前先跑真声与时间轴
+- 根据阶段 3 `script_package.json` / `epXX_lines.json` 确定多角色标准普通话音色分工（走本机 Qwen3-TTS，严禁擅自切换收费通道）：
+  - **推荐标准普通话音色池（按年龄性别严格匹配）**：主讲 `didi`；青年/中年男角优先 **`B2`（清亮自然，建议 `delivery_rate: 1.12–1.15`）或 `Ryan`**；`Uncle_Fu` 音色明显偏苍老且语速较慢，**仅限 50 岁以上中老年男性角色使用，严禁套给年轻男顾客**；女角 `pipi / Vivian / Serena`；
+  - **严禁使用方言预设**：`Dylan`（北京京腔）与 `Eric`（四川方言）**默认禁用**（`tts_sync.py` 已硬拦截，严禁给普通话顾客或员工套方言音色）；
+- 立即调用本地配音同步脚本（`../corporate-training-motion/scripts/tts_sync.py --strict-beats`）合成多角色 WAV 音轨与**逐字匹配口播原话**的 `caption_chunks` 意群短字幕（严禁删改浓缩字幕），保留 `speaker_id` 输出毫秒级 `05_audio/aligned_timeline.json`；
+- 后续所有单场与整集 16:9 预览均直接绑定真实音轨与毫秒级 `speechStart / speechEnd`，彻底杜绝“预演估算语速 → 渲染后声画错位”的返工。
 
-### 第 2 拍：预演确认后、进渲染前（正式合成与精准卡点）
-- 调用本地配音同步脚本（`../corporate-training-motion/scripts/tts_sync.py --strict-beats`）正式合成多角色 WAV 音轨与按 `caption_chunks` 意群切分的无多余空格短字幕，保留 `speaker_id` 输出毫秒级 `05_audio/aligned_timeline.json`；
-- 将真实毫秒级 `speechStart / speechEnd` 自动回填给选定的各场 `scenes/scXX_vY.js`，完成精准卡点、角色口型对齐与 `J-cut / L-cut` 衔接；
+### 第 2 步（Step 4.4）：拟音卡点与广播级混音
+- 读取编剧 `state_beats` 中的语义 `sfx_cue` 与场景实际翻转时间点，写入 `05_audio/beat_sfx_events.json` 并规划 `sfx_plan.json`；
+- 混音脚本严格对齐毫秒点混入白名单拟音，执行 `-14 LUFS / -1 dBTP` 与人声闪避；
 - 片尾末句保留 `0.35s` 柔和自然收尾，严禁截断或混入多余杂音。
 
 ## 2. 音效素材体系（白名单硬锁死 + 动作节拍精准卡点）
 
-- **唯一合法白名单登记表**：所有拟音与转场音必须从 **`assets/approved_sfx_registry.json`** 取用：
+- **唯一合法白名单登记表与合一音源库（SSOT）**：所有拟音与转场音必须从 **`.agents/skills/_shared/media/sfx/approved_sfx_registry.json`**（旧路径 `assets/approved_sfx_registry.json` 软链兼容）取用，200+ 真实音频统一归档于 `.agents/skills/_shared/media/sfx/audio_files/`，Qwen3-TTS 配音参考音色位于 `.agents/skills/_shared/media/voice/qwen3_profiles/profiles.json`：
   - **核心常驻已确认音（`core_confirmed`）**：`confirm_ding`（《提示音》叮）与 `pop_dudong`（《嘟咚，提示音1》）——高频核心提示音，优先沿用；
   - **现代编排已确认音（`editorial_confirmed`）**：`switch_click`、`step_tick`、`card_snap`、`highlight_chime`、`flip_page`、`paper_slide`、`whoosh_soft`、`slide_forward`、`iris_glow`。
 - **硬拦截未确认/难听合成音**：**严禁**在混音中混入未在 `assets/approved_sfx_registry.json` 登记的外部素材或程序合成刺耳蜂鸣音。

@@ -1,4 +1,4 @@
 interface:
-  display_name: "酷果星创课程设计与制作（3.1.0）"
-  short_description: "3.1.0 模块化 11 Skill 协作架构 + 5 套可复用 APR 门店实景、脚底接地与防穿模规范、两段式镜头推移与跨模块独立视觉质检"
-  default_prompt: "使用 $corporate-training-motion（3.1.0）设计或继续制作当前课程：严格按 5 阶段串行路由（course-source-ingest → course-outliner → course-scriptwriter → video-director-hub → video-render-delivery）协作，结合 4 大视觉/动效/质检/音频专业模块与 5 套 APR 门店实景库，通过全景预览墙与独立质检后再同源压制 MP4。"
+  display_name: "酷果星创课程设计与制作（3.2.0）"
+  short_description: "3.2.0 模块化 11 Skill 协作架构 + 5 套可复用 APR 门店实景、脚底接地与防穿模规范、两段式镜头推移与跨模块独立视觉质检"
+  default_prompt: "使用 $corporate-training-motion（3.2.0）设计或继续制作当前课程：严格按 5 阶段串行路由（course-source-ingest → course-outliner → course-scriptwriter → video-director-hub → video-render-delivery）协作，结合 4 大视觉/动效/质检/音频专业模块与 5 套 APR 门店实景库，通过全景预览墙与独立质检后再同源压制 MP4。"

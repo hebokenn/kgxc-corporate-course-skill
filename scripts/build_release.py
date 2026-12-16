@@ -62,7 +62,7 @@ def main():
         if rel.parts[0]=='config' and (len(rel.parts)!=2 or p.name not in PUBLIC_CONFIG):continue
         if len(rel.parts)==1 and p.name not in ['install.sh','VERSION','release.json','README.md','LICENSE','NOTICE','THIRD_PARTY_NOTICES.md','requirements.in','requirements.lock','requirements-voice.in','requirements-voice.lock','安装或更新.command']:continue
         candidates.append(p)
-    frozen={str(p.relative_to(ROOT)):(stage/p.relative_to(ROOT)).read_bytes() if p.relative_to(ROOT).parts[0]=='skills' else p.read_bytes() for p in candidates}
+    frozen={str(p.relative_to(ROOT)):(stage/p.relative_to(ROOT)).read_bytes() if (p.relative_to(ROOT).parts[0]=='skills' and (stage/p.relative_to(ROOT)).exists()) else p.read_bytes() for p in candidates}
     bundle_manifest=dict(version=version,files={name:hashlib.sha256(data).hexdigest() for name,data in frozen.items()})
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
         for p in sorted(candidates):

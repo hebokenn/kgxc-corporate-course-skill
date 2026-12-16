@@ -1175,7 +1175,11 @@ __SCENES_JS__
   function getNavSegments(data) {
     let segs = _navCache.get(data.lines);
     if (!segs) {
-      segs = DS.buildNavSegments(data.lines, CHAPTER_NAV_SPECS, data.totalDuration);
+      try {
+        segs = DS.buildNavSegments(data.lines, CHAPTER_NAV_SPECS, data.totalDuration);
+      } catch (e) {
+        segs = [];
+      }
       _navCache.set(data.lines, segs);
     }
     return segs;
@@ -1210,7 +1214,11 @@ __SCENES_JS__
     st._frameIdx = frameIdx;
     const steps = getSceneSteps(data.lines, st.sceneId);
     const isStore = st.layoutKind === 'cinematic_store';
-    const renderer = SCENE_RENDERERS[st.sceneId] || Object.values(SCENE_RENDERERS)[0];
+    const renderer = SCENE_RENDERERS[st.sceneId] || null;
+    if (!renderer) {
+      container.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#18181B;color:#FCA5A5;font-size:36px;font-weight:900;padding:48px;text-align:center;">❌ 场景渲染器缺失：${st.sceneId}（已阻止静默回退到其他场景以防音画错乱）</div>`;
+      return { st, isStore: false, hasHtmlStore: false, theme: 'dark', activePal: DARK_PAL, activeStyle: _activeStylePreset, chromeMode: 'none' };
+    }
     const sceneStyleSpec = (renderer && renderer.stylePreset) || window.__STYLE_PRESET_OVERRIDE__ || st?.line?.params?.style_preset || data?.epMeta?.style_preset || 'editorial-print';
     const activeStyle = applyStylePreset(sceneStyleSpec);
     const chromeMode = (renderer && renderer.chromeMode) || st?.line?.params?.chrome_mode || data?.epMeta?.chrome_mode || activeStyle.chrome_mode || 'course';

@@ -550,12 +550,43 @@ function buildPreviewOverlayCode(previewPayloadJson) {
     const segments = PREVIEW.segments || [];
     const bridges = PREVIEW.bridges || [];
     const totalFrames = Math.max(1, Math.round(totalDur * fps));
+    const audioOffset = Math.max(0, Number(PREVIEW.audioOffset) || 0);
 
-    // Optional synced audio
+    // Synced audio with metadata-ready seek queue (prevents audio starting at 0.0s before loadedmetadata)
     let audio = null;
+    let pendingAudioSeek = null;
+    function syncAudioClock(sceneSec, shouldPlay) {
+      if (!audio) return;
+      const target = Math.max(0, audioOffset + Math.max(0, Math.min(totalDur - 0.001, sceneSec)));
+      pendingAudioSeek = target;
+      if (audio.readyState >= 1) {
+        try {
+          if (Math.abs((audio.currentTime || 0) - target) > 0.03) {
+            audio.currentTime = target;
+          }
+          pendingAudioSeek = null;
+        } catch {}
+      }
+      if (shouldPlay && audio.paused) {
+        try { audio.play().catch(() => {}); } catch {}
+      }
+    }
     if (PREVIEW.audioSrc) {
       audio = new Audio(PREVIEW.audioSrc);
       audio.preload = 'auto';
+      const flushPendingSeek = () => {
+        if (pendingAudioSeek !== null && audio.readyState >= 1) {
+          const target = pendingAudioSeek;
+          pendingAudioSeek = null;
+          try { audio.currentTime = target; } catch {}
+          if (playing && audio.paused) {
+            try { audio.play().catch(() => {}); } catch {}
+          }
+        }
+      };
+      audio.addEventListener('loadedmetadata', flushPendingSeek);
+      audio.addEventListener('canplay', flushPendingSeek);
+      audio.addEventListener('seeked', () => { pendingAudioSeek = null; });
     }
 
     const chipButtons = segments.map((seg, idx) => {
@@ -928,9 +959,7 @@ function buildPreviewOverlayCode(previewPayloadJson) {
 
     function seekTo(t) {
       curT = Math.max(0, Math.min(totalDur - 0.001, t));
-      if (audio) {
-        try { audio.currentTime = curT; } catch {}
-      }
+      if (audio) syncAudioClock(curT, false);
       paintAt(curT);
     }
 
@@ -944,7 +973,7 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       if (audio) {
         audio.playbackRate = speeds[speedIdx];
         if (playing) {
-          try { audio.currentTime = curT; audio.play().catch(() => {}); } catch {}
+          syncAudioClock(curT, true);
         } else {
           try { audio.pause(); } catch {}
         }
@@ -963,17 +992,17 @@ function buildPreviewOverlayCode(previewPayloadJson) {
       const dt = Math.min(0.1, (now - lastRaf) / 1000) * speeds[speedIdx];
       lastRaf = now;
       const curSegBefore = activeSegment(Math.floor(curT * fps));
-      if (audio && !audio.paused && Number.isFinite(audio.currentTime)) {
-        curT = audio.currentTime;
+      if (audio && !audio.paused && !audio.seeking && pendingAudioSeek === null && audio.readyState >= 2 && Number.isFinite(audio.currentTime)) {
+        curT = Math.max(0, audio.currentTime - audioOffset);
       } else {
         curT += dt;
       }
       if (loopSegment && curSegBefore && curT >= (curSegBefore.endFrame / fps) - 0.02) {
         curT = curSegBefore.startFrame / fps + 0.01;
-        if (audio) { try { audio.currentTime = curT; } catch {} }
+        if (audio) syncAudioClock(curT, true);
       } else if (curT >= totalDur - 0.01) {
         curT = 0;
-        if (audio) { try { audio.currentTime = 0; } catch {} }
+        if (audio) syncAudioClock(0, true);
       }
       paintAt(curT);
       requestAnimationFrame(tick);
@@ -1332,6 +1361,10 @@ function splitCaptionsForBeatJs(text, start, duration, maxEm = 16) {
 function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
   const allowSet = Array.isArray(filterScenes) && filterScenes.length ? new Set(filterScenes) : null;
   const rows = (Array.isArray(rawLines) ? rawLines : []).filter(ln => !allowSet || allowSet.has(ln.scene_id || ln.scene));
+  const hasRealTimestamps = rows.length > 0 && rows.every(it => Number.isFinite(Number(it.start)) && Number.isFinite(Number(it.end)) && Number(it.end) > Number(it.start));
+  const baseOffset = (hasRealTimestamps && allowSet && Number(rows[0].start) > 0.5)
+    ? Math.max(0, Number(rows[0].start) - 0.18)
+    : 0;
   let cur = 0.22;
   const lines = [];
   const subs = [];
@@ -1350,12 +1383,21 @@ function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
       });
     }
     const txt = stripRolePrefixJs(rawTxt);
-    const emLen = Math.max(4, visualEmLenJs(formatCaptionChunkJs(txt)));
-    const speechDur = Number(it.est_dur) || Math.max(1.55, Math.min(7.2, emLen / 4.35 + 0.35));
-    const start = Number(cur.toFixed(3));
-    const speechStart = Number((cur + 0.08).toFixed(3));
-    const speechEnd = Number((speechStart + speechDur).toFixed(3));
-    const end = Number((speechEnd + 0.14).toFixed(3));
+    let start, speechStart, speechEnd, end;
+    if (hasRealTimestamps) {
+      start = Number(Math.max(0, Number(it.start) - baseOffset).toFixed(3));
+      end = Number(Math.max(start + 0.1, Number(it.end) - baseOffset).toFixed(3));
+      speechStart = Number(Math.max(start, Number(it.speech_start ?? it.start) - baseOffset).toFixed(3));
+      speechEnd = Number(Math.max(speechStart + 0.08, Number(it.speech_end ?? it.end) - baseOffset).toFixed(3));
+    } else {
+      const emLen = Math.max(4, visualEmLenJs(formatCaptionChunkJs(txt)));
+      const speechDur = Number(it.est_dur) || Math.max(1.55, Math.min(7.2, emLen / 4.35 + 0.35));
+      start = Number(cur.toFixed(3));
+      speechStart = Number((cur + 0.08).toFixed(3));
+      speechEnd = Number((speechStart + speechDur).toFixed(3));
+      end = Number((speechEnd + 0.14).toFixed(3));
+      cur = end + 0.22;
+    }
     lines.push({
       ...it,
       id: it.id || `est_${i + 1}`,
@@ -1370,10 +1412,10 @@ function synthesizeEstimatedTimelineFromLines(rawLines, filterScenes = null) {
       duration: Number((end - start).toFixed(3)),
     });
     subs.push(...splitCaptionsForBeatJs(txt, speechStart, Math.max(0.4, speechEnd - speechStart), 16));
-    cur = end + 0.22;
   }
-  const totalDuration = Number((cur + 0.35).toFixed(3));
-  return { manifest: { total_duration: totalDuration, lines, subtitle_role_prefix_violations: rolePrefixViolations }, subs };
+  const lastEnd = lines.length ? lines[lines.length - 1].end : 0;
+  const totalDuration = Number((lastEnd + 0.30).toFixed(3));
+  return { manifest: { total_duration: totalDuration, lines, subtitle_role_prefix_violations: rolePrefixViolations }, subs, audioOffset: baseOffset };
 }
 
 export function buildLivePreview(options) {
@@ -1454,17 +1496,76 @@ export function buildLivePreview(options) {
   let manifest = null;
   let subs = [];
   let audioSrc = null;
+  let audioOffset = 0;
   if (audioDir && fs.existsSync(path.join(audioDir, 'audio_manifest.json'))) {
     manifest = JSON.parse(fs.readFileSync(path.join(audioDir, 'audio_manifest.json'), 'utf8'));
-    subs = parseSrt(path.join(audioDir, 'body.srt'));
-    const wavPath = manifest.mix_wav && fs.existsSync(manifest.mix_wav)
-      ? manifest.mix_wav
-      : path.join(audioDir, 'mix.wav');
-    if (fs.existsSync(wavPath)) {
+    // Resolve SRT dynamically: manifest.srt -> body.srt -> *_captions.srt / *.srt -> fallback from lines
+    const srtCandidates = [];
+    if (manifest.srt) srtCandidates.push(manifest.srt);
+    if (manifest.captions_srt) srtCandidates.push(manifest.captions_srt);
+    srtCandidates.push(path.join(audioDir, 'body.srt'));
+    try {
+      const dirSrts = fs.readdirSync(audioDir).filter(f => f.endsWith('.srt')).sort().map(f => path.join(audioDir, f));
+      srtCandidates.push(...dirSrts);
+    } catch {}
+    const resolvedSrt = srtCandidates.find(p => p && fs.existsSync(p)) || null;
+    subs = resolvedSrt ? parseSrt(resolvedSrt) : [];
+
+    // Resolve WAV dynamically: manifest.mix_wav -> mix.wav -> *_narration.wav
+    const wavCandidates = [];
+    if (manifest.mix_wav) wavCandidates.push(manifest.mix_wav);
+    wavCandidates.push(path.join(audioDir, 'mix.wav'));
+    try {
+      const dirWavs = fs.readdirSync(audioDir).filter(f => f.endsWith('_narration.wav')).sort().map(f => path.join(audioDir, f));
+      wavCandidates.push(...dirWavs);
+    } catch {}
+    const wavPath = wavCandidates.find(p => p && fs.existsSync(p)) || null;
+    if (wavPath && fs.existsSync(wavPath)) {
       if (embedAudio) {
         audioSrc = `data:audio/wav;base64,${fs.readFileSync(wavPath).toString('base64')}`;
       } else {
         audioSrc = 'file://' + encodeURI(path.resolve(wavPath));
+      }
+    }
+
+    // Slice manifest + SRT + audioOffset when previewing a subset of scenes (e.g. per-scene preview)
+    const allowSet = Array.isArray(filterScenes) && filterScenes.length ? new Set(filterScenes) : null;
+    const allManifestScenes = new Set((manifest.lines || []).map(ln => ln.scene_id || ln.scene).filter(Boolean));
+    const isSubset = allowSet && Array.from(allManifestScenes).some(sid => !allowSet.has(sid));
+    if (isSubset) {
+      const filtered = (manifest.lines || []).filter(ln => allowSet.has(ln.scene_id || ln.scene));
+      if (filtered.length > 0) {
+        const rawStart = Number(filtered[0].start || 0);
+        const rawEnd = Number(filtered[filtered.length - 1].end || rawStart + 1);
+        audioOffset = Number(Math.max(0, rawStart - 0.18).toFixed(3));
+        const shiftedLines = filtered.map(ln => {
+          const st = Number(Math.max(0, Number(ln.start || 0) - audioOffset).toFixed(3));
+          const en = Number(Math.max(st + 0.1, Number(ln.end || st + 0.5) - audioOffset).toFixed(3));
+          const ss = Number(Math.max(st, Number(ln.speech_start ?? ln.start ?? 0) - audioOffset).toFixed(3));
+          const se = Number(Math.max(ss + 0.08, Number(ln.speech_end ?? ln.end ?? en) - audioOffset).toFixed(3));
+          return { ...ln, start: st, end: en, speech_start: ss, speech_end: se, duration: Number((en - st).toFixed(3)) };
+        });
+        const winEnd = rawEnd + 0.30;
+        const shiftedSubs = subs
+          .filter(s => s.end > audioOffset && s.start < winEnd)
+          .map(s => ({
+            start: Number(Math.max(0, s.start - audioOffset).toFixed(3)),
+            end: Number(Math.max(0.05, Math.min(winEnd, s.end) - audioOffset).toFixed(3)),
+            text: s.text,
+          }));
+        manifest = {
+          ...manifest,
+          total_duration: Number((shiftedLines[shiftedLines.length - 1].end + 0.30).toFixed(3)),
+          lines: shiftedLines,
+        };
+        subs = shiftedSubs;
+      }
+    }
+    if (!subs.length && Array.isArray(manifest.lines) && manifest.lines.length) {
+      for (const ln of manifest.lines) {
+        const ss = Number(ln.speech_start ?? ln.start ?? 0);
+        const se = Number(ln.speech_end ?? ln.end ?? ss + 1);
+        subs.push(...splitCaptionsForBeatJs(ln.text || '', ss, Math.max(0.4, se - ss), 16));
       }
     }
   } else if (linesJson && fs.existsSync(linesJson)) {
@@ -1472,6 +1573,7 @@ export function buildLivePreview(options) {
     const est = synthesizeEstimatedTimelineFromLines(Array.isArray(rawLines) ? rawLines : (rawLines.lines || []), filterScenes);
     manifest = est.manifest;
     subs = est.subs;
+    audioOffset = est.audioOffset || 0;
   } else {
     // Silent instant preview fallback: infer top-level scene IDs from SCENE_RENDERERS = { ... } (5s each)
     const keys = [];
@@ -1576,6 +1678,7 @@ export function buildLivePreview(options) {
   const payload = {
     fps,
     audioSrc,
+    audioOffset,
     segments: partition.segments,
     bridges: transitionPlan.bridges || [],
     defaultView: defaultView || (partition.segments.length > 1 ? 'wall' : 'player'),
@@ -1607,6 +1710,8 @@ export function buildLivePreview(options) {
     duration: manifest.total_duration,
     fps,
     has_audio: Boolean(audioSrc),
+    audio_offset: audioOffset,
+    subs_count: subs.length,
   };
 }
 

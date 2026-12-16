@@ -500,3 +500,105 @@
   border-color: rgba(148, 163, 184, 0.30);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 36px rgba(0, 0, 0, 0.42);
 }
+
+/* ==========================================================================
+   13. Art Direction 高级浅色美术工具类 (v3.0 · 源自 P1–P6 国际顶流精拆)
+   彻底替代死白底 + 3.5px 粗彩描边盒 + 脏霓虹发光
+   ========================================================================== */
+
+/* P1/P3/P4 暖纸与工程蓝图画布基底 */
+.vla-canvas-paper {
+  background-color: #f5f4f0;
+  color: #1e2022;
+}
+
+.vla-canvas-economist {
+  background-color: #f3efe6;
+  color: #181a1b;
+}
+
+.vla-canvas-blueprint {
+  background-color: #f4f5f7;
+  background-image:
+    linear-gradient(to right, rgba(24, 26, 31, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 26, 31, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+  color: #1d1d1f;
+}
+
+/* P2/P3 极细 1px 发丝精密卡片（零粗彩边、零脏重影） */
+.vla-card-hairline {
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.11);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(20, 24, 36, 0.045);
+  box-sizing: border-box;
+}
+
+/* P1/P4 无阴影暖灰印刷容器（纯靠明度差物理分层） */
+.vla-surface-editorial {
+  background: #eceae3;
+  border: none;
+  border-radius: 14px;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+/* P6 轻量化实色硬边偏移阴影（替代模糊脏灰投影） */
+.vla-shadow-offset-soft {
+  background: #ffffff;
+  border: 1.5px solid rgba(24, 26, 31, 0.16);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 #dce1ea;
+}
+
+/* P1 社论荧光记号笔底层划词（替代实心粗描边胶囊） */
+.vla-highlighter {
+  display: inline;
+  padding: 2px 8px;
+  background: linear-gradient(180deg, transparent 42%, rgba(238, 208, 40, 0.42) 42%, rgba(238, 208, 40, 0.42) 94%, transparent 94%);
+  border-radius: 3px;
+}
+
+.vla-highlighter-teal {
+  display: inline;
+  padding: 2px 8px;
+  background: linear-gradient(180deg, transparent 42%, rgba(29, 122, 110, 0.18) 42%, rgba(29, 122, 110, 0.18) 94%, transparent 94%);
+  border-radius: 3px;
+}
+
+/* 编辑部四档严格字阶与等宽数字（杜绝全屏 900 粗体互撞） */
+.vla-type-display {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.38;
+  letter-spacing: -0.025em;
+  color: #181a1f;
+}
+
+.vla-type-title {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.018em;
+  color: #181a1f;
+}
+
+.vla-type-body {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.vla-type-caption {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  color: #64748b;
+}
+
+.vla-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

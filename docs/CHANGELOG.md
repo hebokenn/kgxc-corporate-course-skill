@@ -4,6 +4,20 @@
 
 按版本倒序保留功能变化、原主页说明与验证链接。历史段落记录发布时的默认值和验证范围；当前安装、声音与使用方式以主页和对应使用指南为准。
 
+## 14 模块化套件、共享资产中台、16 套真原片审美基准与反 PPT 全链路升级：核心 3.2.0 · 2026-12-16
+
+- **14 个模块化 Agent Skill + 统一 `_shared` 资产中台（`skills/*` / `skills/_shared/` / `release.json` / `scripts/build_release.py` / `scripts/install.py`）**：
+  - 在 11 岗位架构基础上新增 3 个独立专业岗位：**`video-positive-references`**（正向审美与 16 套真原片参照库 + 7 套高水准 JS 范例）、**`video-storyboard-animator`**（v3 精简秒级节拍分镜与防干等校验器 `validate_storyboard.py`）与 **`video-store-acting`**（门店情景表演、连续走位、带指向尾针对白气泡与真机侧边演播规范）。
+  - 将 16 套真实 1080p 国际频道原片与像素对照图（`style_benchmarks/`）、4K/1080p 实拍门店照（`store_photos/`）、ArtKit 画风样本页（`art_presets_gallery.html`）、白名单拟音登记表、离线配音参考音色与共享运行时脚本统一归集至 `skills/_shared/`，并升级 `scripts/build_release.py` 与 `scripts/install.py` 实现全量去软链打包与同步安装。
+- **秒级节拍分镜硬校验与反 PPT 动效升级（`video-storyboard-animator/scripts/validate_storyboard.py` / `video-motion-choreography/lib/motion_primitives.js` v3.7.0）**：
+  - 引入 `kgxc-storyboard-spec/3` 精简节拍分镜格式：强制绑定 `visual_anchor`、`camera_plan` 与真实 `aligned_timeline.json`，硬拦截 `> 3.8s` 视觉空窗、超长同屏文字、模糊 PPT 动词及跨场 `layout_signature` 雷同。
+  - 在 `motion_primitives.js` 新增带边缘防露黑钳位的虚拟摄像机 **`MC.cameraRigStyle`** 与单焦点接力编排器 **`MC.singleFocusRelay`**（支持 `settleAllAt` 平滑归档为多列终版），替代静态多栏依次淡入；同步明确禁止在杂乱实拍门店照片上直接叠加抽象数据图表。
+- **独立质检防绕过加固（`video-asset-visual-qa/scripts/audit_asset_and_geometry.mjs` / `watch_auto_qa.mjs`）**：
+  - 移除静态 PPT 检测中的低透明度豁免，新增 **`GHOST_SPOILER_COLUMNS`** 拦截右侧未讲先现的半透明剧透栏，扩展 **`FLOATING_CARD_ON_HERO`** 覆盖大面积 SVG 圆角浮卡，并自动向每场抽检长图注入未预告的 `AUTO-前中进程` / `AUTO-中段进程` 进程帧；同步清理历史归档文档中的 23 处相对链接与示例本机路径。
+- **验证范围**：
+  - 在 macOS arm64 本机完成《门店服务体验提升》第 5 节（上，8 场 467.74s）与第 5 节（下，6 场 340.50s）全链路实测：全部 14 份 v3 分镜 `0 error / 0 warning`、全场景 1080p `audit_asset_and_geometry.mjs` `0 error / 0 warning`、两支正式 MP4 经 `verify_delivery.py` 全流校验通过（`-14.0 LUFS`，`-1.2 / -1.1 dBTP`，0 黑帧 0 冻结帧，第 0 帧封面 + 第 1 帧片头 + Finder 外部缩略图实测通过）。
+  - 在仓库根目录通过完整 CI 校验链：`scripts/check_readme.py`、`tests/test_streamlined_v700.py`、`tests/test_release_readme.py`、`tests/test_bump_version.py`、`skills/corporate-training-motion/scripts/test_v8_tools.py` 与 `scripts/build_release.py`（14 个 Skill 独立体检 + ZIP 打包与 SHA-256 校验）。
+
 ## 11 模块化制课架构、5 套可复用 APR 门店实景与防穿模视觉体系：核心 3.1.0 · 2026-12-10
 
 - **11 个模块化 Agent Skill 全量协同架构（`skills/*` / `release.json` / `scripts/build_release.py` / `scripts/install.py`）**：

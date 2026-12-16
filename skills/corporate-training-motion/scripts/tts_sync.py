@@ -430,7 +430,8 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
                      max_beat_chars: int = 36, max_beat_seconds: float = 7.5,
                      max_screen_chars: int = 35, strict_beats: bool = False,
                      normalize_spoken: bool = True, timeline_out: Path = None,
-                     state_json: Path = None, allow_bypass_gate: bool = False) -> dict:
+                     state_json: Path = None, allow_bypass_gate: bool = False,
+                     allow_dialect: bool = False) -> dict:
     """Synthesize 1-beat-1-visual Qwen3-TTS clips, check tail safety and beat granularity, and emit manifest + aligned_timeline + SRT."""
     if state_json is not None:
         import gate_guard
@@ -452,9 +453,14 @@ def synthesize_beats(lines: list, out_dir: Path, gap_seconds: float = 0.22,
     beat_errors = []
     valid_voices = _list_available_tts_voices()
 
+    DIALECT_VOICES = {'Dylan': '北京方言', 'Eric': '四川方言'}
     for beat_idx, item in enumerate(lines):
         lid = str(item['id'])
         voice = str(item.get('voice', 'didi'))
+        if voice in DIALECT_VOICES and not allow_dialect:
+            raise ValueError(
+                f'{lid}: 音色 "{voice}" 为{DIALECT_VOICES[voice]}预设，标准普通话企培课程禁用方言音色；请改用普通话男声（didi / B2 / Ryan / Uncle_Fu）或女声（pipi / Vivian / Serena）'
+            )
         if valid_voices and voice not in valid_voices:
             raise ValueError(f'{lid}: 无效音色 "{voice}"，可用音色请运行 qwen3_tts.py --list-voices（已知：{sorted(valid_voices)[:12]}）')
         role = str(item.get('role', '旁白'))
@@ -722,17 +728,22 @@ def main():
     p.add_argument('--max-screen-chars', type=int, default=35)
     p.add_argument('--strict-beats', action='store_true')
     p.add_argument('--no-spoken-normalize', action='store_true', help='Disable default spoken pronunciation normalization (e.g. WOW->哇哦, 第02节->第二节)')
+    p.add_argument('--allow-dialect', action='store_true', help='Explicitly allow dialect voices (Dylan/Eric); disabled by default for standard Mandarin courses')
     args = p.parse_args()
     raw = json.loads(args.lines.read_text(encoding='utf-8'))
     lines = raw['lines'] if isinstance(raw, dict) else raw
+    # Always keep narration.wav and captions.srt atomically synced with aligned_timeline.json
+    resolved_mix = args.mix if args.mix is not None else (args.out_dir / 'narration.wav')
+    resolved_srt = args.srt if args.srt is not None else (args.out_dir / 'captions.srt')
     result = synthesize_beats(
-        lines, args.out_dir, args.gap, args.lead, args.tail_pad, args.mix, args.srt,
+        lines, args.out_dir, args.gap, args.lead, args.tail_pad, resolved_mix, resolved_srt,
         max_beat_chars=args.max_beat_chars, max_beat_seconds=args.max_beat_seconds,
         max_screen_chars=args.max_screen_chars, strict_beats=args.strict_beats,
         normalize_spoken=not args.no_spoken_normalize,
         timeline_out=args.timeline_out,
         state_json=args.state_json,
         allow_bypass_gate=args.allow_bypass_gate,
+        allow_dialect=args.allow_dialect,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

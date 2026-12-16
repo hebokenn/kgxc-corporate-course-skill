@@ -20,7 +20,7 @@ description: 【阶段 5 · 渲染与输出 v3.1】在阶段 4 通过 video-asse
    - 调用 `../corporate-training-motion/scripts/render_director_incremental.mjs` 压制 `1920×1080`、`30fps` 正片；
    - 已内置：相对 `audioDir` 自动解析 `mix_wav`、响度标准化后自动 `apad` 补齐尾帧（杜绝 `-shortest` 吞帧报错）、默认封面兜底与零白边满幅重置。
 2. **拼接固定片头片尾（Bookends）**：
-   - 若 `specs.bookends.enabled === true`，挂载 `../course-bookends/` 母版（`R5-intro` + `R8-outro`），校验哈希与接缝无黑帧、无爆音。
+   - 若 `specs.bookends.enabled === true`，挂载 `../corporate-training-motion/assets/bookends/` 资产与工作区 `course-bookends/` 母版工程产出的固定片头片尾（`R5-intro` + `R8-outro`，`.agents/skills/course-bookends/` 仅保留旧课程兼容路径），校验哈希与接缝无黑帧、无爆音。
 3. **写入第 0 帧满幅独立封面**：
    - 封面以零内边距满幅渲染并写入 `attached_pic`，第 2 帧平滑进入片头/正片。
 4. **联合终检与桌面归档**：

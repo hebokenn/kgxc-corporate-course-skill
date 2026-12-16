@@ -418,8 +418,8 @@
    * Eliminates hardcoded percentages or mismatched segment boundaries.
    */
   function buildNavSegments(lines = [], chapterSpecs = [], totalDuration = null) {
-    if (!Array.isArray(chapterSpecs) || chapterSpecs.length < 2) {
-      throw new Error('DirectorStage.buildNavSegments: chapterSpecs must contain at least 2 chapter segments.');
+    if (!Array.isArray(chapterSpecs) || chapterSpecs.length < 1) {
+      throw new Error('DirectorStage.buildNavSegments: chapterSpecs must contain at least 1 chapter segment.');
     }
     const { scenes } = buildSceneIndex(lines);
     const byScene = new Map(scenes.map(sc => [sc.scene_id, sc]));
@@ -3189,7 +3189,7 @@
   }
 
   global.DirectorStage = {
-    VERSION: '3.1.0',
+    VERSION: '3.2.0',
     buildSceneIndex,
     buildNavSegments,
     resolveTimeline,

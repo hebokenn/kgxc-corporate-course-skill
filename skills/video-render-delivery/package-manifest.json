@@ -1,8 +1,8 @@
 {
   "name": "video-render-delivery",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "usage": "KGXC course production suite",
   "files": {
-    "SKILL.md": "145db47225c4be4d8ee71ecc724c98b2902c457798d05e2155da8015465c812c"
+    "SKILL.md": "054b30d50ebc43c73b97b5b60b540c11ee338bb51c9170cb366293e6644cf292"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "name": "video-storyboard-animator",
+  "version": "3.2.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "810e841313bd4cec144e2df47f057cf993ef414d87008b2ccb1329dbe4253c93",
+    "scripts/validate_storyboard.py": "c3feaf2dd3b1c495c5bbe93391e0af396fa19d6610ffac0d5feb8a5f4523b50b"
+  }
+}

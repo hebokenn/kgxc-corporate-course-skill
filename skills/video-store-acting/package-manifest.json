@@ -1,0 +1,9 @@
+{
+  "name": "video-store-acting",
+  "version": "3.2.0",
+  "usage": "KGXC course production suite",
+  "files": {
+    "SKILL.md": "ba886b8ab2a973f6f7a5477a8577bb5e7fe1b8e940a55e0156f63f6093167917",
+    "references/acting_beat_patterns.md": "ebc87fec2113a678ae9d3adb260bc6f3a3ead4cbf2c7103e8e8a7ca8cca6ce5e"
+  }
+}

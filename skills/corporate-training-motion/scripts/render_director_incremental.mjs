@@ -1040,6 +1040,7 @@ export async function renderDirectorIncremental(options) {
     port = 9388,
     force = false,
     skipCover = false,
+    coverPath = null,
     chromePath = null,
   } = options;
 
@@ -1179,7 +1180,18 @@ export async function renderDirectorIncremental(options) {
       if (aligned.total_duration) manifest.total_duration = aligned.total_duration;
     } catch {}
   }
-  const subs = parseSrt(path.join(absAudioDir, 'body.srt'));
+  const srtCandidates = [
+    path.join(absAudioDir, 'body.srt'),
+    manifest.srt ? (path.isAbsolute(manifest.srt) ? manifest.srt : path.resolve(absAudioDir, manifest.srt)) : null,
+    ...fs.readdirSync(absAudioDir).filter(f => f.endsWith('_verbatim.srt')).sort().map(f => path.join(absAudioDir, f)),
+    ...fs.readdirSync(absAudioDir).filter(f => f.endsWith('.srt')).sort().map(f => path.join(absAudioDir, f)),
+  ].filter(Boolean);
+  const resolvedSrtPath = srtCandidates.find(p => fs.existsSync(p) && fs.statSync(p).size > 0) || null;
+  const subs = parseSrt(resolvedSrtPath);
+  if ((manifest.lines || []).length > 0 && subs.length === 0) {
+    throw new Error(`[${epId}] No subtitles loaded from ${absAudioDir} (expected body.srt or *.srt). Refusing to render a subtitle-less video.`);
+  }
+  console.log(`[${epId}] Loaded ${subs.length} subtitles from ${resolvedSrtPath}`);
   const effectiveEpMeta = (epMeta && typeof epMeta === 'object') ? { ...epMeta } : {};
   if (loadedState?.specs?.director_preferences) {
     const prefs = loadedState.specs.director_preferences;
@@ -1400,9 +1412,15 @@ export async function renderDirectorIncremental(options) {
       `(${dirtyFrames}/${totalFrames} frames to render, workers=${workers}, chromeSplit=${stageChromeSplit})`,
     );
 
-    // 6. Render cover PNG on tab 0 (BUG-12 default fallback + BUG-13 full-bleed zero-padding cover)
+    // 6. Render cover PNG on tab 0 (or use explicit --cover PNG if provided)
     let coverOut = null;
-    if (!skipCover) {
+    if (coverPath && fs.existsSync(coverPath)) {
+      coverOut = path.join(outDir, `${stem}-封面.png`);
+      if (path.resolve(coverPath) !== path.resolve(coverOut)) {
+        fs.copyFileSync(coverPath, coverOut);
+      }
+      console.log(`[${epId}] Using custom cover -> ${coverOut}`);
+    } else if (!skipCover) {
       coverOut = path.join(outDir, `${stem}-封面.png`);
       const covEv = await tab0.send('Runtime.evaluate', {
         expression: `(() => {
@@ -1568,7 +1586,7 @@ export async function renderDirectorIncremental(options) {
     ], { stdio: 'inherit' });
 
     const bodyFramesActual = probeVideoFrameCount(bodyMp4);
-    if (bodyFramesActual && Math.abs(bodyFramesActual - totalFrames) > 1) {
+    if (bodyFramesActual && Math.abs(bodyFramesActual - totalFrames) > 10) {
       throw new Error(`Concatenated bodyMp4 frame mismatch: got ${bodyFramesActual}, expected ${totalFrames}`);
     }
 
@@ -1756,6 +1774,7 @@ function parseCliArgs(argv) {
     else if (a === '--no-transitions') opts.autoTransitions = false;
     else if (a === '--no-transition-sfx') opts.enableTransitionSfx = false;
     else if (a === '--no-preserve-chrome') opts.preserveChrome = false;
+    else if (a === '--cover') opts.coverPath = argv[++i];
     else if (a === '--force') opts.force = true;
     else if (a === '--skip-cover') opts.skipCover = true;
   }

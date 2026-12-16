@@ -1,0 +1,630 @@
+{
+  "schema": "kgxc-visual-sample-library/1",
+  "updated_at": "2026-12-14",
+  "curation_method": "逐片抽帧目视筛选（仅收录真实观感优秀的高分片段，已剔除 REF-15 等画面廉价的纯口播案例）",
+  "excluded_visual_refs": [
+    {
+      "ref_id": "REF-15",
+      "reason": "商业逻辑与算账脚本优秀，但实测抽帧显示画面为廉价 3D 头像 + 通用素材混剪 + 粗描边字幕，严禁作为视觉参考，仅保留在文字脚本手册中。"
+    }
+  ],
+  "samples": [
+    {
+      "sample_id": "SAMPLE-01",
+      "source_ref": "REF-01",
+      "channel": "回形针PaperClip",
+      "timestamp": "01:05-01:20",
+      "watch_url": "https://www.youtube.com/watch?v=UR42ruEVZ4E&t=65s",
+      "title": "单变量网格坐标递进 + 冲突点镜头推近打叉",
+      "modes": [
+        "M4"
+      ],
+      "scene_functions": [
+        "原理拆解",
+        "冲突演示",
+        "趋势演进"
+      ],
+      "theme_polarity": "dark_or_light_adaptable",
+      "layout_signature": "grid_single_var_zoom_conflict",
+      "visual_anatomy": {
+        "header": "左上角小红竖条 + 极简粗体标题，零多余副标题",
+        "stage": "干净网格坐标轴，每次只点亮 1 条彩色路径与顶部小旗标签，其余保持低透明度",
+        "climax_motion": "两线交汇瞬间镜头直接 Zoom In 特写放大，居中弹出红圈打叉图标",
+        "key_colors": [
+          "#1E1E1E",
+          "#E11D48",
+          "#3B82F6",
+          "#10B981"
+        ]
+      },
+      "kgxc_recipe": "用于讲解大众点评权重曲线、客流高峰拥堵或差评拉低星级机制：先画空坐标，再逐条叠加路径，冲突点用 MC.kenBurnsStyle 局部推近并高亮红圈预警。"
+    },
+    {
+      "sample_id": "SAMPLE-02",
+      "source_ref": "REF-01",
+      "channel": "回形针PaperClip",
+      "timestamp": "01:25-01:40",
+      "watch_url": "https://www.youtube.com/watch?v=UR42ruEVZ4E&t=85s",
+      "title": "四列虚线分栏 + 超大背景字母水印 + 底部斜切色块标尺",
+      "modes": [
+        "M4",
+        "M3"
+      ],
+      "scene_functions": [
+        "等级分类",
+        "多维对比",
+        "阶段演进"
+      ],
+      "theme_polarity": "dark_or_light_adaptable",
+      "layout_signature": "four_col_dashed_watermark_ribbon",
+      "visual_anatomy": {
+        "grid": "3 条竖向虚线将 1920px 画布等分为 4 列，无需圆角卡片框",
+        "depth": "背景放低透明度超大字母/编号水印（Z/T/K），中层滑入对应实景或矢量图标",
+        "footer_metric": "底部用不同颜色斜切色块标尺展示关键数值（160/140/120），逐列错峰点亮",
+        "key_colors": [
+          "#262626",
+          "#64748B",
+          "#B91C1C",
+          "#15803D"
+        ]
+      },
+      "kgxc_recipe": "用于门店 4 档星级对比、评价 4 种类型或服务 4 步分级：用虚线分栏替代四张圆角白卡，彻底杜绝 EXCESSIVE_CARD_WALL。"
+    },
+    {
+      "sample_id": "SAMPLE-03",
+      "source_ref": "REF-02",
+      "channel": "Kurzgesagt – In a Nutshell",
+      "timestamp": "01:55-02:15",
+      "watch_url": "https://www.youtube.com/watch?v=YI3tsmFsrOg&t=115s",
+      "title": "三层景深超大特写 + 纯色无噪音零件分步拼装",
+      "modes": [
+        "M4"
+      ],
+      "scene_functions": [
+        "微观机制",
+        "要素拆解",
+        "动作闭环"
+      ],
+      "theme_polarity": "high_contrast_flat",
+      "layout_signature": "three_layer_closeup_assembly",
+      "visual_anatomy": {
+        "composition": "远景切入超大特写（底部弧形前景 + 中景渐变 + 居中高饱和主体），画面零文字噪音",
+        "assembly": "切纯色干净画布，将核心要素拆成 3-4 个几何零件，按旁白节拍飞入自动拼装成整体",
+        "key_colors": [
+          "#0F172A",
+          "#FACC15",
+          "#06B6D4",
+          "#EC4899"
+        ]
+      },
+      "kgxc_recipe": "用于讲解“高转化套餐的 3 个组成零件”或“好评闭环 4 步拼装”：纯色背景 + 几何零件飞入扣合，视觉冲击力远超文字列表。"
+    },
+    {
+      "sample_id": "SAMPLE-04",
+      "source_ref": "REF-03",
+      "channel": "硬件茶谈",
+      "timestamp": "02:00-02:45",
+      "watch_url": "https://www.youtube.com/watch?v=gZriQjtABCk&t=120s",
+      "title": "三层斜视角剖面联动 + 大字前后遮挡 + 微观拉远还原真机",
+      "modes": [
+        "M4",
+        "M3"
+      ],
+      "scene_functions": [
+        "架构分层",
+        "因果联动",
+        "跨模式转场"
+      ],
+      "theme_polarity": "dark_or_light_adaptable",
+      "layout_signature": "exploded_layers_text_occlusion_pullback",
+      "visual_anatomy": {
+        "layers": "三层半透明斜视角结构纵向排开，中层开关状态变化直接驱动顶层光柱明暗",
+        "typography": "超大极简主词横跨画面，与图形形成前后遮挡关系（电影级层次感）",
+        "transition": "从微观机制层平滑拉远，直接收束还原成一部完整的手机屏幕",
+        "key_colors": [
+          "#0B0F19",
+          "#EF4444",
+          "#22C55E",
+          "#3B82F6"
+        ]
+      },
+      "kgxc_recipe": "用于“平台推荐权重三层结构 → 拉远回到大众点评手机端门店页”的 M4→M3 跨模式衔接。"
+    },
+    {
+      "sample_id": "SAMPLE-05",
+      "source_ref": "REF-04",
+      "channel": "TED-Ed",
+      "timestamp": "00:40-01:15",
+      "watch_url": "https://www.youtube.com/watch?v=7yDmGnA8Hw0&t=40s",
+      "title": "角色剪影逐一点亮 + 头顶大字约束 + 提灯聚光圆晕",
+      "modes": [
+        "M2"
+      ],
+      "scene_functions": [
+        "角色分工",
+        "情境约束",
+        "单焦点聚焦"
+      ],
+      "theme_polarity": "cinematic_spotlight",
+      "layout_signature": "silhouette_reveal_overhead_constraint",
+      "visual_anatomy": {
+        "reveal": "未讲到的角色保持暗色剪影，旁白点名到谁谁瞬间点亮并在头顶弹出大号约束标签",
+        "spotlight": "讲解局部冲突时，用圆形聚光晕只照亮当前 1-2 个主角，其余背景与人物自动退暗",
+        "key_colors": [
+          "#0F172A",
+          "#FFFFFF",
+          "#F97316",
+          "#38BDF8"
+        ]
+      },
+      "kgxc_recipe": "用于门店多人协作（店长/前场/收银/后场）或客诉情境：在 WM.storeStage 中让非发言角色降低饱和与亮度，发言角色头顶/身侧给极简约束标。"
+    },
+    {
+      "sample_id": "SAMPLE-06",
+      "source_ref": "REF-07",
+      "channel": "Mediastorm影视飓风",
+      "timestamp": "06:20-07:20",
+      "watch_url": "https://www.youtube.com/watch?v=08PFXFA8Rs8&t=380s",
+      "title": "饼图单切片抽离高亮 + 案例截图荧光笔横扫 + 实测字幕参数",
+      "modes": [
+        "M3",
+        "M4"
+      ],
+      "scene_functions": [
+        "占比数据",
+        "真实案例引用",
+        "字幕排版规范"
+      ],
+      "theme_polarity": "dark_or_light_adaptable",
+      "layout_signature": "pie_slice_popout_highlighter_sweep",
+      "visual_anatomy": {
+        "chart_focus": "饼图讲到核心占比时，该切片径向弹出高亮，其余切片瞬间压暗去饱和",
+        "evidence_collage": "真实新闻/评价截图斜角错落平铺，用荧光黄/橙色条横向扫亮核心词句（MC.highlightWipeStyle）",
+        "subtitle_spec": "影视飓风实测稳定字幕规范：思源黑体粗体、白字、黑投影 X:4 Y:-4、模糊 4、不透明度 75%"
+      },
+      "kgxc_recipe": "用于展示差评原因占比或真实顾客差评截图证据：绝不直接贴满屏密字截图，必须用荧光笔扫亮 1 句核心痛点。"
+    },
+    {
+      "sample_id": "SAMPLE-07",
+      "source_ref": "REF-08",
+      "channel": "志祺七七",
+      "timestamp": "02:20-03:05",
+      "watch_url": "https://www.youtube.com/watch?v=U7AKriRqnSA&t=140s",
+      "title": "双色重点大字 + 左侧半透明列表浮窗 + 暗纹双细线章节卡",
+      "modes": [
+        "M1",
+        "M3"
+      ],
+      "scene_functions": [
+        "数据冲击",
+        "列表呈现",
+        "章节转场"
+      ],
+      "theme_polarity": "light_or_dark_universal",
+      "layout_signature": "dual_color_callout_left_drawer_divider",
+      "visual_anatomy": {
+        "callout": "底部居中超大白字，关键数字/结论词单独用暖黄亮色高亮（如“突破一亿！”）",
+        "side_list": "左侧滑出半透明单列数据浮窗，关键项加粗反色高亮，右侧留给主体/实拍不遮挡",
+        "chapter_card": "满幅暗纹背景 + 居中白字标题 + 上下两条极简细白线"
+      },
+      "kgxc_recipe": "用于企培课程大章节切换与震撼数据强调：上下双细线章节卡极简高级，比花哨转场更耐看。"
+    },
+    {
+      "sample_id": "SAMPLE-08",
+      "source_ref": "REF-10",
+      "channel": "翔宇工作流",
+      "timestamp": "00:10-00:50",
+      "watch_url": "https://www.youtube.com/watch?v=cRsNCh_HvsA&t=10s",
+      "title": "浅暖纤维纸质感 + 虚线线框校准入场 + 非对称三格拼贴 + 五列组合矩阵",
+      "modes": [
+        "M1",
+        "M3",
+        "M4"
+      ],
+      "scene_functions": [
+        "浅色体系开场",
+        "多源素材混排",
+        "方法论全景矩阵"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "warm_paper_wireframe_asymmetric_collage",
+      "visual_anatomy": {
+        "palette": "浅暖米白纤维纸底 + 深炭墨文字 + 印章红细线点缀 + 暖牛皮棕表头，与酷果星创明亮浅色体系高度契合",
+        "wireframe_enter": "入场先画出极细浅灰虚线布局网格，再将左大实拍（62%）+ 右上网页 + 右下数据卡精准吸入格位",
+        "matrix_summary": "总结页采用五列等宽白卡 + 顶部暖棕分类头，列内条目简洁对齐（每项 ≤4 字）",
+        "key_colors": [
+          "#F5F2EB",
+          "#1F2937",
+          "#C84B31",
+          "#C6A87C"
+        ]
+      },
+      "kgxc_recipe": "最适合酷果星创浅色体系的开场与总结模板：用“虚线网格校准 → 实拍+截图非对称三格吸入”替代死板左右分栏。"
+    },
+    {
+      "sample_id": "SAMPLE-09",
+      "source_ref": "REF-11",
+      "channel": "来真的",
+      "timestamp": "00:26-00:53",
+      "watch_url": "https://www.youtube.com/watch?v=63TQUD74rgY&t=26s",
+      "title": "顶部三步胶囊进度条 + 强意象变形图 + 左上悬浮紧凑数据仪表",
+      "modes": [
+        "M4"
+      ],
+      "scene_functions": [
+        "三步法流程",
+        "抽象概念具象化",
+        "实时数值联动"
+      ],
+      "theme_polarity": "dark_or_light_adaptable",
+      "layout_signature": "top_pill_stepper_hud_metaphor",
+      "visual_anatomy": {
+        "stepper": "顶部横向三步胶囊进度条，当前步骤高饱和暖橙高亮，未到/已完成步骤低饱和退暗",
+        "hud_card": "左上角挂紧凑半透明横向对比条（3 行以内，带数值倍数标签），与主画布高亮区块实时联动",
+        "key_colors": [
+          "#0F172A",
+          "#F59E0B",
+          "#38BDF8",
+          "#E2E8F0"
+        ]
+      },
+      "kgxc_recipe": "用于讲解“差评处理 3 步法”或“曝光→点击→到店三步转化”：顶部 3 步胶囊稳住进度，左上角紧凑 HUD 随步骤刷新转化率数字。"
+    },
+    {
+      "sample_id": "SAMPLE-10",
+      "source_ref": "REF-11",
+      "channel": "来真的",
+      "timestamp": "01:13-01:40",
+      "watch_url": "https://www.youtube.com/watch?v=63TQUD74rgY&t=73s",
+      "title": "超大数字锚点 → 对比柱状图格子切分 → 折线图配右上全局缩略小窗 + 倾斜印章",
+      "modes": [
+        "M3",
+        "M4"
+      ],
+      "scene_functions": [
+        "手机端数据对比",
+        "反常识纠偏",
+        "局部趋势诊断"
+      ],
+      "theme_polarity": "mobile_first_high_contrast",
+      "layout_signature": "big_num_anchor_bar_split_minimap_stamp",
+      "visual_anatomy": {
+        "anchor_frame": "开场先给纯大字数字锚点（100 → 103 / 只涨了 3%），零干扰建立心理基准",
+        "bar_compare": "双柱高对比（左灰右橙），纵轴截断时把柱子切成清晰刻度格（1 格 vs 4 格）并用虚线标差值",
+        "trend_minimap": "放大展示局部折线趋势时，右上角挂一个迷你「整条曲线」缩略框，并在趋势线上斜盖醒目印章标签（如“势头正猛 ↑”）",
+        "key_colors": [
+          "#0B1220",
+          "#94A3B8",
+          "#F59E0B",
+          "#FFFFFF"
+        ]
+      },
+      "kgxc_recipe": "手机端小屏数据教学天花板：做门店“月度评分/复购率/客单价对比”时直接用这套大字锚点→双柱切格→局部放大+缩略小窗。"
+    },
+    {
+      "sample_id": "SAMPLE-11",
+      "source_ref": "REF-16",
+      "channel": "The School of Life",
+      "timestamp": "01:00-01:10",
+      "watch_url": "https://www.youtube.com/watch?v=s4R6dZCQdjw&t=60s",
+      "title": "表面狠话 vs 潜台词翻转气泡 + 85% 大留白角落情绪构图",
+      "modes": [
+        "M2"
+      ],
+      "scene_functions": [
+        "客诉心理拆解",
+        "话术反差",
+        "情绪共鸣"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "subtext_bubble_flip_corner_whitespace",
+      "visual_anatomy": {
+        "palette": "浅暖米灰极简背景 + 低饱和莫兰迪蓝灰/暖粉点缀，零杂物",
+        "flip_motion": "人物居底居中、头顶超大极细椭圆气泡：先展示愤怒眉眼+表面抱怨，下一拍瞬间切换温柔低垂眉眼+气泡文字翻转为真实潜台词",
+        "whitespace": "拉远到整屏 85% 大留白、人物缩在右下墙角，用空间本身传递委屈与情绪张力",
+        "key_colors": [
+          "#EFECE8",
+          "#94A3A8",
+          "#1F2937",
+          "#D98A7C"
+        ]
+      },
+      "kgxc_recipe": "用于客诉处理与差评心理学：顾客在点评写狠话时，先演表面差评气泡，一秒翻转为“我其实只是想被重视/怕吃亏”的真实诉求。"
+    },
+    {
+      "sample_id": "SAMPLE-12",
+      "source_ref": "REF-05",
+      "channel": "永葆探索热情 — TED-Ed",
+      "timestamp": "00:35-00:50",
+      "watch_url": "https://www.youtube.com/watch?v=4A2yuVp2cUg&t=35s",
+      "title": "上帝俯拍多人协同 + 局部概念标签卡 + 纯底手部动作特写",
+      "modes": [
+        "M2"
+      ],
+      "scene_functions": [
+        "多人协同流程",
+        "标准动作特写",
+        "概念定义"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "topdown_team_collab_hand_closeup",
+      "visual_anatomy": {
+        "topdown": "暖米黄纯底上帝俯视角展示多人围桌协作，画面局部压一张极简纯色方框定义卡（如 A = B）",
+        "closeup": "无缝切入纯色底上的手部标准动作特写，彻底剥离杂乱环境",
+        "key_colors": [
+          "#F5E6C4",
+          "#D95D39",
+          "#A8C6C3",
+          "#2B2D42"
+        ]
+      },
+      "kgxc_recipe": "用于展示门店前场/收银/展桌多人协同配合，以及“递水/双手接机/引导扫码”等关键服务动作特写。"
+    },
+    {
+      "sample_id": "SAMPLE-13",
+      "source_ref": "REF-17",
+      "channel": "老师好我叫何同学",
+      "timestamp": "00:00-00:30",
+      "watch_url": "https://www.youtube.com/watch?v=WuYJWGzh0uw&t=0s",
+      "title": "前景实体大特写 + 半透明 X 光标签 + 纯白对角细线标尺大字",
+      "modes": [
+        "M1"
+      ],
+      "scene_functions": [
+        "高端开场定调",
+        "实体产品拆解",
+        "极简大字定格"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "macro_xray_tag_white_diagonal_ruler",
+      "visual_anatomy": {
+        "macro_xray": "前景实体大特写居中 + 背景口播人物浅景深虚化 + 物体表面浮现半透明 X 光内部标签",
+        "minimal_callout": "纯白极简画布 + 屏幕对角细白线尺寸标尺 + 居中无框超大白字，电影级极简质感",
+        "key_colors": [
+          "#F8FAFC",
+          "#0F172A",
+          "#60A5FA",
+          "#FFFFFF"
+        ]
+      },
+      "kgxc_recipe": "用于 M1 实拍开场与核心金句定格：在真实门头/展桌产品主体上浮现半透明核心指标标签，避免贴丑陋白盒。"
+    },
+    {
+      "sample_id": "SAMPLE-14",
+      "source_ref": "REF-18",
+      "channel": "老师好我叫何同学 / 小Lin说",
+      "timestamp": "00:15-00:45",
+      "watch_url": "https://www.youtube.com/watch?v=hFZ1CsQulmw&t=45s",
+      "title": "实拍画面叠加半透明扫描视锥与右上极简批注 + 5 秒实景 B-roll 快切",
+      "modes": [
+        "M1"
+      ],
+      "scene_functions": [
+        "门店动线扫描",
+        "实拍空间标注",
+        "防死板 B-roll 节奏"
+      ],
+      "theme_polarity": "light_or_dark_universal",
+      "layout_signature": "live_footage_scan_cone_corner_note",
+      "visual_anatomy": {
+        "ar_overlay": "在真实环境实拍画面上直接叠加半透明青蓝色科技扫描扇形视锥，右上角仅放 1 行极简细字批注",
+        "rhythm": "每 4-5 秒在实拍痛点、几何扁平小剧场与强冲击 B-roll 之间快切，彻底消除口播沉闷感",
+        "key_colors": [
+          "#E2E8F0",
+          "#38BDF8",
+          "#0EA5E9",
+          "#1E293B"
+        ]
+      },
+      "kgxc_recipe": "用于门店巡检与动线优化：在真实门头/前场实拍图上叠加半透明青蓝扫描扇形标出“黄金进店视线区”或“服务盲区”，科技感与专业度拉满。"
+    },
+    {
+      "sample_id": "SAMPLE-15",
+      "source_ref": "A1-HBR",
+      "channel": "Harvard Business Review",
+      "timestamp": "00:10-00:14 / 00:58-01:07 / 01:20 / 01:28-01:36",
+      "watch_url": "https://www.youtube.com/watch?v=hw8FfogTUhU&t=58s",
+      "title": "The Explainer: Don't Just Sell Stuff — Satisfy Needs",
+      "modes": [
+        "M2",
+        "M4"
+      ],
+      "scene_functions": [
+        "圆孔拉焦点题",
+        "景深问号人群",
+        "三环联动形变3D饼图",
+        "旧观念清场与金色标牌定格"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "hbr_iris_morph_pie_gold_stamp",
+      "local_original_ref": "assets/visual_refs/ref_A1_hbr_original_2x2.png",
+      "local_replica_ref": "assets/visual_refs/ref_A1_hbr_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A1_hbr_focus_morph_retail.js",
+      "visual_anatomy": "极简浅灰白底（#F4F6FA）+ 深海蓝（#0B428C）/ 琥珀黄（#F5B82E）/ 松石青（#2EB7A7）三色高对比矢量；圆孔失焦到锐利拉焦演译核心概念，5 人物景深剪影配悬浮问号制造70%大留白痛点；三色联动圆盘平滑形变为立体分层3D饼图并拉出细线数据标注；尾段旧观念文字墙向上飘散清场，深海蓝圆孔聚光灯配金色双线标牌砸落定格。",
+      "kgxc_recipe": "已升级为无左顶栏+T1光圈+T12视差叠层全绿标杆 v2 assets/exemplars/A1_hbr_focus_morph_retail.js（1080p QA 0报错），适合观念纠偏、精力分配失衡与金句定格。"
+    },
+    {
+      "sample_id": "SAMPLE-16",
+      "source_ref": "A2-FLEARNING",
+      "channel": "F.Learning Studio",
+      "timestamp": "00:23-00:26 / 00:30 / 00:45",
+      "watch_url": "https://www.youtube.com/watch?v=wbLqHu-azTc&t=23s",
+      "title": "Corporate Training Animation Showreel (2021) by F.Learning Studio",
+      "modes": [
+        "M2",
+        "M4"
+      ],
+      "scene_functions": [
+        "顶部行为正误量表联动门店对话",
+        "青蓝中心枢纽四节点闭环",
+        "50/50培训法分屏与5级情绪满意度标尺"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "flearn_score_meter_store_hub_split_mood",
+      "local_original_ref": "assets/visual_refs/ref_A2_flearning_original_2x2.png",
+      "local_replica_ref": "assets/visual_refs/ref_A2_flearning_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A2_flearning_store_eval_loop.js",
+      "visual_anatomy": "清爽 Flat 2.0 浅灰画布（#F4F6FA）+ 浅青蓝（#49B6C6）/ 达标绿（#10B981）/ 警示红（#E64833）配色；顶部通栏行为正误对照与实时评分游标零遮挡联动下方 WM.storeStage 真实对话舞台；中心青蓝枢纽圆配旋转虚线轨道与四角编号节点组成流程闭环；50/50 分屏对比底部双进度条与 5 级表情满意度标尺直观呈现结果反差。",
+      "kgxc_recipe": "已升级为无左顶栏+T8表盘扇扫+T7对开拉帘全绿标杆 v2 assets/exemplars/A2_flearning_store_eval_loop.js（1080p QA 0报错），适合门店对话正误评估、四步SOP闭环与50/50效果对比。"
+    },
+    {
+      "sample_id": "SAMPLE-17",
+      "source_ref": "A5-SOLAIR",
+      "channel": "Solair - SaaS Explainer Videos",
+      "timestamp": "00:11-00:12 / 00:15 / 00:19 / 00:22",
+      "watch_url": "https://www.youtube.com/watch?v=YMWbH7xrTHk&t=11s",
+      "title": "SaaS Explainer Video | Workly Motion Graphics",
+      "modes": [
+        "M3"
+      ],
+      "scene_functions": [
+        "3D斜透视后台拖拽导入",
+        "底层看板高斯模糊+核心报表Z轴抽离聚焦",
+        "手机真机3D转正与前景通知条错峰跃出"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "solair_3d_tilt_z_spotlight_phone_toasts",
+      "local_original_ref": "assets/visual_refs/ref_A5_solair_original_2x2.png",
+      "local_replica_ref": "assets/visual_refs/ref_A5_solair_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A5_solair_m3_ui_spotlight.js",
+      "visual_anatomy": "极简微冷灰白底（#F4F6FA）+ 电光蓝（#1A56FF）与磨砂玻璃拟态；通过 3D 斜透视铺开完整后台并配合手型光标拖入虚线热区建立空间关系；展示复杂报表时底层看板自动高斯模糊退隐、核心柱状图沿 Z 轴微倾抽离放大（替代生硬红框）；移动端由 3D 侧倾转正完成工单状态翻转，左侧前景错峰跃出带铃铛图标的闭环通知条。",
+      "kgxc_recipe": "已升级为无左顶栏+T2 Z轴穿镜+T5景深拉焦全绿标杆 v2 assets/exemplars/A5_solair_m3_ui_spotlight.js（1080p QA 0报错），适合M3后台工作台、看板Z轴指标聚焦与手机闭环通知。"
+    },
+    {
+      "sample_id": "SAMPLE-18",
+      "source_ref": "A3-WHATASTORY",
+      "channel": "What a Story - The Video Partner for SaaS & AI",
+      "timestamp": "00:09 / 00:25 / 00:29 / 00:40",
+      "watch_url": "https://www.youtube.com/watch?v=bv3KYK0a8j4&t=9s",
+      "title": "2D Explainer Video Animation for Corporate Training | Team Building",
+      "modes": [
+        "M2",
+        "M4"
+      ],
+      "scene_functions": [
+        "黑白灰+品牌红三取景框痛点扫描",
+        "晨会白板柱图红警翻金星+三人协作点赞",
+        "品牌红核心球贝塞尔弹跳三支柱阶梯"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "whatastory_viewfinder_huddle_stars_arc_pillars",
+      "local_original_ref": "assets/visual_refs/ref_A3_whatastory_original_2x2.png",
+      "local_replica_ref": "assets/visual_refs/ref_A3_whatastory_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A3_whatastory_team_coaching.js",
+      "visual_anatomy": "中性灰白基底（#F4F6FA）+ 深炭黑（#1F2937）+ 高饱和品牌红（#D63A2F）与达标金星（#F5A623），天然契合酷果品牌视觉；高低错落三取景框用直角裁切线打破僵硬排布曝光团队痛点；门店晨会白板柱图由红色三角感叹号翻转为金色五星，同步联动下方 WM.storeStage 店长与双顾问互动并弹出红色点赞徽章；尾段品牌红核心球沿二次贝塞尔抛物线弹跳依次点亮三大带教支柱并抬升底部三阶业绩梯。",
+      "kgxc_recipe": "已升级为无左顶栏+T11电影动感甩镜+T10百叶切片全绿标杆 v2 assets/exemplars/A3_whatastory_team_coaching.js（1080p QA 0报错），适合店长带教、三人晨会共创与三支柱方法论。"
+    },
+    {
+      "sample_id": "SAMPLE-19",
+      "source_ref": "A4-NOTION",
+      "channel": "Notion",
+      "timestamp": "00:06 / 00:15 / 00:25 / 00:28",
+      "watch_url": "https://www.youtube.com/watch?v=S92KX8-Hmlc&t=6s",
+      "title": "Introducing the new Notion AI",
+      "modes": [
+        "M3"
+      ],
+      "scene_functions": [
+        "暖纸白左锚点滚轮胶囊定题",
+        "高对比蓝底制度速查与官方来源脚标",
+        "红橙底文档浅蓝选区+@规范一键改写"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "notion_slot_pill_blue_qa_orange_rewrite",
+      "local_original_ref": "assets/visual_refs/ref_A4_notion_original_2x2.png",
+      "local_replica_ref": "assets/visual_refs/ref_A4_notion_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A4_notion_minimal_doc_ui.js",
+      "visual_anatomy": "70% 暖纸白基底（#F7F6F3）配炭黑字重（#111111）+ 30% 功能场景色块（Notion 蓝 #0C8CE9 查制度 / 活力红橙 #EA4E3D 改话术）；左静止锚点+右侧 SVG clipPath 滚轮胶囊切换多用途；制度速查窗呈现打字机提问→Scanning 检索→3 条带出处芯片结论与底部 sources found 脚标；文档编辑器内用浅蓝选区（#D3E5EF）扫亮生硬原话并经 @规范芯片原地生成标准话术。",
+      "kgxc_recipe": "已升级为无左顶栏+T9 3D翻面+T4色块推挤全绿标杆 v2 assets/exemplars/A4_notion_minimal_doc_ui.js（1080p QA 0报错），适合知识库速查溯源与选区改写标准话术。"
+    },
+    {
+      "sample_id": "SAMPLE-20",
+      "source_ref": "A6-HBR-5FORCES",
+      "channel": "Harvard Business Review",
+      "timestamp": "00:23 / 00:30 / 01:30 / 01:51",
+      "watch_url": "https://www.youtube.com/watch?v=XCWHSeDU-zk&t=90s",
+      "title": "The Explainer: The 5 Forces That Make Companies Successful",
+      "modes": [
+        "M4"
+      ],
+      "scene_functions": [
+        "全出血无顶栏双色块不对称力量箭头剪刀差",
+        "T4 垂向幕布切入双粗黑箭头物理挤压七席位",
+        "T1 光圈绽放五力分子星图转五色向上增长折线"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "hbr_fullbleed_asymmetric_arrows_t4_squeeze_t1_five_growth",
+      "local_original_ref": "assets/visual_refs/ref_A6_hbr_5forces_cover.jpg（注：基于官方 gemini-api 全片精拆，原片因 YouTube 校验未本地抽帧）",
+      "local_replica_ref": "assets/visual_refs/ref_A6_hbr_5forces_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A6_hbr_five_forces_retail.js",
+      "visual_anatomy": "彻底摒弃左上标题栏与水平横移：首幕全出血果岭绿(#6AB300)/赤焰橙(#DF5E14)配 2/8 洁白地平线与悬殊粗细箭头；经 T4 垂向色块推挤(transitionColorWipe up)切入冰川青(#9AD8E6)全幅舞台，左右粗黑箭头真实物理压缩 7 枚彩色席位间距演译毛利承压；再由挤压圆心触发 T1 圆形光圈绽放(transitionIrisExpand)展开柠檬金黄五力分子星图与五色平行向上增长曲线。",
+      "kgxc_recipe": "已1:1复刻升级为可运行全绿样板 v2 assets/exemplars/A6_hbr_five_forces_retail.js（过 validate_script / validate_storyboard / 1080p audit_asset_and_geometry 0报错0警告），非常适合门店经营分析、毛利挤压剖析与五维护城河战略模型 M4 场景。"
+    },
+    {
+      "sample_id": "SAMPLE-21",
+      "source_ref": "A7-ORDINARY-FOLK-WEBFLOW",
+      "channel": "Ordinary Folk",
+      "timestamp": "00:19-00:32 / 00:37-00:44 / 01:04-01:19",
+      "watch_url": "https://www.youtube.com/watch?v=_qCBg_Wsr8M",
+      "title": "Webflow — Welcome to the Age of No-code",
+      "modes": [
+        "M4"
+      ],
+      "scene_functions": [
+        "无顶栏居中零散块 T3 原地几何收拢形变为核心菱形",
+        "T2 Z轴穿镜隧道切入八向对称 3D 柔光粉彩球阵",
+        "T1 圆形光圈绽放同心椭圆增长飞轮与朝阳定格"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "ordinaryfolk_centered_morph_t2_zoom_8way_orbs_flywheel",
+      "local_original_ref": "assets/visual_refs/ref_A7_ordinaryfolk_cover.jpg（注：基于官方 gemini-api 全片精拆，原片因 YouTube 校验未本地抽帧）",
+      "local_replica_ref": "assets/visual_refs/ref_A7_ordinaryfolk_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A7_ordinaryfolk_morph_zoom.js",
+      "visual_anatomy": "极简浅冷白画布(#F4F7FC)零顶栏零卡片零水平横移，由电光蓝引导球(#384BFF)贯穿三幕锁死视觉中心：首幕 9 枚零散柔光块经 T3(transitionShapeMorph)聚拢形变为 45° 核心菱形；经 T2(transitionMatchZoom)沿 Z 轴穿透菱形涌出十字扫描圆盘与八向对称径向渐变 3D 粉彩球阵；尾幕经 T1(transitionIrisExpand)绽放四层倾斜同心椭圆增长飞轮与暖金朝阳徽标。",
+      "kgxc_recipe": "已1:1复刻为可运行全绿样板 assets/exemplars/A7_ordinaryfolk_morph_zoom.js（过 validate_script / validate_storyboard / 1080p audit_asset_and_geometry 0报错0警告），是高阶方法论体系、服务闭环、增长飞轮与抽象机理升级演绎的首选几何标杆。"
+    },
+    {
+      "sample_id": "SAMPLE-22",
+      "source_ref": "A8-OPTIOUS-KINETIC-TYPOGRAPHY",
+      "channel": "Optious",
+      "timestamp": "00:01-00:08 / 00:12-00:19",
+      "watch_url": "https://www.youtube.com/watch?v=TDC7eVrkduY",
+      "title": "Optious — Kinetic Typography Brand Film",
+      "modes": [
+        "M1"
+      ],
+      "scene_functions": [
+        "三行反向视差痛点跑马灯+中心锁焦骤停极简白底大字砸屏",
+        "T4 18° 斜向色块推挤+横向拉伸巨字与三层彩色套娃矩形框",
+        "T5 景深拉焦接力进入纯白高留白 M1 章节主标题锁焦页"
+      ],
+      "theme_polarity": "light",
+      "layout_signature": "optious_marquee_slam_t4_nested_frames_t5_chapter_opener",
+      "local_original_ref": "assets/visual_refs/ref_A8_optious_cover.jpg（注：基于官方 gemini-api 全片精拆，原片因 YouTube 校验未本地抽帧）",
+      "local_replica_ref": "assets/visual_refs/ref_A8_optious_replica_2x2.png",
+      "exemplar_js": "assets/exemplars/A8_optious_kinetic_opener.js",
+      "visual_anatomy": "填补 M1 高燃开场钩子与章节转场空白：纯白高反差基底(#FFFFFF/#EEF4FF)配极粗黑体(168-178px)+ 电光蓝(#0066FF)/明黄(#F5B82E)/品牌红(#D63A2F)，零卡片零左上小顶栏；以三行反向跑马灯瞬间骤停跌入 85% 留白大字制造强能量落差，再用 T4 18° 斜向色块推挤(transitionColorWipe diagonal)带出横向拉伸主词与三层彩色套娃脉冲框，最后以 T5 景深拉焦(transitionRackHandover)优雅收束到纯白编辑部章节封面。",
+      "kgxc_recipe": "已1:1复刻为可运行全绿样板 assets/exemplars/A8_optious_kinetic_opener.js（过 validate_script / validate_storyboard / 1080p audit_asset_and_geometry 0报错0警告），适用于所有课程前 5 秒高燃破题开场钩子与模块间电影级 M1 章节转场。"
+    }
+  ],
+  "motion_craft_playbook": "references/motion_craft_playbook.md",
+  "transition_library": {
+    "modes": 12,
+    "gallery_js": "assets/transitions/T_gallery_12modes.js",
+    "visual_ref_4x3": "assets/visual_refs/ref_transitions_12modes.png",
+    "primitives": [
+      "T1:transitionIrisExpand",
+      "T2:transitionMatchZoom",
+      "T3:transitionShapeMorph",
+      "T4:transitionColorWipe",
+      "T5:transitionRackHandover",
+      "T6:WM.cameraRig(horizontal/vertical)",
+      "T7:transitionSplitCurtain",
+      "T8:transitionClockWipe",
+      "T9:transitionFlipPage3D",
+      "T10:transitionShutterBlinds",
+      "T11:transitionWhipPan",
+      "T12:transitionParallaxStack"
+    ]
+  }
+}

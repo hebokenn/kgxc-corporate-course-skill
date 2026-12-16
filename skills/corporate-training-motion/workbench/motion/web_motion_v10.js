@@ -2230,9 +2230,14 @@
   function storeStage(cfg = {}, sT = 0, opts = {}) {
     const w = 1776, h = 840;
     const actors = Array.isArray(cfg.actors) ? cfg.actors : [];
-    const stepsList = Array.isArray(cfg.steps)
+    let stepsList = Array.isArray(cfg.steps)
       ? cfg.steps
       : (cfg.steps && typeof cfg.steps === 'object' ? Object.values(cfg.steps) : null);
+    if (stepsList && Array.isArray(cfg.stepRange) && cfg.stepRange.length === 2) {
+      const r0 = Math.max(1, Number(cfg.stepRange[0]) || 1) - 1;
+      const r1 = Math.max(r0 + 1, Number(cfg.stepRange[1]) || stepsList.length);
+      stepsList = stepsList.slice(r0, r1);
+    }
 
     // Single-source-of-truth active step lookup when cfg.steps is provided (supports both Array and getSceneSteps object map)
     let activeStep = null;
@@ -2310,24 +2315,61 @@
     });
 
     const speakerIdx = resolvedSpeeches.findIndex(Boolean);
-    const speakerApproxX = speakerIdx >= 0
-      ? (() => {
-        const spA = actors[speakerIdx];
-        const fx = Number(spA.fromX ?? spA.x ?? 600), tx = Number(spA.toX ?? spA.x ?? 600);
-        return fx === tx ? fx : lerp(fx, tx, clamp((sT - Number(spA.walkStart ?? 0)) / 1.4));
-      })()
+    function _resolveActorWaypoints(a, tNow) {
+      const wps = Array.isArray(a.waypoints) && a.waypoints.length
+        ? a.waypoints.slice().sort((p, q) => Number(p.t || 0) - Number(q.t || 0))
+        : null;
+      if (!wps) {
+        const fx = Number(a.fromX ?? a.x ?? 600);
+        const tx = Number(a.toX ?? a.x ?? 600);
+        const ws = Number(a.walkStart ?? 0);
+        const approxX = fx === tx ? fx : lerp(fx, tx, clamp((tNow - ws) / 1.4));
+        return { fromX: fx, toX: tx, walkStart: ws, walkEnd: null, approxX, facing: a.facing, lockFacing: Boolean(a.lockFacing), mode: a.walkMode || 'brisk' };
+      }
+      let curX = Number(wps[0].x ?? 600);
+      let segFrom = curX, segTo = curX, segStart = Number(wps[0].t || 0), segEnd = segStart;
+      let segFacing = wps[0].facing ?? a.facing;
+      let segLock = wps[0].lockFacing != null ? Boolean(wps[0].lockFacing) : Boolean(a.lockFacing);
+      let segMode = wps[0].mode || a.walkMode || 'brisk';
+      for (let i = 1; i < wps.length; i++) {
+        const wp = wps[i];
+        const wt = Number(wp.t || 0);
+        if (tNow < wt) break;
+        const targetX = Number(wp.x ?? curX);
+        const dist = Math.abs(targetX - curX);
+        const dur = Number(wp.dur) > 0 ? Number(wp.dur) : Math.max(0.55, dist / 210);
+        segFrom = curX;
+        segTo = targetX;
+        segStart = wt;
+        segEnd = wt + dur;
+        if (wp.facing != null) segFacing = wp.facing;
+        if (wp.lockFacing != null) segLock = Boolean(wp.lockFacing);
+        if (wp.mode) segMode = wp.mode;
+        if (tNow < segEnd) {
+          curX = lerp(segFrom, segTo, clamp((tNow - segStart) / Math.max(0.01, segEnd - segStart)));
+          break;
+        }
+        curX = targetX;
+      }
+      return { fromX: segFrom, toX: segTo, walkStart: segStart, walkEnd: segEnd, approxX: curX, facing: segFacing, lockFacing: segLock, mode: segMode };
+    }
+
+    const resolvedNav = actors.map(a => _resolveActorWaypoints(a, sT));
+    const speakerApproxX = (speakerIdx >= 0 && resolvedNav[speakerIdx])
+      ? resolvedNav[speakerIdx].approxX
       : null;
 
     const defaultFloorY = presetScene?.floorY || 726;
     const actorStatePayload = actors.map((a, idx) => {
-      const fx = Number(a.fromX ?? a.x ?? 600);
-      const tx = Number(a.toX ?? a.x ?? 600);
-      const approxX = fx === tx ? fx : lerp(fx, tx, clamp((sT - Number(a.walkStart ?? 0)) / 1.4));
-      let rawFacing = a.facing;
+      const nav = resolvedNav[idx];
+      const fx = nav.fromX;
+      const tx = nav.toX;
+      const approxX = nav.approxX;
+      let rawFacing = nav.facing;
       if (rawFacing === 'left') rawFacing = -1;
       else if (rawFacing === 'right') rawFacing = 1;
       let facing = (rawFacing != null && Number.isFinite(Number(rawFacing))) ? Number(rawFacing) : (tx >= 888 ? -1 : 1);
-      if (stepsList && speakerApproxX != null && idx !== speakerIdx && !a.lockFacing && Math.abs(speakerApproxX - approxX) > 24) {
+      if (stepsList && speakerApproxX != null && idx !== speakerIdx && !nav.lockFacing && Math.abs(speakerApproxX - approxX) > 24) {
         facing = speakerApproxX > approxX ? 1 : -1;
       }
       const depth = a.depth === 'behind' ? 'behind' : 'front';
@@ -2338,15 +2380,19 @@
         speaking: Boolean(resolvedSpeeches[idx]),
         fromX: fx,
         toX: tx,
+        approxX,
         footY: Number(a.footY ?? a.y ?? defaultFloorY),
         scale: Number(a.scale ?? 1.65),
-        walkStart: Number(a.walkStart ?? 0),
-        walkMode: a.walkMode || 'brisk',
+        walkStart: nav.walkStart,
+        walkEnd: nav.walkEnd,
+        walkMode: nav.mode || 'brisk',
         facing,
         depth,
         mood: a.mood || 'neutral',
         gesture: a.gesture || 'idle',
         prop: a.prop || null,
+        badge: a.badge || null,
+        badgeText: a.badgeText || '',
         at: Number(a.at ?? 0),
         hideAt: a.hideAt ?? null,
       };
@@ -2355,37 +2401,85 @@
     const behindActors = actorStatePayload.filter(a => a.depth === 'behind');
     const frontActors = actorStatePayload.filter(a => a.depth !== 'behind');
 
+    const stageH = Number(opts.height || cfg.height || h);
+    const fitScale = Math.min(1, Math.max(0.4, stageH / h));
+    const camZoom = Math.max(1.0, Math.min(1.85, Number(opts.cameraZoom ?? cfg.cameraZoom ?? 1.0)));
+    const focusX = Number(opts.focusX ?? cfg.focusX ?? (w / 2));
+    const focusY = Number(opts.focusY ?? cfg.focusY ?? 550);
+    // Counter-scale speech bubble typography when stageH < 840 and compensate cameraZoom so dialogue stays crisp & never oversized
+    const effectiveScale = fitScale * camZoom;
+    const bubbleScale = Math.min(1.45, Math.max(0.84, 1 / effectiveScale));
+    const bubFont = Math.max(24, Math.round(24 * bubbleScale));
+    const bubLabelFont = Math.max(22, Math.round(22 * bubbleScale));
+    const bubPadY = Math.round(14 * bubbleScale);
+    const bubPadX = Math.round(22 * bubbleScale);
+    const bubMaxW = Math.round(490 * bubbleScale);
+    const bubRadius = Math.round(22 * bubbleScale);
+    const tailSize = Math.round(16 * bubbleScale);
+    const zoomVisTop = camZoom > 1.01 ? Math.max(0, focusY - focusY / camZoom) : 0;
+    const zoomVisLeft = camZoom > 1.01 ? Math.max(32, focusX - focusX / camZoom + 24) : 64;
+    const zoomVisRight = camZoom > 1.01 ? Math.min(w - 32, focusX + (w - focusX) / camZoom - 24) : (w - 64);
+
     const bubblesHtml = [];
     const activeStates = [];
     const visibleActorIds = [];
     const speakingActorIds = [];
+    const actorPositions = {};
     actorStatePayload.forEach((act, idx) => {
       if (sT < act.at || (act.hideAt != null && sT >= act.hideAt)) return;
-      visibleActorIds.push(String(act.id || `actor_${idx}`));
-      if (act.speaking) speakingActorIds.push(String(act.id || `actor_${idx}`));
+      const aid = String(act.id || `actor_${idx}`);
+      visibleActorIds.push(aid);
+      if (act.speaking) speakingActorIds.push(aid);
       const rawDef = actors[idx] || {};
       const speech = resolvedSpeeches[idx];
-      const approxX = act.fromX === act.toX
-        ? act.fromX
-        : lerp(act.fromX, act.toX, clamp((sT - act.walkStart) / 1.4));
+      const approxX = act.approxX;
+      actorPositions[aid] = Math.round(approxX);
       activeStates.push(`${act.id}@${Math.round(approxX / 40)}${speech ? ':say' : ''}`);
+      const headTopY = act.footY - 246 * (act.scale || 1.65);
+
       if (speech && speech.text) {
         const goRight = (act.facing || 1) >= 0;
-        const headTopY = act.footY - 246 * (act.scale || 1.65);
-        const headHalfW = 66 * (act.scale || 1.65);
-        const bx = goRight
-          ? clamp(approxX + headHalfW + 18, 84, w - 470)
-          : clamp(approxX - headHalfW - 18, 470, w - 84);
-        // Forehead-safe bubble clamp: keep bubble bottom clearly above headTopY while never clipping top edge or cashier lightbox title
-        const minBottomY = rawDef.roleLabel ? 148 : 118;
-        const maxBottomY = (presetScene && presetScene.id === 'cashier_counter') ? 216 : 340;
-        const by = clamp(headTopY - 22, minBottomY, maxBottomY);
-        const txPct = goRight ? '0%' : '-100%';
         const isCust = String(act.preset || '').startsWith('cust_');
+        const isNegStaff = !isCust && (/bad/i.test(aid) || act.mood === 'cold');
+        const accentColor = isCust ? '#D97706' : (isNegStaff ? '#DC2626' : '#059669');
+        const pillBg = isCust ? '#FEF3C7' : (isNegStaff ? '#FEE2E2' : '#ECFDF5');
+        const cardBg = isCust ? '#FFFDF7' : (isNegStaff ? '#FFFBFB' : '#FFFFFF');
+
+        // Center bubble near speaking actor head, clamped cleanly inside visible zoomed bounds
+        const estBubW = Math.min(bubMaxW, Math.max(240, Math.round((speech.text.length * bubFont * 0.92) / 2.2 + bubPadX * 2.4)));
+        const idealLeft = goRight
+          ? approxX - estBubW * 0.24
+          : approxX - estBubW * 0.76;
+        const bubLeft = clamp(idealLeft, zoomVisLeft, Math.max(zoomVisLeft, zoomVisRight - estBubW));
+        const minBottomY = Math.round(zoomVisTop + (rawDef.roleLabel ? 204 : 162) * Math.min(1.22, bubbleScale));
+        const maxBottomY = (presetScene && presetScene.id === 'cashier_counter') ? 278 : 374;
+        const by = clamp(headTopY - 26, minBottomY, Math.max(minBottomY, maxBottomY));
+        // Aim speech tail directly at the speaking actor's head/mouth!
+        const tailLocalX = clamp(Math.round(approxX - bubLeft), Math.round(bubRadius + 12), Math.max(Math.round(bubRadius + 12), Math.round(estBubW - bubRadius - 12)));
+        const tailSvg = `<svg width="${tailSize * 2}" height="${tailSize + 6}" viewBox="0 0 32 22" style="position:absolute;left:${tailLocalX - tailSize}px;bottom:-${tailSize + 3}px;overflow:visible;pointer-events:none;">` +
+          `<path d="M 3 0 L 16 20 L 29 0 Z" fill="${cardBg}" stroke="${accentColor}" stroke-width="3" stroke-linejoin="round"/>` +
+          `<rect x="1" y="-4" width="30" height="7" fill="${cardBg}"/>` +
+          `</svg>`;
         bubblesHtml.push(
-          `<div class="wm-store-bubble" data-wm-bubble="1" data-wm-surface="1" data-wm-box="1" data-rec="bub_${escHtml(act.id)}" style="position:absolute;left:${(bx / w * 100).toFixed(2)}%;top:${(by / h * 100).toFixed(2)}%;max-width:450px;transform:translate(${txPct},-100%);padding:16px 22px;border-radius:var(--wm-radius, 20px);background:var(--surface, #FFFFFF);border:2.5px solid ${isCust ? 'var(--gold, #C97D20)' : 'var(--accent, #1F49A3)'};box-shadow:var(--wm-shadow, 0 18px 36px rgba(15,23,42,0.16));font-size:23px;font-weight:800;color:var(--ink, #182238);line-height:1.45;z-index:6;">` +
-          (rawDef.roleLabel ? `<div style="font-size:22px;font-weight:900;color:${isCust ? 'var(--gold, #C97D20)' : 'var(--accent, #1F49A3)'};margin-bottom:4px;">${escHtml(rawDef.roleLabel)}</div>` : '') +
-          `<div>${escHtml(speech.text)}</div></div>`
+          `<div class="wm-store-bubble" data-wm-bubble="1" data-rec="bub_${escHtml(act.id)}" style="position:absolute;left:${(bubLeft / w * 100).toFixed(2)}%;top:${(by / h * 100).toFixed(2)}%;width:${estBubW}px;max-width:${bubMaxW}px;transform:translate(0,-100%);padding:${bubPadY}px ${bubPadX}px;border-radius:${bubRadius}px !important;background:${cardBg} !important;border:2.5px solid ${accentColor} !important;box-shadow:0 16px 38px rgba(15,23,42,0.14) !important;font-size:${bubFont}px;font-weight:800;color:#0F172A;line-height:1.45;box-sizing:border-box;z-index:6;">` +
+          (rawDef.roleLabel ? `<div style="display:inline-flex;align-items:center;gap:6px;padding:2px 12px;border-radius:999px;background:${pillBg};font-size:${bubLabelFont}px;font-weight:900;color:${accentColor};margin-bottom:8px;line-height:1.35;">● ${escHtml(rawDef.roleLabel)}</div>` : '') +
+          `<div>${escHtml(speech.text)}</div>${tailSvg}</div>`
+        );
+      } else if (act.badge && speakerIdx < 0) {
+        // Expressive micro-reaction badge floating cleanly above non-speaking actor's head
+        const bobPx = Math.round(Math.sin(sT * 4.2 + idx) * 4);
+        const badgeStyles = {
+          wait:    { bg: '#FFFBEB', bd: '#D97706', fg: '#B45309', text: act.badgeText || '⏱ 等待中' },
+          sparkle: { bg: '#FEF3C7', bd: '#F59E0B', fg: '#B45309', text: act.badgeText || '✦ 灵光一闪' },
+          awkward: { bg: '#F1F5F9', bd: '#64748B', fg: '#475569', text: act.badgeText || '· · ·' },
+          alert:   { bg: '#FEF2F2', bd: '#DC2626', fg: '#DC2626', text: act.badgeText || '! 愣住' },
+          heart:   { bg: '#FFF1F2', bd: '#E11D48', fg: '#E11D48', text: act.badgeText || '♥ 安心满意' },
+        };
+        const bs = badgeStyles[act.badge] || badgeStyles.sparkle;
+        const badgeY = clamp(headTopY - 22 + bobPx, Math.round(zoomVisTop + 48), 390);
+        const badgeFont = Math.round(18 * bubbleScale);
+        bubblesHtml.push(
+          `<div class="wm-actor-badge" data-wm-badge="${escHtml(act.badge)}" style="position:absolute;left:${(approxX / w * 100).toFixed(2)}%;top:${(badgeY / h * 100).toFixed(2)}%;transform:translate(-50%,-100%);padding:${Math.round(5 * bubbleScale)}px ${Math.round(14 * bubbleScale)}px;border-radius:999px;background:${bs.bg};border:2px solid ${bs.bd};color:${bs.fg};font-size:${badgeFont}px;font-weight:900;white-space:nowrap;box-shadow:0 8px 20px rgba(15,23,42,0.10);z-index:5;">${escHtml(bs.text)}</div>`
         );
       }
     });
@@ -2404,8 +2498,10 @@
     }
 
     const cam = _resolveStoreCamera(cfg.camera, sT);
-    const camTransform = (Math.abs(cam.scale - 1) > 0.001 || Math.abs(cam.tx) > 0.2 || Math.abs(cam.ty) > 0.2)
-      ? `transform:translate3d(${cam.tx.toFixed(1)}px,${cam.ty.toFixed(1)}px,0) scale(${cam.scale.toFixed(4)});transform-origin:center center;`
+    const totalScale = cam.scale * camZoom;
+    const camOrigin = camZoom > 1.01 ? `${focusX.toFixed(1)}px ${focusY.toFixed(1)}px` : 'center center';
+    const camTransform = (Math.abs(totalScale - 1) > 0.001 || Math.abs(cam.tx) > 0.2 || Math.abs(cam.ty) > 0.2)
+      ? `transform:translate3d(${cam.tx.toFixed(1)}px,${cam.ty.toFixed(1)}px,0) scale(${totalScale.toFixed(4)});transform-origin:${camOrigin};`
       : '';
 
     const behindCanvasHtml = behindActors.length
@@ -2417,8 +2513,6 @@
 
     // Aspect-ratio lock: ALWAYS scale the unified 1776x840 world uniformly so actors never squash
     // and the floor layer is never cropped off when stageH < 840.
-    const stageH = Number(opts.height || cfg.height || h);
-    const fitScale = Math.min(1, Math.max(0.4, stageH / h));
     const isMallFloor = presetScene && presetScene.id === 'storefront_entrance';
     const wallEndPct = isMallFloor ? 78.1 : 72.4;
     const outerBg = isMallFloor
@@ -2429,6 +2523,7 @@
       scene: presetScene ? presetScene.id : (cfg.backdrop || 'apple_zone'),
       visibleActors: visibleActorIds,
       speakingActors: speakingActorIds,
+      actorPositions,
       bubbleCount: bubblesHtml.length,
       narratorDialogMisuses,
       usesStepsBinding: Boolean(stepsList),
@@ -2471,16 +2566,28 @@
       const scaleRect = r => r ? ({ x: ox + r.x * sx, y: oy + r.y * sy, w: r.w * sx, h: r.h * sy }) : null;
       const MOOD_ALIAS = { curious: 'confused', think: 'confused', thinking: 'confused', surprise: 'confused', calm: 'neutral', smile: 'happy', concern: 'worried', worry: 'worried' };
       const VALID_MOODS = new Set(['happy', 'neutral', 'tense', 'confused', 'cold', 'anxious', 'sad', 'shy', 'sweat', 'worried']);
-      const GEST_ALIAS = { think: 'idle', hold: 'present', handover: 'present', greet: 'welcome', talk: 'explain', speak: 'explain' };
-      const VALID_GESTS = new Set(['idle', 'welcome', 'point', 'wave', 'push_away', 'explain', 'present', 'worry', 'reject']);
-      const PROP_ALIAS = { ipad: 'card', tablet: 'card', contract: 'card', doc: 'card', iphone: 'phone', mobile: 'phone', qr: 'qr_card', wechat: 'qr_card' };
-      const VALID_PROPS = new Set(['phone', 'qr_card', 'card']);
+      const GEST_ALIAS = { think: 'idle', hold: 'present', handover: 'hand_over', greet: 'welcome', talk: 'explain', speak: 'explain', tidy: 'working', busy: 'working', watch: 'check_watch' };
+      const VALID_GESTS = new Set(['idle', 'welcome', 'point', 'wave', 'push_away', 'explain', 'present', 'worry', 'reject', 'working', 'put_down', 'look_phone', 'hand_over', 'check_watch', 'shrug']);
+      const PROP_ALIAS = { ipad: 'tablet', clipboard: 'tablet', contract: 'card', doc: 'card', iphone: 'phone', mobile: 'phone', qr: 'qr_card', wechat: 'qr_card' };
+      const VALID_PROPS = new Set(['phone', 'tablet', 'qr_card', 'card']);
       const imgs = (env && env.ACTOR_IMAGES) || {};
       for (const a of payload.actors) {
         if (sT < (a.at || 0) || (a.hideAt != null && sT >= a.hideAt)) continue;
         const preset = CA.PRESETS?.[a.preset] ? CA.getPreset(a.preset) : Object.values(CA.PRESETS || {})[0];
         if (!preset) continue;
-        const ws = CA.computeMoodWalk(a.fromX, a.toX, sT, a.walkStart || 0, a.walkMode || 'brisk', a.scale || 1.65);
+        const ws = (a.walkEnd != null && Number.isFinite(a.walkEnd) && typeof CA.computeGroundedWalk === 'function')
+          ? (() => {
+              const gMode = CA.GAIT_PRESETS?.[a.walkMode] || CA.GAIT_PRESETS?.brisk || { stepLen: 72, leanDeg: 3.5, brakeSec: 0.22 };
+              const baseWs = CA.computeGroundedWalk(a.fromX, a.toX, sT, a.walkStart || 0, Math.max((a.walkStart || 0) + 0.01, a.walkEnd), a.scale || 1.65, gMode.stepLen || 72);
+              const dir = Math.sign(a.toX - a.fromX) || 1;
+              let leanRad = 0;
+              if (sT >= (a.walkStart || 0) && sT < a.walkEnd) {
+                const u = clamp((sT - (a.walkStart || 0)) / Math.max(0.01, a.walkEnd - (a.walkStart || 0)));
+                leanRad = dir * ((gMode.leanDeg || 3.5) * Math.PI / 180) * Math.min(u / 0.15, (1 - u) / 0.18, 1);
+              }
+              return { ...baseWs, dir, leanRad };
+            })()
+          : CA.computeMoodWalk(a.fromX, a.toX, sT, a.walkStart || 0, a.walkMode || 'brisk', a.scale || 1.65);
         const rawMood = String(a.mood || 'neutral').toLowerCase();
         const mappedMood = MOOD_ALIAS[rawMood] || rawMood;
         const mood = VALID_MOODS.has(mappedMood) ? mappedMood : 'neutral';
@@ -3447,10 +3554,19 @@
     const durations = list.map(s => Math.max(0.5, Number(s.end || 0) - Number(s.start || 0)));
     const totalDur = durations.reduce((a, b) => a + b, 0) || 1;
     const availW = totalW - gap * (list.length - 1);
-    const minW = Math.min(opts.minSegWidth ?? 136, availW / list.length);
-    let widths = durations.map(d => Math.max(minW, availW * (d / totalDur)));
-    const wSum = widths.reduce((a, b) => a + b, 0) || 1;
-    widths = widths.map(w => w * (availW / wSum));
+    const minWidths = list.map((s, i) => {
+      const rawLabel = String(s.label || `第 ${i + 1} 章`).trim();
+      const dupRe = new RegExp(`^0?${i + 1}(?:\\s+|[.、:：\\-]+\\s*)`);
+      const label = rawLabel.replace(dupRe, '') || rawLabel;
+      const units = Array.from(label).reduce((acc, ch) => acc + (ch.charCodeAt(0) > 127 ? 1 : 0.6), 0);
+      return Math.min(availW / list.length, Math.max(opts.minSegWidth ?? 168, Math.ceil(units * 21 + 84)));
+    });
+    const minSum = minWidths.reduce((a, b) => a + b, 0);
+    const excessW = Math.max(0, availW - minSum);
+    const widths = durations.map((d, i) => {
+      if (excessW <= 0) return minWidths[i] * (availW / Math.max(1, minSum));
+      return minWidths[i] + excessW * (d / totalDur);
+    });
 
     let activeIdx = 0;
     for (let i = 0; i < list.length; i++) {
@@ -3500,6 +3616,297 @@
     };
   }
 
+  /**
+   * Realistic animated Apple ecosystem device simulator for store-demo callouts.
+   * Supports: 'iphone' | 'watch' | 'ipad' | 'mac' (mac rests squarely on a retail tabletop).
+   */
+  function deviceMockup(cfg = {}, sT = 0) {
+    const dev = String(cfg.device || 'iphone').toLowerCase();
+    const mode = String(cfg.mode || (dev === 'watch' ? 'health_sleep' : (dev === 'ipad' ? 'ipad_notes' : (dev === 'mac' ? 'mac_office' : 'action_mode')))).toLowerCase();
+    const t = Math.max(0, Number(sT || 0));
+    const p = clamp(Number(cfg.progress ?? 1));
+    const width = Number(cfg.width || (dev === 'mac' ? 470 : (dev === 'ipad' ? 450 : (dev === 'watch' ? 280 : 300))));
+    const badgeLabel = cfg.label ? String(cfg.label) : '';
+
+    if (dev === 'watch') {
+      const pulse = ((t * 95) % 140).toFixed(1);
+      const ringFill = (214 * (0.72 + 0.27 * Math.min(1, p))).toFixed(1);
+      const barH1 = (38 + 8 * Math.sin(t * 2.2)).toFixed(1);
+      const barH2 = (54 + 6 * Math.sin(t * 2.6 + 1)).toFixed(1);
+      const barH3 = (44 + 7 * Math.sin(t * 2.1 + 2)).toFixed(1);
+      return `<div class="wm-device-mockup" data-wm-device="watch" data-wm-mode="${escHtml(mode)}" style="width:${width}px;user-select:none;">` +
+        `<svg viewBox="0 0 320 400" style="width:100%;height:auto;display:block;filter:drop-shadow(0 18px 34px rgba(15,23,42,0.22));">` +
+        // Sport band top & bottom
+        `<rect x="92" y="4" width="136" height="58" rx="18" fill="#334155"/>` +
+        `<rect x="92" y="338" width="136" height="58" rx="18" fill="#334155"/>` +
+        // Watch aluminum/titanium body + Digital Crown + side button
+        `<rect x="278" y="122" width="16" height="44" rx="6" fill="#94A3B8" stroke="#475569" stroke-width="2"/>` +
+        `<rect x="278" y="184" width="10" height="54" rx="4" fill="#64748B"/>` +
+        `<rect x="42" y="46" width="236" height="308" rx="56" fill="#1E293B" stroke="#94A3B8" stroke-width="5"/>` +
+        `<rect x="56" y="60" width="208" height="280" rx="44" fill="#090D16"/>` +
+        // OLED status header
+        `<text x="160" y="94" text-anchor="middle" fill="#34D399" font-size="17" font-weight="900">健康监测 · 9:41</text>` +
+        // Blood Oxygen Ring
+        `<g transform="translate(116, 168)">` +
+        `<circle cx="0" cy="0" r="36" fill="none" stroke="#1E293B" stroke-width="9"/>` +
+        `<circle cx="0" cy="0" r="36" fill="none" stroke="#06B6D4" stroke-width="9" stroke-linecap="round" stroke-dasharray="${ringFill} 226" transform="rotate(-90)"/>` +
+        `<text x="0" y="4" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="900">99%</text>` +
+        `<text x="0" y="21" text-anchor="middle" fill="#67E8F9" font-size="11" font-weight="800">血氧</text>` +
+        `</g>` +
+        // Sleep stage bars
+        `<g transform="translate(174, 134)">` +
+        `<text x="36" y="10" text-anchor="middle" fill="#A5B4FC" font-size="13" font-weight="800">睡眠阶段</text>` +
+        `<rect x="6" y="${(80 - Number(barH1)).toFixed(1)}" width="16" height="${barH1}" rx="5" fill="#6366F1"/>` +
+        `<rect x="28" y="${(80 - Number(barH2)).toFixed(1)}" width="16" height="${barH2}" rx="5" fill="#38BDF8"/>` +
+        `<rect x="50" y="${(80 - Number(barH3)).toFixed(1)}" width="16" height="${barH3}" rx="5" fill="#34D399"/>` +
+        `</g>` +
+        // Live ECG waveform
+        `<rect x="74" y="232" width="172" height="52" rx="12" fill="#111827" stroke="#1F2937" stroke-width="1.5"/>` +
+        `<path d="M 84 260 L 106 260 L 116 244 L 126 274 L 136 252 L 154 260 L 180 260 L 190 244 L 200 274 L 210 252 L 236 260" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 6" stroke-dashoffset="-${pulse}"/>` +
+        `<text x="160" y="314" text-anchor="middle" fill="#E2E8F0" font-size="16" font-weight="800">${escHtml(badgeLabel || '深睡 2.4h · 心率 68')}</text>` +
+        `</svg></div>`;
+    }
+
+    if (dev === 'ipad') {
+      const strokeDraw = (140 * Math.min(1, 0.35 + 0.65 * ((t * 0.45) % 1))).toFixed(1);
+      return `<div class="wm-device-mockup" data-wm-device="ipad" data-wm-mode="${escHtml(mode)}" style="width:${width}px;user-select:none;">` +
+        `<svg viewBox="0 0 540 380" style="width:100%;height:auto;display:block;filter:drop-shadow(0 18px 34px rgba(15,23,42,0.18));">` +
+        // Docked Apple Pencil on top edge
+        `<rect x="150" y="6" width="240" height="14" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>` +
+        `<polygon points="390,6 406,13 390,20" fill="#E2E8F0"/>` +
+        // iPad Pro aluminum bezel
+        `<rect x="16" y="24" width="508" height="340" rx="28" fill="#1E293B" stroke="#94A3B8" stroke-width="4"/>` +
+        `<rect x="30" y="38" width="480" height="312" rx="18" fill="#F8FAFC"/>` +
+        // Status bar
+        `<text x="50" y="59" fill="#0F172A" font-size="14" font-weight="800">9:41</text>` +
+        `<text x="458" y="59" text-anchor="end" fill="#64748B" font-size="13" font-weight="800">Wi-Fi  100%</text>` +
+        // Split View left: Apple Pencil notes
+        `<rect x="44" y="72" width="222" height="258" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>` +
+        `<text x="60" y="98" fill="#D97706" font-size="15" font-weight="900">随手记 · Apple Pencil</text>` +
+        `<path d="M 62 138 Q 112 114 162 138 T 242 136" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round" stroke-dasharray="${strokeDraw} 200"/>` +
+        `<path d="M 62 178 L 228 178 M 62 210 L 198 210 M 62 242 L 216 242" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/>` +
+        `<rect x="60" y="268" width="186" height="42" rx="10" fill="#EFF6FF"/>` +
+        `<text x="153" y="294" text-anchor="middle" fill="#1D4ED8" font-size="15" font-weight="900">手写批注即时转文本</text>` +
+        // Split View right: Reference / Slides
+        `<rect x="278" y="72" width="218" height="258" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>` +
+        `<rect x="294" y="88" width="186" height="104" rx="10" fill="#DBEAFE"/>` +
+        `<circle cx="352" cy="140" r="24" fill="#3B82F6" opacity="0.8"/>` +
+        `<rect x="390" y="120" width="70" height="40" rx="8" fill="#FFFFFF"/>` +
+        `<text x="294" y="224" fill="#0F172A" font-size="17" font-weight="900">${escHtml(badgeLabel || '分屏高效移动创作')}</text>` +
+        `<text x="294" y="252" fill="#64748B" font-size="14" font-weight="700">一屏查阅 · 一屏手写批注</text>` +
+        `<rect x="294" y="274" width="186" height="36" rx="18" fill="#ECFDF5"/>` +
+        `<text x="387" y="298" text-anchor="middle" fill="#059669" font-size="14" font-weight="900">✓ 轻薄随行 · 即开即用</text>` +
+        `</svg></div>`;
+    }
+
+    if (dev === 'mac') {
+      const syncPct = Math.round(52 + 44 * ((t * 0.25) % 1));
+      return `<div class="wm-device-mockup" data-wm-device="mac" data-wm-mode="${escHtml(mode)}" style="width:${width}px;user-select:none;">` +
+        `<svg viewBox="0 0 580 410" style="width:100%;height:auto;display:block;filter:drop-shadow(0 14px 28px rgba(15,23,42,0.14));">` +
+        // Retail experience tabletop surface underneath the Mac!
+        `<rect x="10" y="330" width="560" height="72" rx="14" fill="#EFEAE0" stroke="#D6CFC2" stroke-width="2"/>` +
+        `<rect x="10" y="384" width="560" height="18" rx="8" fill="#DED7C8"/>` +
+        `<ellipse cx="290" cy="346" rx="236" ry="12" fill="rgba(15,23,42,0.16)"/>` +
+        // MacBook Pro Lid + Screen bezel
+        `<rect x="74" y="22" width="432" height="292" rx="18" fill="#1E293B" stroke="#94A3B8" stroke-width="4"/>` +
+        `<rect x="86" y="34" width="408" height="262" rx="8" fill="#0F172A"/>` +
+        // Camera notch + macOS Menu Bar
+        `<rect x="86" y="34" width="408" height="22" rx="4" fill="rgba(30,41,59,0.92)"/>` +
+        `<rect x="262" y="34" width="56" height="12" rx="5" fill="#020617"/>` +
+        `<text x="102" y="49" fill="#E2E8F0" font-size="11" font-weight="800">访达   文件   编辑   窗口</text>` +
+        `<text x="480" y="49" text-anchor="end" fill="#94A3B8" font-size="11" font-weight="800">Wi-Fi  9:41</text>` +
+        // Left macOS Window: Smooth office / document
+        `<rect x="102" y="68" width="186" height="178" rx="10" fill="#FFFFFF"/>` +
+        `<circle cx="116" cy="80" r="4" fill="#EF4444"/><circle cx="128" cy="80" r="4" fill="#F59E0B"/><circle cx="140" cy="80" r="4" fill="#10B981"/>` +
+        `<text x="116" y="108" fill="#0F172A" font-size="15" font-weight="900">多任务移动办公</text>` +
+        `<rect x="116" y="120" width="156" height="14" rx="7" fill="#E2E8F0"/>` +
+        `<rect x="116" y="120" width="${Math.round(156 * syncPct / 100)}" height="14" rx="7" fill="#2563EB"/>` +
+        `<rect x="116" y="148" width="156" height="38" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>` +
+        `<text x="128" y="172" fill="#334155" font-size="13" font-weight="800">剪辑 / 表格秒开不卡</text>` +
+        `<rect x="116" y="196" width="156" height="36" rx="8" fill="#ECFDF5"/>` +
+        `<text x="194" y="219" text-anchor="middle" fill="#059669" font-size="13" font-weight="900">超长续航 · 全天离电</text>` +
+        // Right macOS Window: Ecosystem Continuity
+        `<rect x="302" y="68" width="176" height="178" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1.5"/>` +
+        `<circle cx="316" cy="80" r="4" fill="#EF4444"/><circle cx="328" cy="80" r="4" fill="#F59E0B"/><circle cx="340" cy="80" r="4" fill="#10B981"/>` +
+        `<text x="390" y="114" text-anchor="middle" fill="#38BDF8" font-size="14" font-weight="900">${escHtml(badgeLabel || '隔空投送 · 跨屏接力')}</text>` +
+        `<circle cx="390" cy="166" r="34" fill="none" stroke="#334155" stroke-width="6"/>` +
+        `<circle cx="390" cy="166" r="34" fill="none" stroke="#38BDF8" stroke-width="6" stroke-dasharray="${(213 * syncPct / 100).toFixed(1)} 214" transform="rotate(-90 390 166)"/>` +
+        `<text x="390" y="172" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="900">${syncPct}%</text>` +
+        `<text x="390" y="228" text-anchor="middle" fill="#94A3B8" font-size="12" font-weight="700">iPhone 照片秒传 Mac</text>` +
+        // macOS Dock
+        `<rect x="176" y="258" width="228" height="28" rx="10" fill="rgba(255,255,255,0.16)"/>` +
+        `<rect x="192" y="263" width="18" height="18" rx="5" fill="#3B82F6"/><rect x="222" y="263" width="18" height="18" rx="5" fill="#10B981"/><rect x="252" y="263" width="18" height="18" rx="5" fill="#F59E0B"/><rect x="282" y="263" width="18" height="18" rx="5" fill="#EC4899"/><rect x="312" y="263" width="18" height="18" rx="5" fill="#8B5CF6"/><rect x="342" y="263" width="18" height="18" rx="5" fill="#06B6D4"/><rect x="372" y="263" width="18" height="18" rx="5" fill="#F8FAFC"/>` +
+        // Aluminum base resting firmly on tabletop
+        `<path d="M 38 314 L 542 314 L 552 332 Q 552 340 538 340 L 42 340 Q 28 340 28 332 Z" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/>` +
+        `<rect x="242" y="314" width="96" height="8" rx="4" fill="#94A3B8"/>` +
+        `</svg></div>`;
+    }
+
+    // Default: Simulated Titanium iPhone 17 Pro with real interactive screen content
+    let screenSvg = '';
+    if (mode === 'game_thermal') {
+      const roadShift = ((t * 140) % 90).toFixed(1);
+      const glow = (0.75 + 0.25 * Math.sin(t * 5)).toFixed(2);
+      screenSvg =
+        `<rect x="20" y="20" width="280" height="580" rx="34" fill="#0B1120"/>` +
+        // Game sky & neon horizon
+        `<rect x="20" y="20" width="280" height="290" rx="34" fill="#1E1B4B"/>` +
+        `<circle cx="160" cy="210" r="64" fill="#F59E0B" opacity="0.22"/>` +
+        `<circle cx="160" cy="210" r="38" fill="#F97316" opacity="0.55"/>` +
+        `<polygon points="20,270 160,210 300,270 300,450 20,450" fill="#1E293B"/>` +
+        `<line x1="160" y1="210" x2="160" y2="440" stroke="#38BDF8" stroke-width="4" stroke-dasharray="18 16" stroke-dashoffset="-${roadShift}"/>` +
+        `<line x1="115" y1="230" x2="46" y2="440" stroke="#6366F1" stroke-width="3" opacity="0.7"/>` +
+        `<line x1="205" y1="230" x2="274" y2="440" stroke="#6366F1" stroke-width="3" opacity="0.7"/>` +
+        // Sports car silhouette on track
+        `<g transform="translate(160, 355)">` +
+        `<ellipse cx="0" cy="24" rx="52" ry="12" fill="rgba(56,189,248,0.35)"/>` +
+        `<rect x="-42" y="-12" width="84" height="30" rx="12" fill="#3B82F6" stroke="#93C5FD" stroke-width="2"/>` +
+        `<rect x="-26" y="-26" width="52" height="18" rx="8" fill="#1D4ED8"/>` +
+        `<circle cx="-26" cy="4" r="5" fill="#FDE047" opacity="${glow}"/><circle cx="26" cy="4" r="5" fill="#FDE047" opacity="${glow}"/>` +
+        `</g>` +
+        // Live FPS & Thermal overlay HUD
+        `<rect x="34" y="84" width="112" height="34" rx="17" fill="rgba(16,185,129,0.22)" stroke="#10B981" stroke-width="2"/>` +
+        `<text x="90" y="107" text-anchor="middle" fill="#34D399" font-size="16" font-weight="900">120 FPS 满帧</text>` +
+        `<rect x="156" y="84" width="130" height="34" rx="17" fill="rgba(56,189,248,0.20)" stroke="#38BDF8" stroke-width="2"/>` +
+        `<text x="221" y="107" text-anchor="middle" fill="#7DD3FC" font-size="16" font-weight="900">❄ 36°C 不烫手</text>` +
+        // Bottom game engine card
+        `<rect x="34" y="458" width="252" height="114" rx="20" fill="rgba(15,23,42,0.92)" stroke="#38BDF8" stroke-width="2"/>` +
+        `<text x="160" y="492" text-anchor="middle" fill="#38BDF8" font-size="17" font-weight="900">芯片 + 全新散热系统</text>` +
+        `<text x="160" y="525" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="900">强力游戏引擎</text>` +
+        `<text x="160" y="554" text-anchor="middle" fill="#94A3B8" font-size="14" font-weight="700">大型游戏久玩不掉帧、不发烫</text>`;
+    } else if (mode === 'action_mode') {
+      const swayX = (Math.sin(t * 6.5) * 6).toFixed(1);
+      const swayY = (Math.cos(t * 5.2) * 3).toFixed(1);
+      const sec = String(Math.floor(t % 50) + 5).padStart(2, '0');
+      screenSvg =
+        `<rect x="20" y="20" width="280" height="580" rx="34" fill="#090D16"/>` +
+        // Top Camera App bar with Action Mode ON pill
+        `<rect x="36" y="76" width="136" height="32" rx="16" fill="#FACC15"/>` +
+        `<text x="104" y="98" text-anchor="middle" fill="#0F172A" font-size="15" font-weight="900">🏃 动作模式 · 开</text>` +
+        `<rect x="196" y="76" width="88" height="32" rx="16" fill="#DC2626"/>` +
+        `<text x="240" y="98" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900">● 00:${sec}</text>` +
+        // Stabilized live viewfinder frame
+        `<g clip-path="url(#wmPhoneCamClip)">` +
+        `<defs><clipPath id="wmPhoneCamClip"><rect x="32" y="122" width="256" height="330" rx="16"/></clipPath></defs>` +
+        `<rect x="32" y="122" width="256" height="330" fill="#BAE6FD"/>` +
+        `<rect x="32" y="310" width="256" height="142" fill="#86EFAC"/>` +
+        // Mildly moving background vs rock-steady subject!
+        `<g transform="translate(${swayX}, ${swayY})">` +
+        `<circle cx="232" cy="182" r="24" fill="#FDE047"/>` +
+        `<polygon points="40,310 116,216 196,310" fill="#38BDF8" opacity="0.55"/>` +
+        `<polygon points="150,310 236,226 300,310" fill="#0EA5E9" opacity="0.45"/>` +
+        `</g>` +
+        // Steady gimbal horizon + locked subject reticle
+        `<rect x="86" y="206" width="148" height="148" rx="14" fill="none" stroke="#FACC15" stroke-width="3" stroke-dasharray="14 8"/>` +
+        `<line x1="120" y1="280" x2="200" y2="280" stroke="#FACC15" stroke-width="2.5"/>` +
+        `<circle cx="160" cy="280" r="18" fill="#FFFFFF" fill-opacity="0.92" stroke="#059669" stroke-width="3"/>` +
+        `<text x="160" y="286" text-anchor="middle" fill="#059669" font-size="16" font-weight="900">稳</text>` +
+        `<rect x="66" y="408" width="188" height="30" rx="15" fill="rgba(15,23,42,0.78)"/>` +
+        `<text x="160" y="428" text-anchor="middle" fill="#FDE047" font-size="14" font-weight="900">智能 HDR · 跑动拍摄稳如云台</text>` +
+        `</g>` +
+        // Camera shutter controls
+        `<text x="160" y="484" text-anchor="middle" fill="#FACC15" font-size="14" font-weight="900">视频   ·   动作模式   ·   照片</text>` +
+        `<circle cx="160" cy="536" r="30" fill="none" stroke="#FFFFFF" stroke-width="4"/>` +
+        `<rect x="147" y="523" width="26" height="26" rx="6" fill="#EF4444"/>`;
+    } else if (mode === 'macro_flower') {
+      const z = (1.0 + 0.22 * Math.sin(t * 1.4)).toFixed(3);
+      const sliderX = Math.round(92 + 128 * (0.5 + 0.45 * Math.sin(t * 1.6)));
+      screenSvg =
+        `<rect x="20" y="20" width="280" height="580" rx="34" fill="#090D16"/>` +
+        `<rect x="36" y="76" width="124" height="30" rx="15" fill="#FEF3C7"/>` +
+        `<text x="98" y="97" text-anchor="middle" fill="#B45309" font-size="14" font-weight="900">🌼 微距实拍</text>` +
+        `<text x="278" y="97" text-anchor="end" fill="#FDE047" font-size="14" font-weight="800">2x 细节</text>` +
+        // Macro flower viewfinder
+        `<rect x="32" y="120" width="256" height="320" rx="16" fill="#FFFBEB"/>` +
+        `<g transform="translate(160, 278) scale(${z})">` +
+        `<circle cx="0" cy="0" r="68" fill="#FEF3C7"/>` +
+        `<circle cx="-26" cy="-22" r="28" fill="#FB923C" opacity="0.88"/>` +
+        `<circle cx="26" cy="-22" r="28" fill="#F43F5E" opacity="0.82"/>` +
+        `<circle cx="-28" cy="22" r="28" fill="#F59E0B" opacity="0.85"/>` +
+        `<circle cx="28" cy="22" r="28" fill="#FB7185" opacity="0.85"/>` +
+        `<circle cx="0" cy="0" r="18" fill="#FEF08A" stroke="#D97706" stroke-width="3"/>` +
+        `<rect x="-78" y="-58" width="156" height="116" rx="10" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="12 8"/>` +
+        `</g>` +
+        // Live edit / tone slider
+        `<text x="160" y="472" text-anchor="middle" fill="#FDE047" font-size="15" font-weight="900">邀顾客上手微调光影色调</text>` +
+        `<rect x="56" y="494" width="208" height="8" rx="4" fill="#334155"/>` +
+        `<rect x="56" y="494" width="${Math.max(12, sliderX - 56)}" height="8" rx="4" fill="#F59E0B"/>` +
+        `<circle cx="${sliderX}" cy="498" r="12" fill="#FFFFFF" stroke="#F59E0B" stroke-width="3"/>` +
+        `<rect x="52" y="530" width="216" height="38" rx="19" fill="#FEF3C7"/>` +
+        `<text x="160" y="555" text-anchor="middle" fill="#B45309" font-size="15" font-weight="900">${escHtml(badgeLabel || '花瓣纹理丝毫毕现')}</text>`;
+    } else if (mode === 'live_photo') {
+      const activeIdx = Math.min(4, Math.max(0, Number(cfg.activeFrame ?? Math.floor((t * 1.1) % 5))));
+      const isBest = activeIdx === 3;
+      screenSvg =
+        `<rect x="20" y="20" width="280" height="580" rx="34" fill="#0F172A"/>` +
+        `<rect x="36" y="76" width="108" height="30" rx="15" fill="rgba(250,204,21,0.22)" stroke="#FACC15" stroke-width="1.5"/>` +
+        `<text x="90" y="96" text-anchor="middle" fill="#FACC15" font-size="14" font-weight="900">◎ 实况照片</text>` +
+        `<text x="278" y="96" text-anchor="end" fill="#94A3B8" font-size="14" font-weight="800">编辑主图</text>` +
+        // Cute animated pet/kid photo frame
+        `<rect x="34" y="120" width="252" height="278" rx="18" fill="#FEF3C7" stroke="${isBest ? '#FACC15' : '#475569'}" stroke-width="${isBest ? 4 : 2}"/>` +
+        `<circle cx="160" cy="248" r="56" fill="#FDBA74" stroke="#9A3412" stroke-width="3"/>` +
+        `<ellipse cx="116" cy="218" rx="16" ry="26" fill="#EA580C" transform="rotate(-18 116 218)"/>` +
+        `<ellipse cx="204" cy="218" rx="16" ry="26" fill="#EA580C" transform="rotate(18 204 218)"/>` +
+        `<circle cx="142" cy="242" r="6" fill="#1E293B"/><circle cx="178" cy="242" r="6" fill="#1E293B"/>` +
+        `<ellipse cx="160" cy="258" rx="9" ry="6" fill="#1E293B"/>` +
+        `<path d="M 148 272 Q 160 ${isBest ? 288 : 276} 172 272" fill="none" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round"/>` +
+        `<rect x="64" y="346" width="192" height="36" rx="18" fill="${isBest ? '#FACC15' : 'rgba(15,23,42,0.75)'}"/>` +
+        `<text x="160" y="370" text-anchor="middle" fill="${isBest ? '#0F172A' : '#FFFFFF'}" font-size="15" font-weight="900">${isBest ? '★ 设为主要照片' : `动态回放 · 第 ${activeIdx + 1} 帧`}</text>` +
+        // 5-frame filmstrip scrubber
+        `<text x="160" y="432" text-anchor="middle" fill="#CBD5E1" font-size="14" font-weight="800">左右滑动挑宝贝最可爱一帧</text>` +
+        [0, 1, 2, 3, 4].map((fi) => {
+          const fx = 36 + fi * 50;
+          const sel = fi === activeIdx;
+          return `<rect x="${fx}" y="448" width="44" height="58" rx="8" fill="${fi === 3 ? '#FEF3C7' : '#1E293B'}" stroke="${sel ? '#FACC15' : '#475569'}" stroke-width="${sel ? 3.5 : 1.5}"/>` +
+            `<text x="${fx + 22}" y="482" text-anchor="middle" fill="${fi === 3 ? '#B45309' : '#CBD5E1'}" font-size="13" font-weight="900">${fi === 3 ? '★' : `F${fi + 1}`}</text>`;
+        }).join('') +
+        `<rect x="44" y="528" width="232" height="40" rx="20" fill="#10B981"/>` +
+        `<text x="160" y="554" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900">再也不怕孩子宠物拍糊！</text>`;
+    } else {
+      // ios_migrate — Quick Start & Local Guarantee
+      const rot = ((t * 50) % 360).toFixed(1);
+      const migPct = Math.round(58 + 38 * Math.min(1, p));
+      screenSvg =
+        `<rect x="20" y="20" width="280" height="580" rx="34" fill="#FFFFFF"/>` +
+        `<text x="160" y="106" text-anchor="middle" fill="#0F172A" font-size="24" font-weight="900">快速开始</text>` +
+        `<text x="160" y="136" text-anchor="middle" fill="#64748B" font-size="14" font-weight="700">一对一数据迁移 & 基础设置</text>` +
+        // Rotating Apple blue particle ring
+        `<g transform="translate(160, 244) rotate(${rot})">` +
+        `<circle cx="0" cy="0" r="64" fill="none" stroke="#2563EB" stroke-width="9" stroke-dasharray="10 12" stroke-linecap="round"/>` +
+        `<circle cx="0" cy="0" r="46" fill="none" stroke="#38BDF8" stroke-width="6" stroke-dasharray="6 10" stroke-linecap="round"/>` +
+        `</g>` +
+        `<text x="160" y="252" text-anchor="middle" fill="#1D4ED8" font-size="26" font-weight="900">${migPct}%</text>` +
+        `<rect x="46" y="340" width="228" height="12" rx="6" fill="#E2E8F0"/>` +
+        `<rect x="46" y="340" width="${Math.round(228 * migPct / 100)}" height="12" rx="6" fill="#2563EB"/>` +
+        `<rect x="38" y="378" width="244" height="56" rx="14" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>` +
+        `<text x="160" y="404" text-anchor="middle" fill="#047857" font-size="16" font-weight="900">✓ 官方授权 · 正品全国联保</text>` +
+        `<text x="160" y="424" text-anchor="middle" fill="#059669" font-size="13" font-weight="700">渠道正规可靠，售后无忧</text>` +
+        `<rect x="38" y="448" width="244" height="56" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>` +
+        `<text x="160" y="474" text-anchor="middle" fill="#1D4ED8" font-size="16" font-weight="900">✓ 照片 / 微信 / 通讯录全迁</text>` +
+        `<text x="160" y="494" text-anchor="middle" fill="#2563EB" font-size="13" font-weight="700">门店贴身帮扶，到手即用</text>` +
+        `<rect x="52" y="524" width="216" height="40" rx="20" fill="#059669"/>` +
+        `<text x="160" y="550" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="900">随时有疑问，门店找我们</text>`;
+    }
+
+    return `<div class="wm-device-mockup" data-wm-device="iphone" data-wm-mode="${escHtml(mode)}" style="width:${width}px;user-select:none;">` +
+      `<svg viewBox="0 0 320 620" style="width:100%;height:auto;display:block;filter:drop-shadow(0 22px 42px rgba(15,23,42,0.24));">` +
+      // Side buttons
+      `<rect x="4" y="138" width="5" height="36" rx="2" fill="#64748B"/>` +
+      `<rect x="4" y="188" width="5" height="56" rx="2" fill="#64748B"/>` +
+      `<rect x="311" y="164" width="5" height="68" rx="2" fill="#64748B"/>` +
+      // Titanium frame
+      `<rect x="8" y="8" width="304" height="604" rx="46" fill="#334155" stroke="#94A3B8" stroke-width="4"/>` +
+      // Screen content
+      screenSvg +
+      // Status bar + Dynamic Island + Home Indicator
+      `<text x="44" y="46" fill="${mode === 'ios_migrate' ? '#0F172A' : '#FFFFFF'}" font-size="14" font-weight="900">9:41</text>` +
+      `<rect x="116" y="30" width="88" height="22" rx="11" fill="#020617"/>` +
+      `<circle cx="186" cy="41" r="4" fill="#1E293B"/>` +
+      `<text x="276" y="46" text-anchor="end" fill="${mode === 'ios_migrate' ? '#0F172A' : '#FFFFFF'}" font-size="13" font-weight="800">5G  100%</text>` +
+      `<rect x="108" y="588" width="104" height="5" rx="2.5" fill="${mode === 'ios_migrate' ? '#94A3B8' : 'rgba(255,255,255,0.55)'}"/>` +
+      `</svg></div>`;
+  }
+
   root.WebMotion = {
     clamp, lerp, easeOutQuint, easeOutExpo, easeInOutCubic, prog,
     spring, springVal, stagger,
@@ -3511,7 +3918,7 @@
     odometer, radialGauge, svgFlowLine,
     bentoCell, marquee, chapterOpener, chatMockup,
     waterfallChart, trendChart, funnelFlow,
-    deviceShowcase, uiWalkthrough, nodeGraph,
+    deviceShowcase, deviceMockup, uiWalkthrough, nodeGraph,
     comparisonMatrix, impactStamp, mediaStage,
     kineticHero, editorialSplit, metricRuler, motionStrip,
     preloaderIntro, clipMaskExpand, parallaxLayers, stickyNavFrame,

@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildLivePreview } from './build_live_preview.mjs';
 import { ensureMacosPath, enforceGate, loadStateJson } from './gate_guard.mjs';
@@ -67,7 +68,7 @@ const SCENE_HELPERS_PREAMBLE = `
   }
   function renderSceneShell(id, kicker, titleHtml, bodyHtml, rightBadgeHtml) {
     const head =
-      '<div class="l1-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-right:248px;">' +
+      '<div class="l1-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;max-width:calc(100% - 260px);box-sizing:border-box;">' +
       '<div style="min-width:0;flex:1;">' +
       (kicker ? '<div class="l1-kicker">' + kicker + '</div>' : '') +
       '<div class="l1-title" data-rec="' + id + '_h1">' + titleHtml + '</div>' +
@@ -79,7 +80,7 @@ const SCENE_HELPERS_PREAMBLE = `
 `;
 
 function parseArgs(argv) {
-  const out = { fps: 30, perScene: false, allowBypassGate: false };
+  const out = { fps: 30, perScene: false, allowBypassGate: false, force: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--scenes-dir') out.scenesDir = argv[++i];
@@ -87,6 +88,7 @@ function parseArgs(argv) {
     else if (a === '--aligned-timeline') out.alignedTimeline = argv[++i];
     else if (a === '--state-json') out.stateJson = argv[++i];
     else if (a === '--allow-bypass-gate') out.allowBypassGate = true;
+    else if (a === '--force' || a === '--skip-stage-gate') out.force = true;
     else if (a === '--audio-dir') out.audioDir = argv[++i];
     else if (a === '--meta-json') out.metaJson = argv[++i];
     else if (a === '--blueprint') out.blueprintPath = argv[++i];
@@ -319,15 +321,137 @@ export function buildModularScenePreviews(opts) {
     } catch {}
   }
 
-  const { sharedFile, sceneIds, fileMap, versionMap } = resolveSceneFiles(scenesDir, state, opts.scenes || null);
+  // Auto-discover audioDir if alignedTimeline/linesJson lives alongside audio_manifest.json
+  let effectiveAudioDir = opts.audioDir || null;
+  if (!effectiveAudioDir) {
+    const probePaths = [opts.alignedTimeline, opts.linesJson].filter(Boolean);
+    for (const p of probePaths) {
+      const dir = path.dirname(path.resolve(p));
+      if (fs.existsSync(path.join(dir, 'audio_manifest.json'))) {
+        effectiveAudioDir = dir;
+        break;
+      }
+    }
+  }
+
+  // Hard Audio-Timeline Sync Guard: prevent stale narration.wav / narration_sfx_lufs14.wav from drifting against aligned_timeline.json!
+  if (effectiveAudioDir && fs.existsSync(path.join(effectiveAudioDir, 'aligned_timeline.json'))) {
+    try {
+      const tl = JSON.parse(fs.readFileSync(path.join(effectiveAudioDir, 'aligned_timeline.json'), 'utf8'));
+      const tlDur = Number(tl.total_duration || 0);
+      const audioCandidates = ['narration_sfx_lufs14.wav', 'narration.wav', 'mix.wav']
+        .map(fn => path.join(effectiveAudioDir, fn))
+        .filter(p => fs.existsSync(p));
+      if (tlDur > 1 && audioCandidates.length > 0) {
+        const audioFile = audioCandidates[0];
+        const wavDur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', audioFile], { encoding: 'utf8' }).trim());
+        if (Number.isFinite(wavDur) && Math.abs(wavDur - tlDur) > 0.6) {
+          throw new Error(`[AUDIO_TIMELINE_DESYNC] 音轨 ${path.basename(audioFile)} (${wavDur.toFixed(2)}s) 与 aligned_timeline.json (${tlDur.toFixed(2)}s) 偏差 ${Math.abs(wavDur - tlDur).toFixed(2)}s > 0.6s！请重新运行 tts_sync.py（同步生成 narration.wav 与 captions.srt）及混音脚本后再构建预览`);
+        }
+      }
+    } catch (err) {
+      if (String(err?.message || '').includes('AUDIO_TIMELINE_DESYNC')) throw err;
+    }
+  }
+
+  // Derive full episode scene list from audio_manifest.json or effectiveLinesJson so director.html
+  // & preview_all.html NEVER lose scenes when --scenes is passed for single-scene iteration.
+  let episodeSceneIds = null;
+  const timelineProbe = (effectiveAudioDir && fs.existsSync(path.join(effectiveAudioDir, 'audio_manifest.json')))
+    ? path.join(effectiveAudioDir, 'audio_manifest.json')
+    : effectiveLinesJson;
+  if (timelineProbe && fs.existsSync(timelineProbe)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(timelineProbe, 'utf8'));
+      const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.lines) ? parsed.lines : []);
+      const ids = [];
+      for (const ln of arr) {
+        const sid = ln.scene_id || ln.scene;
+        if (sid && !ids.includes(sid)) ids.push(sid);
+      }
+      if (ids.length) episodeSceneIds = ids;
+    } catch {}
+  }
+
+  // During incremental batch production (--per-scene --scenes ...), allow building available scenes
+  // even before later scenes exist on disk; full preview_all.html will assemble all available scenes.
+  const hasSceneFile = (sid) => {
+    const sel = (state && state.scene_versions && state.scene_versions[sid] && state.scene_versions[sid].selected) || 'v1';
+    return fs.existsSync(path.join(scenesDir, `${sid}_${sel}.js`)) || fs.existsSync(path.join(scenesDir, `${sid}.js`));
+  };
+  let combinedTargetScenes = episodeSceneIds || opts.scenes || null;
+  if (opts.perScene && Array.isArray(opts.scenes) && opts.scenes.length && Array.isArray(combinedTargetScenes)) {
+    const existing = combinedTargetScenes.filter((sid) => opts.scenes.includes(sid) || hasSceneFile(sid));
+    if (existing.length) combinedTargetScenes = existing;
+  }
+  const { sharedFile, sceneIds, fileMap, versionMap } = resolveSceneFiles(scenesDir, state, combinedTargetScenes);
   if (!sceneIds.length) throw new Error(`No scene .js files found in ${scenesDir}`);
+  const perSceneTargetIds = (Array.isArray(opts.scenes) && opts.scenes.length)
+    ? opts.scenes.filter(sid => sceneIds.includes(sid))
+    : sceneIds;
+
+  // Hard Stage Gate (Principle 3): enforce visual_bible.json, storyboard_spec_<sid>.json,
+  // batch <= 2 scenes, and previous-scene QA green status unless --force is explicitly set.
+  const directorRoot = versionRoot ? path.join(versionRoot, '04_director') : path.resolve(scenesDir, '..');
+  if (Array.isArray(opts.scenes) && opts.scenes.length > 0 && !opts.force && !opts.allowBypassGate) {
+    if (opts.scenes.length > 2) {
+      throw new Error(`[STAGE GATE] 单次迭代最多允许构建 2 场（当前传入 ${opts.scenes.length} 场：${opts.scenes.join(', ')}），请按 1–2 场逐步验收或显式加 --force`);
+    }
+    const bibleCandidates = [path.join(outDir, 'visual_bible.json'), path.join(directorRoot, 'visual_bible.json')];
+    if (!bibleCandidates.some(p => fs.existsSync(p))) {
+      throw new Error(`[STAGE GATE] 缺少整集视觉圣经 visual_bible.json（已检查 ${directorRoot}），请先完成 Step 4.1.3`);
+    }
+    for (const sid of perSceneTargetIds) {
+      const specCandidates = [
+        path.join(outDir, `storyboard_spec_${sid}.json`),
+        path.join(directorRoot, `storyboard_spec_${sid}.json`),
+      ];
+      if (!specCandidates.some(p => fs.existsSync(p))) {
+        throw new Error(`[STAGE GATE] 场景 ${sid} 缺少分镜施工单 storyboard_spec_${sid}.json，严禁跳过 Step 4.1.6 直接构建预览（如需强制跳过请加 --force）`);
+      }
+      const idx = sceneIds.indexOf(sid);
+      if (idx > 0) {
+        const prevSid = sceneIds[idx - 1];
+        if (!perSceneTargetIds.includes(prevSid)) {
+          const prevQaPath = path.join(outDir, `qa_${prevSid}.json`);
+          if (fs.existsSync(prevQaPath)) {
+            const prevQa = JSON.parse(fs.readFileSync(prevQaPath, 'utf8'));
+            if (!prevQa.ok || !Array.isArray(prevQa.contact_sheets) || prevQa.contact_sheets.length === 0) {
+              throw new Error(`[STAGE GATE] 上一场 ${prevSid} 质检未通过或缺少三联图（qa_${prevSid}.json ok=${prevQa.ok}），严禁带红灯推进到 ${sid}（如需强制跳过请加 --force）`);
+            }
+          }
+        }
+      }
+    }
+  }
 
   const baseHtml = fs.readFileSync(path.join(SKILL_DIR, 'workbench/motion/director_v11_dom_base.html'), 'utf8');
   const skillsRoot = path.resolve(SKILL_DIR, '..');
   const aestheticsCssPath = path.join(skillsRoot, 'video-layout-aesthetics/assets/layout-aesthetics.css');
   const motionChoreoJsPath = path.join(skillsRoot, 'video-motion-choreography/lib/motion_primitives.js');
+  const artkitJsPath = path.join(skillsRoot, '_shared/runtime/styles/artkit.js');
+  const storePhotosManifestPath = path.join(skillsRoot, '_shared/media/store_photos/manifest.json');
   const aestheticsCss = fs.existsSync(aestheticsCssPath) ? fs.readFileSync(aestheticsCssPath, 'utf8') : '';
   const motionChoreoJs = fs.existsSync(motionChoreoJsPath) ? fs.readFileSync(motionChoreoJsPath, 'utf8') : '';
+  const artkitJs = fs.existsSync(artkitJsPath) ? fs.readFileSync(artkitJsPath, 'utf8') : '';
+  let storePhotosBootJs = '';
+  if (fs.existsSync(storePhotosManifestPath)) {
+    try {
+      const spMan = JSON.parse(fs.readFileSync(storePhotosManifestPath, 'utf8'));
+      const map = {};
+      for (const p of (spMan.photos || [])) {
+        const abs = path.join(skillsRoot, '_shared/media/store_photos', p.web_1080p || p.file);
+        if (fs.existsSync(abs)) {
+          const uri = 'file://' + encodeURI(abs).replace(/#/g, '%23');
+          map[p.id] = uri;
+          const shortKey = p.id.split('_').slice(0, 2).join('_'); // e.g. store_08
+          map[shortKey] = uri;
+        }
+      }
+      storePhotosBootJs = `\nwindow.__STORE_PHOTOS__ = Object.freeze(${JSON.stringify(map)});\n`;
+    } catch {}
+  }
+  const combinedRuntimeJs = [motionChoreoJs, artkitJs, storePhotosBootJs].filter(Boolean).join('\n');
   const sharedCode = sharedFile ? fs.readFileSync(sharedFile, 'utf8') : '';
 
   const assembleDirector = (ids, outHtmlPath) => {
@@ -340,7 +464,7 @@ export function buildModularScenePreviews(opts) {
     const navSpecs = buildNavSpecs(meta, ids);
     const assembled = baseHtml
       .replace('/* __VIDEO_LAYOUT_AESTHETICS_CSS__ */', () => aestheticsCss)
-      .replace('/* __VIDEO_MOTION_CHOREO_JS__ */', () => motionChoreoJs)
+      .replace('/* __VIDEO_MOTION_CHOREO_JS__ */', () => combinedRuntimeJs)
       .replace('__SCENES_JS__', () => bodyParts.join('\n'))
       .replace('__NAV_SPECS__', () => JSON.stringify(navSpecs));
     fs.writeFileSync(outHtmlPath, assembled, 'utf8');
@@ -356,7 +480,7 @@ export function buildModularScenePreviews(opts) {
   const allSummary = buildLivePreview({
     htmlPath: directorAllPath,
     outPath: allPreviewPath,
-    audioDir: opts.audioDir || null,
+    audioDir: effectiveAudioDir,
     linesJson: effectiveLinesJson,
     filterScenes: sceneIds,
     metaJson: effectiveMetaPath,
@@ -368,27 +492,44 @@ export function buildModularScenePreviews(opts) {
     fps: opts.fps || 30,
   });
 
+  // Hard Audio-Visual Sync Gate for combined preview
+  if (allSummary.scenes !== sceneIds.length) {
+    throw new Error(`[AV-SYNC GATE] preview_all.html 场景数不匹配：时间轴含 ${allSummary.scenes} 场，但仅注册了 ${sceneIds.length} 场渲染器 (${sceneIds.join(', ')})`);
+  }
+  if (effectiveAudioDir && (!allSummary.has_audio || allSummary.subs_count <= 0)) {
+    throw new Error(`[AV-SYNC GATE] preview_all.html 音画同步校验失败：has_audio=${allSummary.has_audio}, subs_count=${allSummary.subs_count}`);
+  }
+
   // 2. Optional per-scene standalone fullscreen HTML previews (preview_<scene_id>.html)
+  // Per-scene previews hide the bottom chapter progress bar by default so each scene is audited
+  // cleanly with Logo + Subtitles only, while STILL binding real synced audio + exact timestamps.
   const perSceneResults = [];
   if (opts.perScene) {
-    for (const sid of sceneIds) {
+    const perSceneMeta = { ...meta, show_progress_bar: false, bottom_progress_bar: false };
+    const perSceneMetaPath = path.join(outDir, '_per_scene_meta.json');
+    fs.writeFileSync(perSceneMetaPath, JSON.stringify(perSceneMeta, null, 2), 'utf8');
+    for (const sid of perSceneTargetIds) {
       const tmpDirHtml = path.join(outDir, `_director_${sid}.html`);
       assembleDirector([sid], tmpDirHtml);
       const outScenePreview = path.join(outDir, `preview_${sid}.html`);
       const res = buildLivePreview({
         htmlPath: tmpDirHtml,
         outPath: outScenePreview,
-        audioDir: null,
+        audioDir: effectiveAudioDir,
         linesJson: effectiveLinesJson,
         filterScenes: [sid],
-        metaJson: effectiveMetaPath,
+        metaJson: perSceneMetaPath,
         blueprintPath: opts.blueprintPath || null,
         stylePreset: opts.stylePreset || meta.style_preset || null,
         fps: opts.fps || 30,
       });
       fs.unlinkSync(tmpDirHtml);
+      if (effectiveAudioDir && (!res.has_audio || res.subs_count <= 0)) {
+        throw new Error(`[AV-SYNC GATE] preview_${sid}.html 缺少真声或字幕：has_audio=${res.has_audio}, subs_count=${res.subs_count}`);
+      }
       perSceneResults.push({ scene_id: sid, ...res });
     }
+    try { fs.unlinkSync(perSceneMetaPath); } catch {}
   }
 
   return {

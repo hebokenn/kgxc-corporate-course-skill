@@ -1,10 +1,11 @@
 {
   "name": "video-asset-visual-qa",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "usage": "KGXC course production suite",
   "files": {
-    "SKILL.md": "0e8ceaf56502214835199452936e55dbf2b5062a9b8f39452d75fc967395e243",
+    "SKILL.md": "82e2ce9f532a8d62c38016ce4841d6a3ad187de8f7729ed06582f0a5b6ba9720",
     "references/delivery-final-qa.md": "9cf2bad1f8f3a8d261b53e710dc968395bcf92096dc4ea7b3fee22798c331180",
-    "scripts/audit_asset_and_geometry.mjs": "f1cda3245fff14edd9f63ed6ad936e469b738a7f0480eec977c61cd472395a1d"
+    "scripts/audit_asset_and_geometry.mjs": "2cd167732bed9eae7ab5cd87477a4aad8c9e88a18612c62240bd301cb81fc597",
+    "scripts/watch_auto_qa.mjs": "3db133d34b30ca42ee2ae681e282601802b8fe4846c040b7412faf02e87db227"
   }
 }

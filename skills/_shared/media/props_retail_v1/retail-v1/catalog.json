@@ -1,0 +1,738 @@
+{
+  "schema": "course-retail-svg/1",
+  "count": 29,
+  "source": "editable factories",
+  "assets": [
+    {
+      "id": "ipad",
+      "kind": "retail-prop",
+      "svg": "ipad.svg",
+      "sha256": "5fe3184e602444e8dc04070571210f1b02c3ca80ae7def7a0388edfa2d920bfd",
+      "recipe": {
+        "id": "ipad",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "tablet"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "tablet",
+        "title": "iPad",
+        "productFamily": "ipad",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/ipad/",
+        "features": "rounded thin slab, landscape camera and full-display bezel",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "ipad.png"
+    },
+    {
+      "id": "macbook-air",
+      "kind": "retail-prop",
+      "svg": "macbook-air.svg",
+      "sha256": "fcdd46bd7b2c6a7fb327a86bc29c68062e3460663844724c6417bf5eba9cfbd5",
+      "recipe": {
+        "id": "macbook-air",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "laptop"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "laptop",
+        "title": "MacBook Air",
+        "productFamily": "macbook-air",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/macbook-air/",
+        "features": "thin aluminium base, rounded display and central notch",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "macbook-air.png"
+    },
+    {
+      "id": "imac",
+      "kind": "retail-prop",
+      "svg": "imac.svg",
+      "sha256": "87577d070fe2f4971ed928fb3d44be5b57b97f92f1db076ae0e2ff6e477f7ccb",
+      "recipe": {
+        "id": "imac",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "desktop"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "desktop",
+        "title": "iMac",
+        "productFamily": "imac",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/imac/",
+        "features": "thin coloured display, lower chin and aluminium stand",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "imac.png"
+    },
+    {
+      "id": "apple-watch",
+      "kind": "retail-prop",
+      "svg": "apple-watch.svg",
+      "sha256": "344c7d901bf8c1309fd2fb413d42f6faffd0a9644e208df672a1a7f3aeec07d6",
+      "recipe": {
+        "id": "apple-watch",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "watch"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "watch",
+        "title": "Apple Watch",
+        "productFamily": "apple-watch",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/watch/",
+        "features": "rounded rectangular face, band and right digital crown",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "apple-watch.png"
+    },
+    {
+      "id": "airpods",
+      "kind": "retail-prop",
+      "svg": "airpods.svg",
+      "sha256": "fc6f3400a27f31ae4f42042c5d070b2a8c0fe561e6e56980931434068d09096f",
+      "recipe": {
+        "id": "airpods",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "earbuds"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "earbuds",
+        "title": "AirPods",
+        "productFamily": "airpods",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/airpods/",
+        "features": "white open-fit earbuds with short stems and compact charging case",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "airpods.png"
+    },
+    {
+      "id": "iphone-18-pro-case",
+      "kind": "retail-prop",
+      "svg": "iphone-18-pro-case.svg",
+      "sha256": "be686ba2cbbedc2a1c533f38b510d0742c42aff63c15d98c5471644d5832e545",
+      "recipe": {
+        "id": "iphone-18-pro-case",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "phone-case"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "phone-case",
+        "title": "iPhone 18 Pro 适配保护壳",
+        "productFamily": "iphone-18-pro-case",
+        "brand": "Apple-compatible-unbranded",
+        "reference": "https://www.apple.com.cn/iphone-18-pro/",
+        "features": "unbranded iPhone-compatible case; wide camera platform opening",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "iphone-18-pro-case.png"
+    },
+    {
+      "id": "iphone-screen-film",
+      "kind": "retail-prop",
+      "svg": "iphone-screen-film.svg",
+      "sha256": "cccdf1cc4b39fe76e4bf6a5265da5b61ec7e65ffb5185cb57d657f88e1f3cd79",
+      "recipe": {
+        "id": "iphone-screen-film",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "screen-film"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "screen-film",
+        "title": "iPhone 适配保护膜",
+        "productFamily": "iphone-screen-film",
+        "brand": "Apple-compatible-unbranded",
+        "reference": "https://www.apple.com.cn/iphone/",
+        "features": "unbranded iPhone-compatible clear protective film",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "iphone-screen-film.png"
+    },
+    {
+      "id": "apple-usb-c-cable",
+      "kind": "retail-prop",
+      "svg": "apple-usb-c-cable.svg",
+      "sha256": "b5fb544f5f43eb3caef324ab72940ced165c4e1c44d5d24e4da745370f602a4a",
+      "recipe": {
+        "id": "apple-usb-c-cable",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "usb-c-cable"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "usb-c-cable",
+        "title": "Apple USB-C 充电线",
+        "productFamily": "apple-usb-c-cable",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/shop/accessories/all",
+        "features": "white cable and symmetric rounded USB-C connectors",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "apple-usb-c-cable.png"
+    },
+    {
+      "id": "apple-usb-c-adapter",
+      "kind": "retail-prop",
+      "svg": "apple-usb-c-adapter.svg",
+      "sha256": "4fc920cd626e2c1d2071c2dd7c9d37eb759ea89f39c1d45021bddcb1720c47ce",
+      "recipe": {
+        "id": "apple-usb-c-adapter",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "power-adapter"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "power-adapter",
+        "title": "Apple USB-C 电源适配器",
+        "productFamily": "apple-usb-c-adapter",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/shop/accessories/all",
+        "features": "white rounded power adapter with a USB-C port",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "apple-usb-c-adapter.png"
+    },
+    {
+      "id": "magsafe-charger",
+      "kind": "retail-prop",
+      "svg": "magsafe-charger.svg",
+      "sha256": "09f4d30e974bab871377dc0699df2d5c74fe565a72939f4a1f6b70c72c461a91",
+      "recipe": {
+        "id": "magsafe-charger",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "magnetic-charger"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "magnetic-charger",
+        "title": "MagSafe 充电器",
+        "productFamily": "magsafe-charger",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/shop/accessories/all",
+        "features": "round magnetic charging disc with connected USB-C cable",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "magsafe-charger.png"
+    },
+    {
+      "id": "homepod-mini",
+      "kind": "retail-prop",
+      "svg": "homepod-mini.svg",
+      "sha256": "d7667b53f6ea03c564e5026690c9bef398f12eeb35a9b6ea4086ff25d50b771e",
+      "recipe": {
+        "id": "homepod-mini",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "speaker"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "speaker",
+        "title": "HomePod mini",
+        "productFamily": "homepod-mini",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/homepod-mini/",
+        "features": "spherical fabric-mesh body, flat foot and luminous top touch surface",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "homepod-mini.png"
+    },
+    {
+      "id": "magic-keyboard",
+      "kind": "retail-prop",
+      "svg": "magic-keyboard.svg",
+      "sha256": "83480642ce6ef3c6bc1661433d9ff555f7a24130dc2c387f3c885bd5c4cafa9d",
+      "recipe": {
+        "id": "magic-keyboard",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "keyboard"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "keyboard",
+        "title": "Magic Keyboard",
+        "productFamily": "magic-keyboard",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/shop/mac/accessories/mice-keyboards",
+        "features": "low aluminium body, white square keys and extended space bar",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "magic-keyboard.png"
+    },
+    {
+      "id": "magic-mouse",
+      "kind": "retail-prop",
+      "svg": "magic-mouse.svg",
+      "sha256": "e0d0db6228a972a080ca33a827ee5af1624e16e074e460bb3610c91d3455294a",
+      "recipe": {
+        "id": "magic-mouse",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "mouse"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "mouse",
+        "title": "Magic Mouse",
+        "productFamily": "magic-mouse",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/shop/mac/accessories/mice-keyboards",
+        "features": "smooth seamless white multitouch top, no visible scroll wheel or split buttons",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "magic-mouse.png"
+    },
+    {
+      "id": "apple-pencil",
+      "kind": "retail-prop",
+      "svg": "apple-pencil.svg",
+      "sha256": "8bd5934b5354e66c1c289bfd380a00e0490541b1cb2e1003f875deacacab2b12",
+      "recipe": {
+        "id": "apple-pencil",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "stylus"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "stylus",
+        "title": "Apple Pencil",
+        "productFamily": "apple-pencil",
+        "brand": "Apple",
+        "reference": "https://www.apple.com.cn/apple-pencil/",
+        "features": "white elongated pencil with narrow tip and flat side",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "apple-pencil.png"
+    },
+    {
+      "id": "iphone-display-stand",
+      "kind": "retail-prop",
+      "svg": "iphone-display-stand.svg",
+      "sha256": "24bdb69fd41211ce5b94a8a233a930323b7791372836a27fa35bd6e8469bc4e1",
+      "recipe": {
+        "id": "iphone-display-stand",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "phone-stand"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "phone-stand",
+        "title": "iPhone 体验展架",
+        "productFamily": "iphone-display-stand",
+        "brand": "Apple-compatible-unbranded",
+        "reference": "https://www.apple.com.cn/iphone-18-pro/",
+        "features": "display fixture with the existing iPhone 18 Pro geometry",
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "iphone-display-stand.png"
+    },
+    {
+      "id": "shopping-bag",
+      "kind": "retail-prop",
+      "svg": "shopping-bag.svg",
+      "sha256": "17e3fec47679dd0ff27c60c7486cccaebe37af62c687b5b5ab0bcf902f8cfefd",
+      "recipe": {
+        "id": "shopping-bag",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "shopping-bag"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "shopping-bag",
+        "title": "购物袋",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "shopping-bag.png"
+    },
+    {
+      "id": "stock-box",
+      "kind": "retail-prop",
+      "svg": "stock-box.svg",
+      "sha256": "d33be738ed059b38935c6e66577a7492411c2f0ebf68ba5a875ac0ea49ee23b3",
+      "recipe": {
+        "id": "stock-box",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "stock-box"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "stock-box",
+        "title": "库存包装盒",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "stock-box.png"
+    },
+    {
+      "id": "price-tag",
+      "kind": "retail-prop",
+      "svg": "price-tag.svg",
+      "sha256": "96f040eeb9eebd4b57e434dad3abd5a4f7857e0844abddc66fb3fa958e0dbc2b",
+      "recipe": {
+        "id": "price-tag",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "price-tag"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "price-tag",
+        "title": "商品价签",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "price-tag.png"
+    },
+    {
+      "id": "receipt",
+      "kind": "retail-prop",
+      "svg": "receipt.svg",
+      "sha256": "01eb27b7744c0b583601b71a35ac9edb1b1e18d94a7736ee999f8bc567379d54",
+      "recipe": {
+        "id": "receipt",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "receipt"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "receipt",
+        "title": "服务凭单",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "receipt.png"
+    },
+    {
+      "id": "name-badge",
+      "kind": "retail-prop",
+      "svg": "name-badge.svg",
+      "sha256": "0079e6f3269a184c356205845138f6e8d775ed4299df5d9dcf8fdc68dcc76916",
+      "recipe": {
+        "id": "name-badge",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "name-badge"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "name-badge",
+        "title": "工作胸牌",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "name-badge.png"
+    },
+    {
+      "id": "display-table",
+      "kind": "retail-prop",
+      "svg": "display-table.svg",
+      "sha256": "bcbaf4ec95b55ded74210d35330a0cd37dcb82cc0e63cfe9628c9f944db4babd",
+      "recipe": {
+        "id": "display-table",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "display-table"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "display-table",
+        "title": "体验桌",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "display-table.png"
+    },
+    {
+      "id": "stool",
+      "kind": "retail-prop",
+      "svg": "stool.svg",
+      "sha256": "d73ace083678a4b77296bb6d3a9ec3ee82e6947379d5e1cc4ee1075527222e1a",
+      "recipe": {
+        "id": "stool",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "stool"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "stool",
+        "title": "体验凳",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "stool.png"
+    },
+    {
+      "id": "accessory-wall",
+      "kind": "retail-prop",
+      "svg": "accessory-wall.svg",
+      "sha256": "9c437bac295278ada882005e434a228620e75ac64126ba7052c423abc6a5a1c0",
+      "recipe": {
+        "id": "accessory-wall",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "accessory-wall"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "accessory-wall",
+        "title": "配件陈列墙",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "accessory-wall.png"
+    },
+    {
+      "id": "service-counter",
+      "kind": "retail-prop",
+      "svg": "service-counter.svg",
+      "sha256": "49f1e1f03d6a03648b27921d59d3d98ccbc63ba85253681547efda2c34f04deb",
+      "recipe": {
+        "id": "service-counter",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "service-counter"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "service-counter",
+        "title": "服务台",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "service-counter.png"
+    },
+    {
+      "id": "store-sign",
+      "kind": "retail-prop",
+      "svg": "store-sign.svg",
+      "sha256": "4224fcdd6a9b2a6814ea532c55750863d26c18b733f52c3faa9cab348aa110e7",
+      "recipe": {
+        "id": "store-sign",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "store-sign"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "store-sign",
+        "title": "门头标牌",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "store-sign.png"
+    },
+    {
+      "id": "monitor-sign",
+      "kind": "retail-prop",
+      "svg": "monitor-sign.svg",
+      "sha256": "f77ddcc4aeba7c2f7109261588addc4b1efe04c6f2bd40dfdec1d72b580d1bbb",
+      "recipe": {
+        "id": "monitor-sign",
+        "kind": "retail-prop",
+        "sceneId": "asset",
+        "data": {
+          "object": "monitor-sign"
+        }
+      },
+      "description": {
+        "kind": "retail-prop",
+        "object": "monitor-sign",
+        "title": "信息屏",
+        "productFamily": null,
+        "brand": "store-fixture",
+        "reference": null,
+        "features": null,
+        "accuracy": "editable teaching schematic; not engineering dimensions or exact product specification"
+      },
+      "png": "monitor-sign.png"
+    },
+    {
+      "id": "store-front",
+      "kind": "store-scene",
+      "svg": "store-front.svg",
+      "sha256": "d4e8143ccce8ef71fee66a5df8f95878bed32700f0acebb5800c726b4d70d338",
+      "recipe": {
+        "id": "store-front",
+        "kind": "store-scene",
+        "sceneId": "asset",
+        "data": {
+          "view": "front"
+        }
+      },
+      "description": {
+        "kind": "store-scene",
+        "view": "front",
+        "accuracy": "schematic inspired by retail layout; photo-linked variants live in the private user library",
+        "editable": [
+          "sign",
+          "screenTitle",
+          "display furniture",
+          "wall products",
+          "colors"
+        ]
+      },
+      "png": "store-front.png"
+    },
+    {
+      "id": "store-interior",
+      "kind": "store-scene",
+      "svg": "store-interior.svg",
+      "sha256": "f674d100eb39451f75670adf70d1880a6c0f10004bbf5e5637df16fc0d2da026",
+      "recipe": {
+        "id": "store-interior",
+        "kind": "store-scene",
+        "sceneId": "asset",
+        "data": {
+          "view": "interior"
+        }
+      },
+      "description": {
+        "kind": "store-scene",
+        "view": "interior",
+        "accuracy": "schematic inspired by retail layout; photo-linked variants live in the private user library",
+        "editable": [
+          "sign",
+          "screenTitle",
+          "display furniture",
+          "wall products",
+          "colors"
+        ]
+      },
+      "png": "store-interior.png"
+    },
+    {
+      "id": "store-isometric",
+      "kind": "store-scene",
+      "svg": "store-isometric.svg",
+      "sha256": "6e19de9d078c1ba7a25ccee8c70ba92fcae5873c5c71b92c333938fc5cd507d4",
+      "recipe": {
+        "id": "store-isometric",
+        "kind": "store-scene",
+        "sceneId": "asset",
+        "data": {
+          "view": "isometric"
+        }
+      },
+      "description": {
+        "kind": "store-scene",
+        "view": "isometric",
+        "accuracy": "schematic inspired by retail layout; photo-linked variants live in the private user library",
+        "editable": [
+          "sign",
+          "screenTitle",
+          "display furniture",
+          "wall products",
+          "colors"
+        ]
+      },
+      "png": "store-isometric.png"
+    }
+  ]
+}

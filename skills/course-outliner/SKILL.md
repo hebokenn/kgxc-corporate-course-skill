@@ -26,7 +26,7 @@ description: 【阶段 2 · ATD 大纲规划】在阶段 1 source_bundle.json �
 
 - `versions/vX/02_outline/course_outline.json`：含呈现对象、行为目标、集数/节数、每节预计时长、知识点编排顺序、零源文件上下文补齐清单、计划挂载的素材建议（引用 `IMG-XX` / `VID-XX`）。
 - `versions/vX/02_outline/coverage_plan.md`：可读大纲与原件覆盖映射表。
-- **自动校验（交接前必跑）**：运行 `python3 scripts/check_outline.py --outline versions/vX/02_outline/course_outline.json --bundle versions/vX/01_source/source_bundle.json`，确认结构完整、覆盖率达标且未引用不存在的素材编号。
+- **自动校验（交接前必跑）**：运行 `python3 .agents/skills/course-outliner/scripts/check_outline.py --outline versions/vX/02_outline/course_outline.json --bundle versions/vX/01_source/source_bundle.json`，确认结构完整、覆盖率达标且未引用不存在的素材编号。
 
 ## 4. 人工对话确认闸门（Gate 2 · 强制）
 

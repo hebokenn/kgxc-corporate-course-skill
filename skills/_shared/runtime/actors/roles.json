@@ -1,0 +1,31 @@
+{
+  "schema": "kgxc-character-roles/2",
+  "source": "统一采用 3.3 头身简洁可爱多部件矢量人物（CourseActorsCute / actors_v3_cute.js）",
+  "runtime": "workbench/motion/actors_v3_cute.js",
+  "roles": [
+    {
+      "id": "store_manager",
+      "name": "店长",
+      "roleKey": "manager",
+      "outfit": "black",
+      "mark": "KG",
+      "requiredOverlay": "kg-original.png"
+    },
+    {
+      "id": "store_staff",
+      "name": "店员",
+      "roleKey": "staff",
+      "outfit": "blue",
+      "mark": "KG",
+      "requiredOverlay": "kg-original.png"
+    },
+    {
+      "id": "coach",
+      "name": "Coach",
+      "roleKey": "manager",
+      "outfit": "black",
+      "mark": "MyCoach"
+    }
+  ],
+  "scope": "current and future production; historical frozen course files are preserved"
+}

@@ -1,0 +1,722 @@
+{
+  "schema": "kgxc-asset-registry/1.0",
+  "generated_at": "2026-12-15T06:13:35.321Z",
+  "ssot_root": ".agents/skills/_shared",
+  "governance_rules": {
+    "anti_frankenstein_pairing": "单节课程严禁乱切 16 套大杂烩！必须锁死「1 套主基调（占全片 60%–70%）+ 最多 2–3 套情绪功能变体（如开篇震场 / 痛点警示 / 金句转场 / 实景 AR / 收尾留白）」。",
+    "subtitle_safe_zone": "所有场景核心文字、注脚、控件底部边界严格控制在 y <= 890（严禁侵入 y > 912 手机端字幕区）。",
+    "real_store_photo_rule": "实景 AR（S15）与纪实引文（S04）强制调用 _shared/media/store_photos/ 真实高清门店照作底图，严禁用 SVG 多边形硬画假门店。",
+    "official_actor_rule": "凡人物出镜一律调用 _shared/runtime/actors/actors_v3_cute.js（CourseActorsCute），严禁 AI 手拼 SVG 火柴人。"
+  },
+  "skills": [
+    {
+      "id": "corporate-training-motion",
+      "stage": "0 · 总路由",
+      "role": "版本立项总路由 + 底层 Python 工作台与脚本宿主",
+      "skill_md": ".agents/skills/corporate-training-motion/SKILL.md",
+      "scripts_count": 58,
+      "scripts": [
+        ".agents/skills/corporate-training-motion/scripts/asset_library.py",
+        ".agents/skills/corporate-training-motion/scripts/audit_live_preview.mjs",
+        ".agents/skills/corporate-training-motion/scripts/azure_tts.py",
+        ".agents/skills/corporate-training-motion/scripts/bookends.py",
+        ".agents/skills/corporate-training-motion/scripts/build_layered_customer_previews.py",
+        ".agents/skills/corporate-training-motion/scripts/build_live_preview.mjs",
+        ".agents/skills/corporate-training-motion/scripts/build_material_heroes.py",
+        ".agents/skills/corporate-training-motion/scripts/build_review_sheet.py",
+        ".agents/skills/corporate-training-motion/scripts/build_scene_preview.mjs",
+        ".agents/skills/corporate-training-motion/scripts/character_assets.py",
+        ".agents/skills/corporate-training-motion/scripts/check_actor_clearance.py",
+        ".agents/skills/corporate-training-motion/scripts/check_course_completeness.py",
+        ".agents/skills/corporate-training-motion/scripts/check_layout_clearance.py",
+        ".agents/skills/corporate-training-motion/scripts/check_skill_package.py",
+        ".agents/skills/corporate-training-motion/scripts/check_teaching_events.py"
+      ],
+      "references": [
+        ".agents/skills/corporate-training-motion/references/12-director-teaching.md",
+        ".agents/skills/corporate-training-motion/references/README.md"
+      ]
+    },
+    {
+      "id": "course-outliner",
+      "stage": "2 · ATD大纲",
+      "role": "ATD 成人学习大纲与零源文件补齐规划",
+      "skill_md": ".agents/skills/course-outliner/SKILL.md",
+      "scripts_count": 1,
+      "scripts": [
+        ".agents/skills/course-outliner/scripts/check_outline.py"
+      ],
+      "references": []
+    },
+    {
+      "id": "course-scriptwriter",
+      "stage": "3 · ATD编剧",
+      "role": "逐字稿、字幕块与脚本硬校验",
+      "skill_md": ".agents/skills/course-scriptwriter/SKILL.md",
+      "scripts_count": 1,
+      "scripts": [
+        ".agents/skills/course-scriptwriter/scripts/validate_script.py"
+      ],
+      "references": []
+    },
+    {
+      "id": "course-source-ingest",
+      "stage": "1 · 拆解精加工",
+      "role": "PDF/PPT/实拍拆解与即用素材精加工",
+      "skill_md": ".agents/skills/course-source-ingest/SKILL.md",
+      "scripts_count": 1,
+      "scripts": [
+        ".agents/skills/course-source-ingest/scripts/ingest_sources.py"
+      ],
+      "references": []
+    },
+    {
+      "id": "kgxc-template",
+      "stage": "专项 · 锦囊模板",
+      "role": "酷果星创锦囊/锦囊卡专用视觉模板（普通视频不自动触发）",
+      "skill_md": ".agents/skills/kgxc-template/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": []
+    },
+    {
+      "id": "video-asset-visual-qa",
+      "stage": "4.5/5 · 独立质检",
+      "role": "1080p DOM 几何硬门禁 + 三联图目视终检（一票否决权）",
+      "skill_md": ".agents/skills/video-asset-visual-qa/SKILL.md",
+      "scripts_count": 2,
+      "scripts": [
+        ".agents/skills/video-asset-visual-qa/scripts/audit_asset_and_geometry.mjs",
+        ".agents/skills/video-asset-visual-qa/scripts/watch_auto_qa.mjs"
+      ],
+      "references": [
+        ".agents/skills/video-asset-visual-qa/references/delivery-final-qa.md"
+      ]
+    },
+    {
+      "id": "video-audio-sfx",
+      "stage": "4.1.2/4.4 · 声音拟音",
+      "role": "Qwen3-TTS 真实配音、字幕时间轴、白名单拟音与 -14 LUFS 混音",
+      "skill_md": ".agents/skills/video-audio-sfx/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": []
+    },
+    {
+      "id": "video-director-hub",
+      "stage": "4 · 导演总控",
+      "role": "阶段 4 六步串行调度、节流与人工闸门",
+      "skill_md": ".agents/skills/video-director-hub/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": []
+    },
+    {
+      "id": "video-layout-aesthetics",
+      "stage": "4.2 · 视觉构图",
+      "role": "16 套视觉圣经、真实门店 AR 叠加、字幕安全区 y<=890",
+      "skill_md": ".agents/skills/video-layout-aesthetics/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": [
+        ".agents/skills/video-layout-aesthetics/references/art_direction_craft_guide.md",
+        ".agents/skills/video-layout-aesthetics/references/scene-elements.md"
+      ]
+    },
+    {
+      "id": "video-motion-choreography",
+      "stage": "4.3 · 动效编排",
+      "role": "T1-T13 物理转场、SVG pathLength=1000 与按词卡点",
+      "skill_md": ".agents/skills/video-motion-choreography/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": [
+        ".agents/skills/video-motion-choreography/references/camera-editing.md"
+      ]
+    },
+    {
+      "id": "video-positive-references",
+      "stage": "4.1.3 · 正向参考",
+      "role": "16 大情绪流派 + 36 套跨流派参考库与转场手册",
+      "skill_md": ".agents/skills/video-positive-references/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": [
+        ".agents/skills/video-positive-references/references/candidate_audit_log.md",
+        ".agents/skills/video-positive-references/references/motion_craft_playbook.md",
+        ".agents/skills/video-positive-references/references/playbook_by_mode.md"
+      ]
+    },
+    {
+      "id": "video-render-delivery",
+      "stage": "5 · 渲染交付",
+      "role": "增量压制 MP4、首帧封面、固定片头片尾拼接与桌面归档",
+      "skill_md": ".agents/skills/video-render-delivery/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": []
+    },
+    {
+      "id": "video-store-acting",
+      "stage": "4.2b · 门店表演",
+      "role": "CourseActorsCute 官方人物走位、三拍衔接与真机演示",
+      "skill_md": ".agents/skills/video-store-acting/SKILL.md",
+      "scripts_count": 0,
+      "scripts": [],
+      "references": [
+        ".agents/skills/video-store-acting/references/acting_beat_patterns.md"
+      ]
+    },
+    {
+      "id": "video-storyboard-animator",
+      "stage": "4.1.6 · 分镜编导",
+      "role": "精准分镜施工单、共享锚点与迪士尼节拍编排",
+      "skill_md": ".agents/skills/video-storyboard-animator/SKILL.md",
+      "scripts_count": 1,
+      "scripts": [
+        ".agents/skills/video-storyboard-animator/scripts/validate_storyboard.py"
+      ],
+      "references": []
+    }
+  ],
+  "runtime": {
+    "actors": {
+      "engine": ".agents/skills/_shared/runtime/actors/actors_v3_cute.js",
+      "sha256": "7410ca43d92942bb",
+      "roles_spec": ".agents/skills/_shared/runtime/actors/roles.json",
+      "kg_chest_logo": ".agents/skills/_shared/runtime/actors/kg-original.png",
+      "legacy_symlink": ".agents/skills/corporate-training-motion/workbench/motion/actors_v3_cute.js",
+      "presets": {
+        "managers": [
+          "manager_male",
+          "manager_female"
+        ],
+        "staff": [
+          "staff_bun",
+          "staff_pony",
+          "staff_long",
+          "staff_male_part",
+          "staff_male_curl"
+        ],
+        "customers": [
+          "cust_male_glasses",
+          "cust_female_bob",
+          "cust_female_wave",
+          "cust_student_hoodie",
+          "cust_biz_shirt",
+          "cust_senior_vest"
+        ]
+      },
+      "hard_rule": "凡需要人物出镜的场景一律调用 CourseActorsCute（actors_v3_cute.js），严禁手拼 SVG 圆形/梯形火柴人；员工佩戴原版 KG 标，顾客穿便装禁工标。"
+    },
+    "motion": [
+      {
+        "id": "motion_primitives",
+        "path": ".agents/skills/_shared/runtime/motion/motion_primitives.js",
+        "exists": true,
+        "sha256": "fed74bd328381332"
+      },
+      {
+        "id": "director_stage",
+        "path": ".agents/skills/_shared/runtime/motion/director_stage.js",
+        "exists": true,
+        "sha256": "e12e54c86c8b8d96"
+      },
+      {
+        "id": "effects",
+        "path": ".agents/skills/_shared/runtime/motion/effects.js",
+        "exists": true,
+        "sha256": "9982ec69aaf242c5"
+      },
+      {
+        "id": "retail-effects",
+        "path": ".agents/skills/_shared/runtime/motion/retail-effects.js",
+        "exists": true,
+        "sha256": "46616e93dd4e3956"
+      },
+      {
+        "id": "surface-materials",
+        "path": ".agents/skills/_shared/runtime/motion/surface-materials.js",
+        "exists": true,
+        "sha256": "9fe7593115da666a"
+      },
+      {
+        "id": "director_v11_dom_base",
+        "path": ".agents/skills/_shared/runtime/motion/director_v11_dom_base.html",
+        "exists": true,
+        "sha256": "d0f3d772f759b5a5"
+      }
+    ],
+    "styles": [
+      {
+        "id": "layout-aesthetics",
+        "path": ".agents/skills/_shared/runtime/styles/layout-aesthetics.css",
+        "legacy_symlink": ".agents/skills/video-layout-aesthetics/assets/layout-aesthetics.css",
+        "sha256": "b55165d305485f04"
+      },
+      {
+        "id": "art_presets_gallery",
+        "path": ".agents/skills/_shared/runtime/styles/art_presets_gallery.html",
+        "legacy_symlink": ".agents/skills/video-layout-aesthetics/assets/art_presets_gallery.html",
+        "sha256": "00b67d95c3265ae3"
+      },
+      {
+        "id": "artkit",
+        "path": ".agents/skills/_shared/runtime/styles/artkit.js",
+        "legacy_symlink": ".agents/skills/video-layout-aesthetics/assets/artkit.js",
+        "sha256": "276c7c78f7441f8f",
+        "note": "非僵化几何防错与标准 AR 叠加层（仅兜底 pathLength=1000 / y<=890 / 色板 Token / 碰撞避让，不锁死创作）"
+      }
+    ],
+    "store_stages": [
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/01_storefront_entrance.js",
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/02_front_hall.js",
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/03_display_table.js",
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/04_cashier_counter.js",
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/05_back_office.js",
+      ".agents/skills/_shared/runtime/store_stages/store_scenes/index.js"
+    ]
+  },
+  "media": {
+    "brand": {
+      "logo_cropped": ".agents/skills/_shared/media/brand/kgxc/kgxc-logo-cropped.png",
+      "logo_full": ".agents/skills/_shared/media/brand/kgxc/kgxc-logo.png",
+      "logo_json": ".agents/skills/_shared/media/brand/kgxc/logo.json"
+    },
+    "bookends": {
+      "dir": ".agents/skills/_shared/media/bookends/kgxc",
+      "intro_bg": ".agents/skills/_shared/media/bookends/kgxc/intro-background.mkv",
+      "outro_bg": ".agents/skills/_shared/media/bookends/kgxc/outro-background.mkv",
+      "title_font": ".agents/skills/_shared/media/bookends/kgxc/CourseTitle.otf"
+    },
+    "store_photos": {
+      "manifest": ".agents/skills/_shared/media/store_photos/manifest.json",
+      "count": 9,
+      "items": [
+        {
+          "id": "store_01_front_wide",
+          "file": "store_01_front_wide.jpg",
+          "web_1080p": "web_1080p/store_01_front_wide_1080p.jpg",
+          "source_original": "大众点评/门店照片/1.jpg",
+          "original_resolution": "8064x4536",
+          "description": "正面门头广角（KG 酷果 + Apple 标 + 玻璃入口）",
+          "recommended_styles": [
+            "S15",
+            "S04"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_01_front_wide.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_01_front_wide_1080p.jpg"
+        },
+        {
+          "id": "store_02_front_angle",
+          "file": "store_02_front_angle.jpg",
+          "web_1080p": "web_1080p/store_02_front_angle_1080p.jpg",
+          "source_original": "大众点评/门店照片/2.jpg",
+          "original_resolution": "8064x4536",
+          "description": "45° 斜角门头 + 玻璃入口暖光纵深",
+          "recommended_styles": [
+            "S15",
+            "S04"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_02_front_angle.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_02_front_angle_1080p.jpg"
+        },
+        {
+          "id": "store_03_interior_demo_wide",
+          "file": "store_03_interior_demo_wide.jpg",
+          "web_1080p": "web_1080p/store_03_interior_demo_wide_1080p.jpg",
+          "source_original": "大众点评/门店照片/3.jpg",
+          "original_resolution": "8064x4536",
+          "description": "室内超广角真机体验台 + iPhone Pro 灯箱 + 右侧配件墙",
+          "recommended_styles": [
+            "S15",
+            "S04"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_03_interior_demo_wide.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_03_interior_demo_wide_1080p.jpg"
+        },
+        {
+          "id": "store_04_interior_reverse_wide",
+          "file": "store_04_interior_reverse_wide.jpg",
+          "web_1080p": "web_1080p/store_04_interior_reverse_wide_1080p.jpg",
+          "source_original": "大众点评/门店照片/4.jpg",
+          "original_resolution": "8064x4536",
+          "description": "室内反角广角（左配件墙 + 中央体验桌 + 右灯箱）",
+          "recommended_styles": [
+            "S15"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_04_interior_reverse_wide.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_04_interior_reverse_wide_1080p.jpg"
+        },
+        {
+          "id": "store_05_interior_center_aisle",
+          "file": "store_05_interior_center_aisle.jpg",
+          "web_1080p": "web_1080p/store_05_interior_center_aisle_1080p.jpg",
+          "source_original": "大众点评/门店照片/5.jpg",
+          "original_resolution": "8064x4536",
+          "description": "室内中轴对称纵深全景（体验桌双列 + 前景通道）",
+          "recommended_styles": [
+            "S04",
+            "S15"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_05_interior_center_aisle.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_05_interior_center_aisle_1080p.jpg"
+        },
+        {
+          "id": "store_06_blackframe_front_4k",
+          "file": "store_06_blackframe_front_4k.png",
+          "web_1080p": "web_1080p/store_06_blackframe_front_4k_1080p.jpg",
+          "source_original": "大众点评/门店照片/微信图片_2025-12-28_172103_731_副本.png",
+          "original_resolution": "4096x2304",
+          "description": "新版黑框门头正面全景（4K）",
+          "recommended_styles": [
+            "S15",
+            "S04"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_06_blackframe_front_4k.png",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_06_blackframe_front_4k_1080p.jpg"
+        },
+        {
+          "id": "store_07_blackframe_front_2k",
+          "file": "store_07_blackframe_front_2k.jpg",
+          "web_1080p": "web_1080p/store_07_blackframe_front_2k_1080p.jpg",
+          "source_original": "大众点评/门店照片/微信图片_2025-12-28_192405_377_副本.jpg",
+          "original_resolution": "2276x1280",
+          "description": "新版黑框门头正面（2K 轻量版）",
+          "recommended_styles": [
+            "S15"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_07_blackframe_front_2k.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_07_blackframe_front_2k_1080p.jpg"
+        },
+        {
+          "id": "store_08_newstore_interior_watch_island",
+          "file": "store_08_newstore_interior_watch_island.jpg",
+          "web_1080p": "web_1080p/store_08_newstore_interior_watch_island_1080p.jpg",
+          "source_original": "大众点评/门店照片/微信图片_2025-12-28_192432_945_副本.jpg",
+          "original_resolution": "2276x1280",
+          "description": "新版室内全景（黑底配件墙 + Apple Watch 圆台 + Pro 体验台）",
+          "recommended_styles": [
+            "S15",
+            "S04"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_08_newstore_interior_watch_island.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_08_newstore_interior_watch_island_1080p.jpg"
+        },
+        {
+          "id": "store_09_newstore_pro_air_wall",
+          "file": "store_09_newstore_pro_air_wall.jpg",
+          "web_1080p": "web_1080p/store_09_newstore_pro_air_wall_1080p.jpg",
+          "source_original": "大众点评/门店照片/微信图片_2025-12-28_192438_040_副本.jpg",
+          "original_resolution": "2276x1280",
+          "description": "新版室内宽幅展台全景（Pro + Air 灯箱）",
+          "recommended_styles": [
+            "S15"
+          ],
+          "path": ".agents/skills/_shared/media/store_photos/store_09_newstore_pro_air_wall.jpg",
+          "web_1080p_path": ".agents/skills/_shared/media/store_photos/web_1080p/store_09_newstore_pro_air_wall_1080p.jpg"
+        }
+      ]
+    },
+    "style_benchmarks": {
+      "overview_wall": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_styles_S01_S16_4x4.png",
+      "gallery_html": ".agents/skills/_shared/runtime/styles/art_presets_gallery.html",
+      "exemplars_dir": ".agents/skills/_shared/media/style_benchmarks/exemplars",
+      "count": 16,
+      "presets": [
+        {
+          "id": "S01",
+          "name": "暗夜电光发布会",
+          "role": "accent_opener",
+          "source": "Ravie Showreel @ 00:29",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S01_ravie_keynote.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S01.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S01.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S02",
+          "name": "满幅砖红数据警示",
+          "role": "accent_alert",
+          "source": "PolyMatter @ 01:08",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S02_polymatter_conflict.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S02.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S02.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S03",
+          "name": "瑞士撞色金句暴击",
+          "role": "accent_chapter",
+          "source": "Vox Typography @ 00:38",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S03_vox_poster_burst.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S03.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S03.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S04",
+          "name": "纪实实拍衬线引文",
+          "role": "primary_or_case",
+          "source": "Vox Editorial @ 02:40",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S04_vox_editorial_quote.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S04.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S04.png",
+          "requires_real_store_photo": true,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S05",
+          "name": "暗黑玻璃神经流光",
+          "role": "primary_system",
+          "source": "Linear Releases @ 00:06",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S05_linear_architecture.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S05.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S05.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S06",
+          "name": "经济学人权威数据",
+          "role": "primary_data",
+          "source": "The Economist @ 04:50",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S06_economist_data.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S06.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S06.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S07",
+          "name": "深紫星云无描边隐喻",
+          "role": "primary_concept",
+          "source": "Kurzgesagt Immune @ 02:10",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S07_kurzgesagt_metaphor.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S07.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S07.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S08",
+          "name": "电光紫潮酷实操UI",
+          "role": "variant_practice",
+          "source": "Ravie Showreel @ 00:16",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S08_ravie_youth_ui.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S08.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S08.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S09",
+          "name": "鼠尾草灰电影留白",
+          "role": "accent_outro",
+          "source": "Cleo Abram @ 01:57",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S09_cleo_cinema_outro.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S09.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S09.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S10",
+          "name": "暖沙纸艺官方群像",
+          "role": "primary_story",
+          "source": "BUCK Sydney @ 00:05",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S10_buck_warm_story.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S10.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S10.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": true,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S11",
+          "name": "极黑双波纹几何干涉",
+          "role": "variant_mechanism",
+          "source": "Cleo Abram @ 10:08",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S11_cleo_wave_geometry.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S11.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S11.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S12",
+          "name": "深炭灰五阶热力分布",
+          "role": "variant_dark_data",
+          "source": "Vox Dark Data @ 02:51",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S12_vox_dark_choropleth.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S12.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S12.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S13",
+          "name": "暖陶粉双行心理译码",
+          "role": "primary_empathy",
+          "source": "School of Life @ 02:05",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S13_sol_psych_decode.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S13.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S13.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S14",
+          "name": "极致纯白骤停爆破字",
+          "role": "accent_reset",
+          "source": "Optious Showreel @ 00:12",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S14_optious_white_burst.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S14.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S14.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S15",
+          "name": "真实门店AR空间标注",
+          "role": "variant_spatial_ar",
+          "source": "Vox Spatial AR @ 03:29",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S15_vox_spatial_ar.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S15.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S15.png",
+          "requires_real_store_photo": true,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        },
+        {
+          "id": "S16",
+          "name": "深海青双核镜像对照",
+          "role": "variant_contrast",
+          "source": "Kurzgesagt Teal @ 06:28",
+          "orig_ref": ".agents/skills/_shared/media/style_benchmarks/youtube_originals/orig_S16_kurzgesagt_teal_dual.png",
+          "replica_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/ref_style_S16.png",
+          "compare_ref": ".agents/skills/_shared/media/style_benchmarks/styleframes/compare_S16.png",
+          "requires_real_store_photo": false,
+          "uses_official_actors": false,
+          "subtitle_safe_y_max": 890
+        }
+      ]
+    },
+    "props": {
+      "retail_v1_catalog": ".agents/skills/_shared/media/props_retail_v1/retail-v1/catalog.json",
+      "retail_v1_files": 59,
+      "material_heroes_dir": ".agents/skills/_shared/media/props_3d_materials/material-heroes-v1",
+      "kenney_furniture_dir": ".agents/skills/_shared/media/props_3d_materials/open-source/kenney-furniture",
+      "illustration_lib_files": 376
+    },
+    "sfx": {
+      "whitelist_registry": ".agents/skills/_shared/media/sfx/approved_sfx_registry.json",
+      "audio_root": ".agents/skills/_shared/media/sfx/audio_files",
+      "audio_files_count": 200
+    },
+    "voice": {
+      "profiles_json": ".agents/skills/_shared/media/voice/qwen3_profiles/profiles.json",
+      "dir": ".agents/skills/_shared/media/voice/qwen3_profiles"
+    },
+    "templates": {
+      "course_contracts_dir": ".agents/skills/_shared/templates/course_contracts",
+      "files_count": 14
+    }
+  },
+  "core_scripts": [
+    {
+      "id": "build_asset_registry",
+      "stage": "全局",
+      "path": ".agents/skills/_shared/scripts/build_asset_registry.mjs",
+      "desc": "刷新总索引 + 断链巡检（--check）"
+    },
+    {
+      "id": "sync_ssot_to_litemotion",
+      "stage": "全局",
+      "path": ".agents/skills/_shared/scripts/sync_ssot_to_litemotion.mjs",
+      "desc": "SSOT 单向同步到 litemotion/（方案 A 保留品牌中性）"
+    },
+    {
+      "id": "ingest_sources",
+      "stage": "1",
+      "path": ".agents/skills/course-source-ingest/scripts/ingest_sources.py",
+      "desc": "输入源拆解与素材精加工"
+    },
+    {
+      "id": "check_outline",
+      "stage": "2",
+      "path": ".agents/skills/course-outliner/scripts/check_outline.py",
+      "desc": "ATD 大纲硬校验"
+    },
+    {
+      "id": "validate_script",
+      "stage": "3",
+      "path": ".agents/skills/course-scriptwriter/scripts/validate_script.py",
+      "desc": "逐字稿与字幕块硬校验"
+    },
+    {
+      "id": "qwen3_tts",
+      "stage": "4.1.2",
+      "path": ".agents/skills/corporate-training-motion/scripts/qwen3_tts.py",
+      "desc": "本地 Qwen3-TTS 真实配音合成"
+    },
+    {
+      "id": "validate_storyboard",
+      "stage": "4.1.6",
+      "path": ".agents/skills/video-storyboard-animator/scripts/validate_storyboard.py",
+      "desc": "分镜施工单硬校验"
+    },
+    {
+      "id": "build_live_preview",
+      "stage": "4.3",
+      "path": ".agents/skills/corporate-training-motion/scripts/build_live_preview.mjs",
+      "desc": "构建交互预览页"
+    },
+    {
+      "id": "audit_asset_and_geometry",
+      "stage": "4.5",
+      "path": ".agents/skills/video-asset-visual-qa/scripts/audit_asset_and_geometry.mjs",
+      "desc": "1080p DOM 几何 + SVG 弧长 + 浅底发光硬质检"
+    },
+    {
+      "id": "render_director_incremental",
+      "stage": "5",
+      "path": ".agents/skills/corporate-training-motion/scripts/render_director_incremental.mjs",
+      "desc": "增量压制 1080p MP4"
+    },
+    {
+      "id": "gate_guard",
+      "stage": "全局",
+      "path": ".agents/skills/corporate-training-motion/scripts/gate_guard.mjs",
+      "desc": "各阶段闸门状态守卫"
+    }
+  ],
+  "external_boundaries": {
+    "independent_courses": "courses/（5 门课程独立工程，严禁跨课挪动）",
+    "original_store_photos_backup": "大众点评/门店照片/（原始业务图夹，保留零删除）",
+    "downstream_oss_mirror": "litemotion/（由 sync_ssot_to_litemotion.mjs 方案 A 单向同步）",
+    "archived_or_release_repos": [
+      "course-bookends/",
+      "training-motion-workflow/",
+      "docs/training-production/",
+      "outputs/kgxc-corporate-course-skill/",
+      "generated_images/"
+    ]
+  }
+}

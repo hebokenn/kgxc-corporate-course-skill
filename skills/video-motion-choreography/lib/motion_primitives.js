@@ -137,13 +137,32 @@
      M4 语义级机制状态原语（v2.1 · 承接编剧 visual_script.state_beats）
      ======================================================================== */
 
-  /** SVG 路径电流/光轨逐段导通与断电回退 */
-  function pathFlowStyle(progress, totalLength = 320, glowColor = 'rgba(34, 197, 94, 0.72)') {
+  /** SVG 路径逐段导通（v3.6：默认零脏霓虹发光、progress=0 零残留幽灵；强烈推荐配合 pathLength="1000" 使用 svgPathDrawStyle） */
+  function pathFlowStyle(progress, totalLength = 1000, glowColor = null) {
     const e = easeInOutCubic(progress);
-    const len = Math.max(1, Number(totalLength) || 320);
+    const len = Math.max(1, Number(totalLength) || 1000);
     const offset = (1 - e) * len;
-    const glow = e > 0.05 ? `drop-shadow(0 0 ${(4 + 8 * e).toFixed(1)}px ${glowColor})` : 'none';
-    return `stroke-dasharray:${len.toFixed(1)};stroke-dashoffset:${offset.toFixed(1)};filter:${glow};opacity:${(0.28 + 0.72 * e).toFixed(3)};`;
+    const op = e <= 0.005 ? '0' : '1';
+    const useGlow = Boolean(glowColor) && glowColor !== 'none';
+    const glow = (useGlow && e > 0.05) ? `filter:drop-shadow(0 0 ${(2 + 2.5 * e).toFixed(1)}px ${glowColor});` : '';
+    return `stroke-dasharray:${len.toFixed(1)};stroke-dashoffset:${offset.toFixed(1)};${glow}opacity:${op};`;
+  }
+
+  /** 精准归一化 SVG 画线原语（必配 <path pathLength="1000">，100% 锐利零截断、零浅底脏发光） */
+  function svgPathDrawStyle(progress, opts = {}) {
+    const p = clamp01(progress);
+    const e = opts.easing === 'out' ? easeOutCubic(p) : easeInOutCubic(p);
+    const len = Math.max(1, Number(opts.pathLength ?? 1000));
+    const offset = (1 - e) * len;
+    const op = p <= 0.002 ? '0' : '1';
+    return `stroke-dasharray:${len};stroke-dashoffset:${offset.toFixed(2)};opacity:${op};`;
+  }
+
+  /** 路径终点锚点圆点滞后点亮（仅当曲线画抵终点 >= revealAt 时显现，彻底杜绝线未到点悬空脱节） */
+  function endpointDotOpacity(progress, revealAt = 0.90) {
+    const p = clamp01(progress);
+    const start = Math.max(0.5, Math.min(0.98, Number(revealAt) || 0.90));
+    return easeOutCubic(clamp01((p - start) / Math.max(0.02, 1 - start))).toFixed(3);
   }
 
   /** 机械开关拨动、过冲回弹与断开回弹抖动 */
@@ -266,8 +285,633 @@
     return decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
   }
 
+  /* ========================================================================
+     迪士尼 12 动画法则确定性原语（v3.0 · 承接 video-storyboard-animator）
+     ======================================================================== */
+
+  /** 预备动作 Anticipation：先 22% 时间反向微缩/下压蓄力，再 78% 疾速弹性冲出 */
+  function anticipationScale(p, dipScale = 0.88, overshoot = 1.45) {
+    const t = clamp01(p);
+    if (t <= 0) return { scale: 0.001, ty: 18, opacity: 0 };
+    if (t < 0.22) {
+      const a = easeInOutCubic(t / 0.22);
+      return {
+        scale: 0.72 + (dipScale - 0.72) * (1 - a) + (dipScale - 0.06) * a,
+        ty: 14 + 8 * a,
+        opacity: Math.min(1, a * 2.2),
+      };
+    }
+    const launch = (t - 0.22) / 0.78;
+    const s = springOut(launch, overshoot);
+    return {
+      scale: dipScale + (1 - dipScale) * s,
+      ty: 22 * (1 - s),
+      opacity: 1,
+    };
+  }
+
+  /** 挤压与拉伸 Squash & Stretch：落位瞬间产生可感知的弹性形变并阻尼回稳 */
+  function squashStretchStyle(p, distY = 48, squashX = 1.12, squashY = 0.88) {
+    const t = clamp01(p);
+    if (t <= 0) return `transform:translate3d(0,${distY}px,0) scale(0.85,1.15);opacity:0;`;
+    if (t < 0.55) {
+      const fly = easeOutCubic(t / 0.55);
+      const ty = distY * (1 - fly);
+      const stretch = Math.sin(fly * Math.PI);
+      const sx = 1 - 0.08 * stretch;
+      const sy = 1 + 0.12 * stretch;
+      return `transform:translate3d(0,${ty.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)});opacity:${Math.min(1, fly * 2.0).toFixed(3)};`;
+    }
+    const settle = (t - 0.55) / 0.45;
+    const damp = Math.exp(-4.2 * settle) * Math.sin(settle * Math.PI * 1.5);
+    const sx = 1 + (squashX - 1) * damp;
+    const sy = 1 + (squashY - 1) * damp;
+    return `transform:translate3d(0,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)});opacity:1;`;
+  }
+
+  /** 弧线运动 Arcs：沿二次贝塞尔曲线 (p0 -> ctrl -> p1) 平滑移动，告别呆板直线 */
+  function arcTransformStyle(p, p0 = [0, 60], ctrl = [40, -30], p1 = [0, 0], scaleFrom = 0.92, scaleTo = 1.0) {
+    const t = easeInOutCubic(p);
+    const u = 1 - t;
+    const x = u * u * p0[0] + 2 * u * t * ctrl[0] + t * t * p1[0];
+    const y = u * u * p0[1] + 2 * u * t * ctrl[1] + t * t * p1[1];
+    const sc = scaleFrom + (scaleTo - scaleFrom) * springOut(p, 1.15);
+    const op = Math.min(1, clamp01(p) * 2.2);
+    return `transform:translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${sc.toFixed(4)});opacity:${op.toFixed(3)};`;
+  }
+
+  /** 跟随与重叠动作 Follow Through：副元素滞后 lagSec 后启动并带轻微惯性过冲 */
+  function followThroughLag(localT, startSec = 0, lagSec = 0.11, durationSec = 0.42) {
+    return clamp01((Number(localT) - Number(startSec) - Number(lagSec)) / Math.max(0.05, Number(durationSec)));
+  }
+
+  /** 景深拉焦 Rack Focus：背景实景由清晰平滑过渡到浅景深虚化与微压暗 */
+  function rackFocusStyle(p, maxBlurPx = 7, dimTo = 0.62) {
+    const e = easeInOutCubic(p);
+    const blur = (maxBlurPx * e).toFixed(2);
+    const bright = (1 - (1 - dimTo) * e).toFixed(3);
+    return `filter:blur(${blur}px) brightness(${bright});`;
+  }
+
+
+  /* ========================================================================
+     口播中段全程跟焦原语（v3.1 · 严禁“开场动一下、中间全静止”）
+     ======================================================================== */
+
+  function subBeatCue(steps, num, frac = 0, fallbackStart = 0, fallbackDur = 6) {
+    const hit = Array.isArray(steps) ? steps[num - 1] : (steps && (steps[num] || steps[String(num)]));
+    const st = (hit && Number.isFinite(hit.speechStart)) ? hit.speechStart : ((hit && Number.isFinite(hit.start)) ? hit.start : Number(fallbackStart));
+    const en = (hit && Number.isFinite(hit.speechEnd)) ? hit.speechEnd : ((hit && Number.isFinite(hit.end)) ? hit.end : (st + Number(fallbackDur)));
+    return st + Math.max(0.2, en - st) * clamp01(frac);
+  }
+
+  function beatWindow(sT, startSec, endSec, rampSec = 0.34) {
+    const r = Math.max(0.08, Math.min(Number(rampSec) || 0.34, Math.max(0.16, (endSec - startSec) * 0.4)));
+    if (sT <= startSec - r || sT >= endSec + r) return 0;
+    const enterP = clamp01((sT - (startSec - r * 0.5)) / r);
+    const exitP = clamp01(((endSec + r * 0.5) - sT) / r);
+    return easeInOutCubic(Math.min(enterP, exitP));
+  }
+
+  function activeFocusState(focusW, anyFocusW = 0, opts = {}) {
+    const fw = clamp01(focusW);
+    const aw = clamp01(Math.max(fw, anyFocusW));
+    const dimW = Math.max(0, aw - fw);
+    const focusScale = Number(opts.focusScale ?? 1.18);
+    const idleScale = Number(opts.idleScale ?? 0.90);
+    const idleOpacity = Number(opts.idleOpacity ?? 0.32);
+    const shiftX = Number(opts.shiftX ?? 0);
+    const shiftY = Number(opts.shiftY ?? -10);
+    const dimShiftX = Number(opts.dimShiftX ?? 0);
+    const dimShiftY = Number(opts.dimShiftY ?? 4);
+    const scale = 1 + (focusScale - 1) * fw + (idleScale - 1) * dimW;
+    const tx = shiftX * fw + dimShiftX * dimW;
+    const ty = shiftY * fw + dimShiftY * dimW;
+    const opacity = 1 - (1 - idleOpacity) * dimW;
+    const blur = (Number(opts.dimBlurPx ?? 0) * dimW).toFixed(2);
+    return {
+      fw, dimW, scale, tx, ty, opacity, blur,
+      transform: `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${scale.toFixed(4)})`,
+      svgTransform: `translate(${tx.toFixed(1)},${ty.toFixed(1)}) scale(${scale.toFixed(4)})`,
+    };
+  }
+
+
+  /* ========================================================================
+     四大电影镜头语法组件（v3.2 · 开箱即用，告别每场从零手搓）
+     ======================================================================== */
+
+  /** 1. 左右双边推拉对比镜：全景 -> 推近左放大+右退暗 -> 推近右放大+左退暗 -> 拉回 */
+  function splitFocusCompare(sT, steps, stepNum, opts = {}) {
+    const l0 = subBeatCue(steps, stepNum, opts.leftStartFrac ?? 0.16, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+    const l1 = subBeatCue(steps, stepNum, opts.leftEndFrac ?? 0.54, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+    const r0 = subBeatCue(steps, stepNum, opts.rightStartFrac ?? 0.56, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+    const r1 = subBeatCue(steps, stepNum, opts.rightEndFrac ?? 0.92, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+    const ramp = Number(opts.rampSec ?? 0.40);
+    const leftFocusW = beatWindow(sT, l0, l1, ramp);
+    const rightFocusW = beatWindow(sT, r0, r1, ramp);
+    const anyW = Math.max(leftFocusW, rightFocusW);
+    const shiftX = Number(opts.shiftX ?? 145);
+    const leftSt = activeFocusState(leftFocusW, anyW, {
+      focusScale: opts.focusScale ?? 1.15, idleScale: opts.idleScale ?? 0.86,
+      idleOpacity: opts.idleOpacity ?? 0.28, shiftX, shiftY: -8, dimShiftX: -60, dimShiftY: 10, dimBlurPx: 2.0,
+    });
+    const rightSt = activeFocusState(rightFocusW, anyW, {
+      focusScale: opts.focusScale ?? 1.15, idleScale: opts.idleScale ?? 0.86,
+      idleOpacity: opts.idleOpacity ?? 0.28, shiftX: -shiftX, shiftY: -8, dimShiftX: 60, dimShiftY: 10, dimBlurPx: 2.0,
+    });
+    return { leftFocusW, rightFocusW, anyW, leftSt, rightSt, vsOpacity: (1 - 0.82 * anyW).toFixed(3), l0, l1, r0, r1 };
+  }
+
+  /** 2. 多要点逐项夺焦镜（3–6 项并列）：自动切分时段，讲到第 k 项放大 1.22x，其余退暗 */
+  function multiPointSpotlight(sT, steps, stepNum, count = 4, opts = {}) {
+    const n = Math.max(1, Number(count) || 1);
+    const startFrac = Number(opts.startFrac ?? 0.08);
+    const endFrac = Number(opts.endFrac ?? 0.96);
+    const span = Math.max(0.1, endFrac - startFrac) / n;
+    const ramp = Number(opts.rampSec ?? 0.26);
+    const weights = [];
+    for (let i = 0; i < n; i++) {
+      const a = subBeatCue(steps, stepNum, startFrac + i * span, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+      const b = subBeatCue(steps, stepNum, startFrac + (i + 1) * span, opts.fallbackStart ?? 0, opts.fallbackDur ?? 8);
+      weights.push(beatWindow(sT, a, b, ramp));
+    }
+    const anyW = Math.max(0, ...weights);
+    return weights.map((w) => ({
+      w,
+      isFocused: w > 0.2,
+      state: activeFocusState(w, anyW, {
+        focusScale: opts.focusScale ?? 1.22,
+        idleScale: opts.idleScale ?? 0.88,
+        idleOpacity: opts.idleOpacity ?? 0.30,
+        shiftY: opts.shiftY ?? -12,
+      }),
+    }));
+  }
+
+  /** 3. 动态让位双轨镜：主体 A 先居中满屏，主体 B 入场时 A 平滑上推让位 */
+  function stepRelayTrack(sT, startA, startB, opts = {}) {
+    const splitP = easeInOutCubic(clamp01((sT - (startB - 0.25)) / Number(opts.splitDur ?? 0.65)));
+    const centerY = Number(opts.centerY ?? 485);
+    const topY = Number(opts.topY ?? 312);
+    const primaryY = centerY * (1 - splitP) + topY * splitP;
+    const primaryScale = Number(opts.soloScale ?? 1.06) - (Number(opts.soloScale ?? 1.06) - 1.0) * splitP;
+    const secondaryInP = clamp01((sT - startB) / Number(opts.enterDur ?? 0.55));
+    return { splitP, primaryY, primaryScale, secondaryInP };
+  }
+
+  /** 4. 实景拉焦过渡镜：确保 Shot 1 门头 100% 锐利 0px 模糊，拉焦后平滑进入霜白浅色舞台 */
+  function heroRackFocus(sT, rackStartSec, opts = {}) {
+    const rackP = clamp01((sT - rackStartSec) / Number(opts.dur ?? 0.72));
+    const eased = easeInOutCubic(rackP);
+    return {
+      rackP,
+      imgBlurPx: (Number(opts.maxImgBlur ?? 14) * rackP).toFixed(2),
+      frostDisplay: rackP > 0.005 ? "block" : "none",
+      frostOpacity: (Number(opts.maxFrostOpacity ?? 0.88) * eased).toFixed(3),
+      frostBlurPx: (Number(opts.maxFrostBlur ?? 12) * eased).toFixed(2),
+      scrimOpacity: (Number(opts.scrimBase ?? 0.56) * (1 - rackP)).toFixed(3),
+    };
+  }
+
+  // ==================== 独立物理转场原语库（T1–T5，与 T6 WM.cameraRig 互补） ====================
+
+  /**
+   * T1 圆形光圈扩张/吞没（Iris Expand / Wipe）
+   * 适合：概念聚焦转场、HBR 圆孔视野扩张、单点爆发切换全屏底色
+   */
+  function transitionIrisExpand(progress, cxPct = 50, cyPct = 50, maxRadiusPct = 150) {
+    const p = easeInOutCubic(clamp01(progress));
+    const r = (p * maxRadiusPct).toFixed(2);
+    return `clip-path:circle(${r}% at ${cxPct}% ${cyPct}%);opacity:${p > 0.005 ? '1' : '0'};`;
+  }
+
+  /**
+   * T2 Z 轴穿镜推拉（Match Zoom Tunnel）
+   * 适合：Ordinary Folk / Apple 风格，镜头直接钻进核心主体内部无缝穿出下一幕
+   */
+  function transitionMatchZoom(progress, opts = {}) {
+    const p = easeInOutCubic(clamp01(progress));
+    const outMaxScale = Number(opts.outMaxScale ?? 2.85);
+    const inStartScale = Number(opts.inStartScale ?? 0.48);
+    const outDone = p >= 0.72;
+    const outScale = outDone ? '1.0000' : (1 + (outMaxScale - 1) * p).toFixed(4);
+    const outOp = outDone ? '0.000' : (1 - clamp01(p * 1.45)).toFixed(3);
+    const outBlur = (p * 10).toFixed(1);
+    const outVis = outDone ? 'visibility:hidden;' : '';
+    const inP = clamp01((p - 0.18) / 0.82);
+    const inEase = easeOutCubic(inP);
+    const inScale = (inStartScale + (1 - inStartScale) * inEase).toFixed(4);
+    const inOp = clamp01(inP * 1.6).toFixed(3);
+    const inVis = inP <= 0.002 ? 'visibility:hidden;' : '';
+    return {
+      outStyle: `transform:scale(${outScale});opacity:${outOp};filter:blur(${outBlur}px);${outVis}pointer-events:${p > 0.6 ? 'none' : 'auto'};`,
+      inStyle: `transform:scale(${inScale});opacity:${inOp};${inVis}pointer-events:${inP > 0.1 ? 'auto' : 'none'};`,
+    };
+  }
+
+  /**
+   * T3 几何匹配形变（Shape Match-Cut Morph）
+   * 在两套几何参数 { x, y, w, h, rx, rot, scale } 之间做确定性插值，让图形原地变形为下一幕骨架
+   */
+  function transitionShapeMorph(progress, fromBox = {}, toBox = {}) {
+    const p = easeInOutCubic(clamp01(progress));
+    const lerp = (a, b) => Number(a ?? 0) + (Number(b ?? a ?? 0) - Number(a ?? 0)) * p;
+    return {
+      x: lerp(fromBox.x, toBox.x),
+      y: lerp(fromBox.y, toBox.y),
+      w: lerp(fromBox.w, toBox.w),
+      h: lerp(fromBox.h, toBox.h),
+      rx: lerp(fromBox.rx, toBox.rx),
+      rot: lerp(fromBox.rot, toBox.rot),
+      scale: lerp(fromBox.scale ?? 1, toBox.scale ?? 1),
+    };
+  }
+
+  /**
+   * T4 方向/斜向色块推挤（Directional / Diagonal Color Wipe）
+   * 适合：HBR 五力全屏色块切换、Optious 高燃章节切屏（direction: 'up'|'down'|'left'|'right'|'diagonal'）
+   */
+  function transitionColorWipe(progress, direction = 'up', slantPct = 14) {
+    const p = easeInOutCubic(clamp01(progress));
+    if (p <= 0.002) return 'clip-path:inset(100% 0 0 0);opacity:0;';
+    if (p >= 0.998) return 'clip-path:inset(0 0 0 0);opacity:1;';
+    const pct = (p * 100).toFixed(2);
+    const inv = ((1 - p) * 100).toFixed(2);
+    if (direction === 'diagonal') {
+      const lead = Math.min(100, p * (100 + slantPct));
+      const trail = Math.max(0, lead - slantPct);
+      return `clip-path:polygon(0 0, ${lead.toFixed(2)}% 0, ${trail.toFixed(2)}% 100%, 0 100%);opacity:1;`;
+    }
+    if (direction === 'left') return `clip-path:inset(0 0 0 ${inv}%);opacity:1;`;
+    if (direction === 'right') return `clip-path:inset(0 ${inv}% 0 0);opacity:1;`;
+    if (direction === 'down') return `clip-path:inset(0 0 ${inv}% 0);opacity:1;`;
+    // default 'up': curtain rises cleanly from bottom to top
+    return `clip-path:inset(${inv}% 0 0 0);opacity:1;`;
+  }
+
+  /**
+   * T5 景深拉焦接力（Rack Focus Handover）
+   * 适合：M1 实景与 M4 机制间柔和景深切换，旧主体失焦后退、新主体从焦外锐利合焦
+   */
+  function transitionRackHandover(progress, maxBlur = 10) {
+    const p = easeInOutCubic(clamp01(progress));
+    const outDone = p >= 0.96;
+    const outBlur = (p * maxBlur).toFixed(2);
+    const outScale = (1 - 0.04 * p).toFixed(4);
+    const outOp = outDone ? '0.000' : (1 - clamp01(p * 1.18)).toFixed(3);
+    const outVis = outDone ? 'visibility:hidden;' : '';
+    const inP = clamp01((p - 0.08) / 0.92);
+    const inHidden = inP <= 0.001;
+    const inBlur = ((1 - inP) * maxBlur).toFixed(2);
+    const inScale = inHidden ? '1.0000' : (0.97 + 0.03 * inP).toFixed(4);
+    const inOp = inHidden ? '0.000' : clamp01(inP * 1.25).toFixed(3);
+    const inVis = inHidden ? 'visibility:hidden;' : '';
+    return {
+      outStyle: `transform:scale(${outScale});filter:blur(${outBlur}px);opacity:${outOp};${outVis}`,
+      inStyle: `transform:scale(${inScale});filter:blur(${inBlur}px);opacity:${inOp};${inVis}`,
+    };
+  }
+
+  /**
+   * T7 对开/上下拉帘（Center Split Curtain）
+   * 适合：揭晓真相、破除误区、门店推门入场（axis: 'horizontal' | 'vertical'）
+   */
+  function transitionSplitCurtain(progress, axis = 'horizontal') {
+    const p = easeInOutCubic(clamp01(progress));
+    if (p <= 0.002) return 'clip-path:inset(0 50% 0 50%);opacity:0;visibility:hidden;';
+    if (p >= 0.998) return 'clip-path:inset(0 0 0 0);opacity:1;';
+    const inv = ((1 - p) * 50).toFixed(2);
+    if (axis === 'vertical') {
+      return `clip-path:inset(${inv}% 0 ${inv}% 0);opacity:1;`;
+    }
+    return `clip-path:inset(0 ${inv}% 0 ${inv}%);opacity:1;`;
+  }
+
+  /**
+   * T8 雷达/表盘 360° 扇形扫描（Radial Clock Wipe）
+   * 适合：时间推进、晨会到晚班复盘、SOP 周期闭环
+   */
+  function transitionClockWipe(progress) {
+    const p = easeInOutCubic(clamp01(progress));
+    if (p <= 0.002) return 'clip-path:inset(50% 50% 50% 50%);opacity:0;visibility:hidden;';
+    if (p >= 0.998) return 'clip-path:inset(0 0 0 0);opacity:1;';
+    const deg = p * 360;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const dx = Math.cos(rad);
+    const dy = Math.sin(rad);
+    const sc = 50 / Math.max(Math.abs(dx), Math.abs(dy), 1e-6);
+    const ex = (50 + dx * sc).toFixed(2);
+    const ey = (50 + dy * sc).toFixed(2);
+    const pts = ['50% 50%', '50% 0%'];
+    if (deg > 45) pts.push('100% 0%');
+    if (deg > 135) pts.push('100% 100%');
+    if (deg > 225) pts.push('0% 100%');
+    if (deg > 315) pts.push('0% 0%');
+    pts.push(`${ex}% ${ey}%`);
+    return `clip-path:polygon(${pts.join(', ')});opacity:1;`;
+  }
+
+  /**
+   * T9 3D 空间翻面（3D Perspective Page Flip）
+   * 适合：表面话术↔真实心理、错解↔正解、问答翻面反转（direction: 'left' | 'right'）
+   */
+  function transitionFlipPage3D(progress, direction = 'left', perspectivePx = 1800) {
+    const p = easeInOutCubic(clamp01(progress));
+    const sign = direction === 'right' ? 1 : -1;
+    if (p <= 0.002) {
+      return {
+        outStyle: 'transform:none;opacity:1;',
+        inStyle: 'transform:none;opacity:0;visibility:hidden;',
+      };
+    }
+    if (p >= 0.998) {
+      return {
+        outStyle: 'transform:none;opacity:0;visibility:hidden;',
+        inStyle: 'transform:none;opacity:1;',
+      };
+    }
+    if (p < 0.5) {
+      const h = p / 0.5;
+      const deg = (sign * 90 * h).toFixed(2);
+      const sc = (1 - 0.07 * h).toFixed(4);
+      return {
+        outStyle: `transform:perspective(${perspectivePx}px) scale(${sc}) rotateY(${deg}deg);opacity:1;backface-visibility:hidden;`,
+        inStyle: 'transform:none;opacity:0;visibility:hidden;',
+      };
+    }
+    const h = (p - 0.5) / 0.5;
+    const deg = (-sign * 90 * (1 - h)).toFixed(2);
+    const sc = (0.93 + 0.07 * h).toFixed(4);
+    return {
+      outStyle: 'transform:none;opacity:0;visibility:hidden;',
+      inStyle: `transform:perspective(${perspectivePx}px) scale(${sc}) rotateY(${deg}deg);opacity:1;backface-visibility:hidden;`,
+    };
+  }
+
+  /**
+   * T10 百叶窗多条切片交错切换（Architectural Shutter Blinds）
+   * 适合：多维度拆解、系统模块切换、高端杂志画册切场
+   */
+  function transitionShutterBlinds(progress, slices = 5, angleDeg = 90) {
+    const p = easeInOutCubic(clamp01(progress));
+    if (p <= 0.002) return 'opacity:0;visibility:hidden;';
+    if (p >= 0.998) return 'opacity:1;-webkit-mask-image:none;mask-image:none;';
+    const band = 100 / Math.max(2, Number(slices) || 5);
+    const fill = (band * p).toFixed(2);
+    const bandStr = band.toFixed(2);
+    const grad = `repeating-linear-gradient(${angleDeg}deg, #000 0%, #000 ${fill}%, transparent ${fill}%, transparent ${bandStr}%)`;
+    return `opacity:1;-webkit-mask-image:${grad};mask-image:${grad};`;
+  }
+
+  /**
+   * T11 电影级极速甩镜（Whip Pan with Dynamic Motion Blur）
+   * 适合：高燃对比反转、快节奏切景（比普通平移节奏快 3 倍，横向位移绝不触发垂直溢出）
+   */
+  function transitionWhipPan(progress, direction = 'left', maxBlur = 4.5) {
+    const t = clamp01(progress);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const blurPx = (Math.sin(t * Math.PI) * maxBlur).toFixed(2);
+    const dir = direction === 'right' ? 1 : -1;
+    const outDone = t >= 0.995;
+    const inHidden = t <= 0.005;
+    const outX = outDone ? '0' : (dir * 100 * e).toFixed(2);
+    const inX = inHidden ? '0' : (-dir * 100 * (1 - e)).toFixed(2);
+    const blurStr = Number(blurPx) > 0.15 ? `filter:blur(${blurPx}px);` : '';
+    return {
+      outStyle: `transform:translate3d(${outX}%,0,0);${blurStr}opacity:${outDone ? '0' : '1'};${outDone ? 'visibility:hidden;' : ''}`,
+      inStyle: `transform:translate3d(${inX}%,0,0);${blurStr}opacity:${inHidden ? '0' : '1'};${inHidden ? 'visibility:hidden;' : ''}`,
+    };
+  }
+
+  /**
+   * T12 视差叠层覆盖（Parallax Deck Slide-Over）
+   * 适合：旧场景微缩沉底、新场景如苹果画册叠层丝滑覆盖（垂向用 clip-path 零 scrollHeight 溢出）
+   */
+  function transitionParallaxStack(progress, direction = 'up') {
+    const p = easeInOutCubic(clamp01(progress));
+    const outDone = p >= 0.96;
+    const inHidden = p <= 0.002;
+    const outSc = outDone ? '1.0000' : (1 - 0.08 * p).toFixed(4);
+    const outBright = (1 - 0.14 * p).toFixed(3);
+    const outStyle = `transform:scale(${outSc});filter:brightness(${outBright});opacity:${outDone ? '0' : '1'};${outDone ? 'visibility:hidden;' : ''}`;
+    if (inHidden) {
+      return { outStyle, inStyle: 'opacity:0;visibility:hidden;' };
+    }
+    if (p >= 0.998) {
+      return { outStyle, inStyle: 'clip-path:inset(0 0 0 0);transform:none;opacity:1;' };
+    }
+    const inv = ((1 - p) * 100).toFixed(2);
+    if (direction === 'left' || direction === 'right') {
+      const sign = direction === 'right' ? -1 : 1;
+      const tx = (sign * (1 - p) * 100).toFixed(2);
+      return {
+        outStyle,
+        inStyle: `transform:translate3d(${tx}%,0,0);box-shadow:0 0 48px rgba(15,23,42,0.18);opacity:1;`,
+      };
+    }
+    return {
+      outStyle,
+      inStyle: `clip-path:inset(${inv}% 0 0 0);opacity:1;`,
+    };
+  }
+
+  /**
+   * T13 共享元素锚点延续 / 缩移扩景（Shared-Element Anchor Continuity）
+   * 同概念跨镜头演进（如 S01 第一阶安心石 -> S02 左下角 01 阶再长出 02/03 阶）强制首选，彻底杜绝洗屏重画！
+   */
+  function transitionSharedAnchor(progress, from = {}, to = {}) {
+    const p = easeInOutCubic(clamp01(progress));
+    const lerp = (a, b, def = 0) => {
+      const av = Number(a ?? def);
+      const bv = Number(b ?? av);
+      return av + (bv - av) * p;
+    };
+    const x = lerp(from.x, to.x, 960);
+    const y = lerp(from.y, to.y, 540);
+    const scale = lerp(from.scale, to.scale, 1);
+    const rot = lerp(from.rot, to.rot, 0);
+    const opacity = lerp(from.opacity, to.opacity, 1);
+    reportCameraState({ mode: 'shared_anchor', scale, tx: x - Number(from.x ?? x), ty: y - Number(from.y ?? y), moving: p > 0.005 && p < 0.995 });
+    const rotSvg = Math.abs(rot) > 0.01 ? ` rotate(${rot.toFixed(2)})` : '';
+    const rotCss = Math.abs(rot) > 0.01 ? ` rotate(${rot.toFixed(2)}deg)` : '';
+    return {
+      x,
+      y,
+      scale,
+      rot,
+      opacity,
+      svgTransform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(4)})${rotSvg}`,
+      cssTransform: `transform:translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${scale.toFixed(4)})${rotCss};opacity:${opacity.toFixed(3)};`,
+    };
+  }
+
+  /**
+   * T13b 单画布 SVG viewBox 平滑推拉扩景（3Blue1Brown / Apple / Figma / Linear 单视口连贯运镜）
+   */
+  function svgViewBoxLerp(progress, fromBox = [0, 0, 1920, 1080], toBox = [0, 0, 1920, 1080]) {
+    const p = easeInOutCubic(clamp01(progress));
+    const vals = [0, 1, 2, 3].map((i) => {
+      const a = Number(fromBox[i] ?? 0);
+      const b = Number(toBox[i] ?? a);
+      return (a + (b - a) * p).toFixed(1);
+    });
+    reportCameraState({
+      mode: 'svg_viewbox',
+      scale: Number(fromBox[2] || 1920) / Math.max(1, Number(vals[2])),
+      tx: Number(vals[0]) - Number(fromBox[0] || 0),
+      ty: Number(vals[1]) - Number(fromBox[1] || 0),
+      moving: p > 0.005 && p < 0.995,
+    });
+    return vals.join(' ');
+  }
+
+  /**
+   * 声明式虚拟摄影机（Camera Rig）：传入关键帧数组 [{ t, x, y, scale, rotate }]
+   * 以画布 (960,540) 为中心平滑推拉横移，替代静置平铺；返回 { x, y, scale, rotate, moving, cssTransform }
+   */
+  function cameraRigStyle(sT, keyframes = [], opts = {}) {
+    if (!Array.isArray(keyframes) || keyframes.length === 0) {
+      return { x: 0, y: 0, scale: 1, rotate: 0, moving: false, cssTransform: 'transform:translate3d(0px,0px,0) scale(1.0000);transform-origin:center center;' };
+    }
+    const kfs = keyframes.slice().sort((a, b) => Number(a.t || 0) - Number(b.t || 0));
+    const origin = opts.origin || 'center center';
+    const curT = Number(sT) || 0;
+    let x = Number(kfs[0].x ?? 0);
+    let y = Number(kfs[0].y ?? 0);
+    let scale = Number(kfs[0].scale ?? 1);
+    let rotate = Number(kfs[0].rotate ?? 0);
+    let moving = false;
+
+    if (curT <= Number(kfs[0].t || 0)) {
+      // keep first keyframe
+    } else if (curT >= Number(kfs[kfs.length - 1].t || 0)) {
+      const last = kfs[kfs.length - 1];
+      x = Number(last.x ?? 0);
+      y = Number(last.y ?? 0);
+      scale = Number(last.scale ?? 1);
+      rotate = Number(last.rotate ?? 0);
+    } else {
+      for (let i = 0; i < kfs.length - 1; i++) {
+        const a = kfs[i];
+        const b = kfs[i + 1];
+        const ta = Number(a.t || 0);
+        const tb = Number(b.t || ta + 0.001);
+        if (curT >= ta && curT <= tb) {
+          const rawP = clamp01((curT - ta) / Math.max(0.001, tb - ta));
+          const p = easeInOutCubic(rawP);
+          x = Number(a.x ?? 0) + (Number(b.x ?? 0) - Number(a.x ?? 0)) * p;
+          y = Number(a.y ?? 0) + (Number(b.y ?? 0) - Number(a.y ?? 0)) * p;
+          scale = Number(a.scale ?? 1) + (Number(b.scale ?? 1) - Number(a.scale ?? 1)) * p;
+          rotate = Number(a.rotate ?? 0) + (Number(b.rotate ?? 0) - Number(a.rotate ?? 0)) * p;
+          moving = rawP > 0.01 && rawP < 0.99 && (
+            Math.abs(Number(b.x ?? 0) - Number(a.x ?? 0)) > 1 ||
+            Math.abs(Number(b.y ?? 0) - Number(a.y ?? 0)) > 1 ||
+            Math.abs(Number(b.scale ?? 1) - Number(a.scale ?? 1)) > 0.003
+          );
+          break;
+        }
+      }
+    }
+    // 防露黑边自动钳位：若启用 clampToCanvas (或传入 canvasW/canvasH)，平移严格不超过缩放余量
+    if (opts.clampToCanvas && scale >= 1) {
+      const maxTx = (Number(opts.canvasW) || 1920) * (scale - 1) * 0.5;
+      const maxTy = (Number(opts.canvasH) || 1080) * (scale - 1) * 0.5;
+      x = Math.max(-maxTx, Math.min(maxTx, x));
+      y = Math.max(-maxTy, Math.min(maxTy, y));
+    }
+    reportCameraState({ mode: 'camera_rig', scale, tx: x, ty: y, moving });
+    const rotCss = Math.abs(rotate) > 0.02 ? ` rotate(${rotate.toFixed(2)}deg)` : '';
+    return {
+      x,
+      y,
+      scale,
+      rotate,
+      moving,
+      cssTransform: `transform:translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${scale.toFixed(4)})${rotCss};transform-origin:${origin};`,
+    };
+  }
+
+  /**
+   * 单焦点接力演进引擎（反多栏 PPT 核心范式）：
+   * 未讲到的项严格 hidden (opacity: 0，零幽灵占位)；当前项居中演透 (hero)；
+   * 下一项到来时，前一项平滑缩移到归档位 (archived) 或清场，彻底替代 flex 平铺 + opacity 依次亮起。
+   */
+  function singleFocusRelay(sT, itemStarts = [], opts = {}) {
+    const enterDur = opts.enterDur ?? 0.52;
+    const handoverDur = opts.handoverDur ?? 0.56;
+    const heroPos = opts.heroPos || { x: 960, y: 490, scale: 1.0 };
+    const archiveSlots = Array.isArray(opts.archiveSlots) ? opts.archiveSlots : [];
+    const archiveOpacity = opts.archiveOpacity ?? 0.92;
+    const settleAllAt = Number.isFinite(opts.settleAllAt) ? opts.settleAllAt : Infinity;
+    const settleDur = opts.settleDur ?? 0.62;
+    const enterOffsetY = opts.enterOffsetY ?? 48;
+    const curT = Number(sT) || 0;
+
+    const settleP = Number.isFinite(settleAllAt) ? easeInOutCubic(clamp01((curT - settleAllAt) / Math.max(0.05, settleDur))) : 0;
+    let activeIndex = -1;
+    for (let i = 0; i < itemStarts.length; i++) {
+      if (curT >= Number(itemStarts[i]) - 0.02) activeIndex = i;
+    }
+
+    const items = itemStarts.map((startSec, idx) => {
+      const t0 = Number(startSec);
+      const nextT = idx + 1 < itemStarts.length ? Number(itemStarts[idx + 1]) : Infinity;
+      const enterP = easeOutCubic(clamp01((curT - t0) / Math.max(0.05, enterDur)));
+      if (curT < t0 - 0.01 || enterP <= 0.004) {
+        return {
+          index: idx,
+          state: 'hidden',
+          enterP: 0,
+          archiveP: 0,
+          x: heroPos.x,
+          y: heroPos.y + enterOffsetY,
+          scale: (heroPos.scale || 1) * 0.92,
+          opacity: 0,
+          cssStyle: 'opacity:0;visibility:hidden;pointer-events:none;',
+        };
+      }
+
+      const nextArchP = Number.isFinite(nextT)
+        ? easeInOutCubic(clamp01((curT - (nextT - 0.14)) / Math.max(0.05, handoverDur)))
+        : 0;
+      const archiveP = Math.max(nextArchP, settleP);
+      const slot = archiveSlots[idx] || {
+        x: heroPos.x + (idx - (itemStarts.length - 1) / 2) * 520,
+        y: (heroPos.y || 490) + 190,
+        scale: 0.52,
+      };
+      const hx = heroPos.x;
+      const hy = heroPos.y + enterOffsetY * (1 - enterP);
+      const hScale = (heroPos.scale || 1) * (0.94 + 0.06 * enterP);
+
+      const x = hx + (Number(slot.x ?? hx) - hx) * archiveP;
+      const y = hy + (Number(slot.y ?? hy) - hy) * archiveP;
+      const scale = hScale + (Number(slot.scale ?? 0.56) - hScale) * archiveP;
+      const opacity = enterP * (1 - (1 - archiveOpacity) * archiveP);
+      const state = archiveP > 0.5 ? 'archived' : 'hero';
+
+      return {
+        index: idx,
+        state,
+        enterP,
+        archiveP,
+        x,
+        y,
+        scale,
+        opacity,
+        cssStyle: `transform:translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${scale.toFixed(4)});opacity:${opacity.toFixed(3)};`,
+      };
+    });
+
+    if (items.some((it) => (it.enterP > 0.02 && it.enterP < 0.98) || (it.archiveP > 0.02 && it.archiveP < 0.98))) {
+      reportCameraState({ mode: 'single_focus_relay', scale: 1 + 0.04 * (1 - settleP), tx: 0, ty: 0, moving: true });
+    }
+    return { activeIndex, settleP, items };
+  }
+
   const api = {
-    VERSION: '2.2.0',
+    VERSION: '3.7.0',
     clamp01,
     easeOutCubic,
     easeInOutCubic,
@@ -284,6 +928,8 @@
     spotlightFocus,
     outroClearStyle,
     pathFlowStyle,
+    svgPathDrawStyle,
+    endpointDotOpacity,
     switchToggleStyle,
     gateLockStyle,
     gaugeLevelStyle,
@@ -296,6 +942,33 @@
     dominoChainStyle,
     orbitPositionStyle,
     countUpValue,
+    anticipationScale,
+    squashStretchStyle,
+    arcTransformStyle,
+    followThroughLag,
+    rackFocusStyle,
+    subBeatCue,
+    beatWindow,
+    activeFocusState,
+    splitFocusCompare,
+    multiPointSpotlight,
+    stepRelayTrack,
+    heroRackFocus,
+    cameraRigStyle,
+    singleFocusRelay,
+    transitionIrisExpand,
+    transitionMatchZoom,
+    transitionShapeMorph,
+    transitionColorWipe,
+    transitionRackHandover,
+    transitionSplitCurtain,
+    transitionClockWipe,
+    transitionFlipPage3D,
+    transitionShutterBlinds,
+    transitionWhipPan,
+    transitionParallaxStack,
+    transitionSharedAnchor,
+    svgViewBoxLerp,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -446,8 +446,9 @@ window.CourseActorsCute = (() => {
   const VALID_GESTURES = Object.freeze([
     'idle', 'welcome', 'point', 'wave', 'push_away',
     'explain', 'present', 'worry', 'reject',
+    'working', 'put_down', 'look_phone', 'hand_over', 'check_watch', 'shrug',
   ]);
-  const VALID_HELD_PROPS = Object.freeze(['phone', 'qr_card', 'card']);
+  const VALID_HELD_PROPS = Object.freeze(['phone', 'tablet', 'qr_card', 'card']);
 
   function normalizeHeldProp(hp) {
     if (!hp) return null;
@@ -497,19 +498,26 @@ window.CourseActorsCute = (() => {
       };
     }
     let fx = 24, fy = shY + 55;
-    if (gesture === 'welcome') { fx = 66; fy = shY + 18 + Math.sin(t * 5) * 5; }
-    else if (gesture === 'point') { fx = 72; fy = shY + 12; }
-    else if (gesture === 'wave') { fx = 62; fy = shY - 8 + Math.sin(t * 7) * 7; }
-    else if (gesture === 'push_away' || gesture === 'reject') { fx = 58; fy = shY + 14; }
+    let bx = -26 - swingAmt * 0.5, by = shY + 56;
+    if (gesture === 'welcome') { fx = 68; fy = shY + 14 + Math.sin(t * 5) * 5; bx = -46; by = shY + 28; }
+    else if (gesture === 'point') { fx = 74; fy = shY + 12; }
+    else if (gesture === 'wave') { fx = 62; fy = shY - 10 + Math.sin(t * 7) * 7; }
+    else if (gesture === 'push_away' || gesture === 'reject') { fx = 60; fy = shY + 14; }
     else if (gesture === 'explain') { fx = 58; fy = shY + 20 + Math.sin(t * 6) * 5; }
     else if (gesture === 'present') { fx = 74; fy = shY + 16; }
+    else if (gesture === 'hand_over') { fx = 84; fy = shY + 16 + Math.sin(t * 4) * 2; bx = 26; by = shY + 34; }
+    else if (gesture === 'working') { fx = 46; fy = shY + 38 + Math.sin(t * 6) * 2.5; bx = 18; by = shY + 42; }
+    else if (gesture === 'put_down') { fx = 54; fy = shY + 48; bx = -12; by = shY + 46; }
+    else if (gesture === 'look_phone') { fx = 44; fy = shY + 24 + Math.sin(t * 3) * 1.5; bx = 14; by = shY + 42; }
+    else if (gesture === 'check_watch') { fx = 42; fy = shY + 10 + Math.sin(t * 3) * 1.5; bx = 16; by = shY + 24; }
+    else if (gesture === 'shrug') { fx = 54; fy = shY + 16 + Math.sin(t * 4) * 3; bx = -48; by = shY + 16 + Math.sin(t * 4) * 3; }
     else if (gesture === 'worry') { fx = 38; fy = shY - 2 + Math.sin(t * 4) * 2; }
-    return { fx, fy, bx: -26 - swingAmt * 0.5, by: shY + 56 };
+    return { fx, fy, bx, by };
   }
 
   function drawHandheldProp(ctx, fx, fy, prop, ink) {
     const type = prop.type;
-    const tilt = prop.tilt ?? (type === 'phone' ? -0.18 : -0.08);
+    const tilt = prop.tilt ?? (type === 'phone' ? -0.18 : (type === 'tablet' ? 0.24 : -0.08));
     ctx.save();
     ctx.translate(fx, fy);
     ctx.rotate(tilt);
@@ -528,6 +536,19 @@ window.CourseActorsCute = (() => {
       // Subtle screen sheen
       ctx.fillStyle = 'rgba(255,255,255,0.28)';
       ctx.beginPath(); ctx.roundRect(-pw * 0.45 + 3.5, -ph + 15, 4, ph - 14, 2); ctx.fill();
+    } else if (type === 'tablet') {
+      const tw = 34, th = 26;
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.roundRect(-tw * 0.4, -th + 6, tw, th, 4.5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = prop.screenColor || '#E0F2FE';
+      ctx.beginPath(); ctx.roundRect(-tw * 0.4 + 2.5, -th + 8.5, tw - 5, th - 5, 2.5); ctx.fill();
+      ctx.fillStyle = '#3B82F6';
+      ctx.fillRect(-tw * 0.4 + 5, -th + 12, 14, 2.6);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(-tw * 0.4 + 5, -th + 17, 22, 2.2);
+      ctx.fillRect(-tw * 0.4 + 5, -th + 21.5, 17, 2.2);
     } else {
       // Contact / WeChat QR card
       const cw = 26, ch = 18;
@@ -789,10 +810,11 @@ window.CourseActorsCute = (() => {
     ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.roundRect(torsoX, shY - 2, torsoW, 76, torsoR); ctx.stroke();
 
-    // Head (turns smoothly with torso, counter-rotates slightly so gaze stays level)
+    // Head (turns smoothly with torso; tilts down naturally when working / looking at phone / checking watch)
+    const headActionTilt = (gesture === 'look_phone' ? 0.19 : (gesture === 'working' ? 0.15 : (gesture === 'check_watch' ? 0.13 : (gesture === 'put_down' ? 0.08 : 0))));
     ctx.save();
     ctx.translate(2 + turn * 2, shY - 40);
-    ctx.rotate(-wWeight * 0.035);
+    ctx.rotate(-wWeight * 0.035 + headActionTilt);
     drawCuteHead(ctx, cfg, { t, speaking, mood, blink, hairBounce: wWeight * (bob * 0.25), turn });
     ctx.restore();
 

@@ -1,0 +1,108 @@
+{
+  "schema": "course-editorial-sfx-sources/1",
+  "palette": "course-editorial-v1",
+  "selectedOn": "2026-12-02",
+  "processing": "Leading/trailing silence (< -45 dB) trimmed and peak-normalized to -3.0 dB in 48 kHz stereo PCM16 WAV; original MP3 retained.",
+  "companionPalette": "teaching-native-v1 (ding, dudong preserved unchanged)",
+  "clips": {
+    "page_turn": {
+      "sourceName": "Mixkit #1104 Page turn single",
+      "sourceUrl": "https://mixkit.co/free-sound-effects/paper/",
+      "license": "Mixkit Sound Effects Free License",
+      "original": "page_turn-original.mp3",
+      "originalSha256": "3b2b05dd402127a6ee15f33c5c6690568f389848b1a8d11d6d70cab7d0268bd4",
+      "renderFile": "page_turn.wav",
+      "renderSha256": "388fa741bfb0e8c7897241c7cd9974e1f0d1ae9368d518ee3084683a533b15d9",
+      "durationSec": 0.2922,
+      "defaultGain": 0.22
+    },
+    "paper_slide": {
+      "sourceName": "Mixkit #1530 Paper slide",
+      "sourceUrl": "https://mixkit.co/free-sound-effects/paper/",
+      "license": "Mixkit Sound Effects Free License",
+      "original": "paper_slide-original.mp3",
+      "originalSha256": "630ac68a95829c9b04cd981b8e8249efb2a03947a95f05ff4296b2e5169e1c82",
+      "renderFile": "paper_slide.wav",
+      "renderSha256": "318b098b8f39dbc8cddcf763f1b281a3dd2052b6980ba8f85e0679447637d050",
+      "durationSec": 0.4354,
+      "defaultGain": 0.2
+    },
+    "wind_swoosh": {
+      "sourceName": "Mixkit #1461 Short wind swoosh",
+      "sourceUrl": "https://mixkit.co/free-sound-effects/swoosh/",
+      "license": "Mixkit Sound Effects Free License",
+      "original": "wind_swoosh-original.mp3",
+      "originalSha256": "e702dc99aac9ba1b9a12416068606e6c4c3fc4c7896555bed490745373df0d76",
+      "renderFile": "wind_swoosh.wav",
+      "renderSha256": "fd79d30eb40b385d957de70fdeba0fd5add9897022d905fba70a060071ca3797",
+      "durationSec": 0.3511,
+      "defaultGain": 0.18
+    },
+    "studio_forward": {
+      "sourceName": "romainsimon/uisfx studio/forward.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "studio_forward-original.mp3",
+      "originalSha256": "ead0ee9a909aca6950b4ce4ae9c787a818e13b5fff4f2b16f63f175268a0e1bd",
+      "renderFile": "studio_forward.wav",
+      "renderSha256": "27dcbc99edeea09d16deb992b7c98ebad7454d2743e7733fe381b7568eb49a64",
+      "durationSec": 0.1699,
+      "defaultGain": 0.18
+    },
+    "zen_wake": {
+      "sourceName": "romainsimon/uisfx zen/wake.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "zen_wake-original.mp3",
+      "originalSha256": "0fd6f5def26b5a8587512ccdd9b8b59540f2434a48f4835f9f5fa0937805c3a2",
+      "renderFile": "zen_wake.wav",
+      "renderSha256": "10c9377aabbf3da76a366c223d4e5e9bb970720c937143fca16ef0db8bd2657f",
+      "durationSec": 0.2706,
+      "defaultGain": 0.2
+    },
+    "glass_snap": {
+      "sourceName": "romainsimon/uisfx glass/snap.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "glass_snap-original.mp3",
+      "originalSha256": "f940d8522919eb4d57113474b35da0d2c50eb76b989a81a3a0c424a1962a4099",
+      "renderFile": "glass_snap.wav",
+      "renderSha256": "90b53bb02986444cff6fab5e9a1ed45ae99babbd9d28f0e057ad5a20f6ed388c",
+      "durationSec": 0.22,
+      "defaultGain": 0.2
+    },
+    "organic_focus": {
+      "sourceName": "romainsimon/uisfx organic/focus.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "organic_focus-original.mp3",
+      "originalSha256": "366f07b40f27829555c92174fed04488f78fc054dfb14a2d7d2174b213096f90",
+      "renderFile": "organic_focus.wav",
+      "renderSha256": "3441f1237b897a1c804e25360ff86a8dc5bbf9d63e1a57fdceb009b0035fb7ad",
+      "durationSec": 0.1892,
+      "defaultGain": 0.2
+    },
+    "studio_step": {
+      "sourceName": "romainsimon/uisfx studio/progress-step.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "studio_step-original.mp3",
+      "originalSha256": "7fef49ebb0f7f5cf339f6d099bcc79ae1481783dff40f0ee4ccc8d3a2222c996",
+      "renderFile": "studio_step.wav",
+      "renderSha256": "cdc3bc396ec0078d76a9acae1ffa32a47b1541fcb9f7b6c81c339bdd444df5c2",
+      "durationSec": 0.1291,
+      "defaultGain": 0.2
+    },
+    "minimal_notif": {
+      "sourceName": "romainsimon/uisfx minimal/notification.mp3",
+      "sourceUrl": "https://github.com/romainsimon/uisfx",
+      "license": "MIT",
+      "original": "minimal_notif-original.mp3",
+      "originalSha256": "632c7f497b0ab3dfa2eb7ca048ded2855f7190c3352e17e948a435f4df2bb288",
+      "renderFile": "minimal_notif.wav",
+      "renderSha256": "444afba2ef0b9063dcb11dcf3580016830cabdfb81fdf370028a777e982707e6",
+      "durationSec": 0.3484,
+      "defaultGain": 0.22
+    }
+  }
+}

@@ -135,6 +135,12 @@ def main():
             target=dest if a.dest and name==NAME else folder/name
             status=install_skill(ROOT/'skills'/name,target,data,a.replace_skill)
             statuses.append(dict(name=name,path=str(target),status=status))
+        shared_src=ROOT/'skills'/'_shared'
+        if shared_src.is_dir():
+            shared_dst=folder/'_shared'
+            if not shared_dst.is_symlink():
+                shutil.copytree(shared_src,shared_dst,dirs_exist_ok=True)
+                statuses.append(dict(name='_shared',path=str(shared_dst),status='installed'))
     status=statuses[0]['status']
     receipt.update(managed_by='kgxc-course',skill_path=str(dest),skills=statuses,agent=a.agent,version=(ROOT/'VERSION').read_text().strip(),source_repository=release_meta['repository'],config_dir=str(cfg))
     write(receipt_path,receipt)

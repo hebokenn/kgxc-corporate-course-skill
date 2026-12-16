@@ -1,0 +1,111 @@
+{
+  "schema": "kgxc-store-photos/1.0",
+  "count": 9,
+  "photos": [
+    {
+      "id": "store_01_front_wide",
+      "file": "store_01_front_wide.jpg",
+      "web_1080p": "web_1080p/store_01_front_wide_1080p.jpg",
+      "source_original": "大众点评/门店照片/1.jpg",
+      "original_resolution": "8064x4536",
+      "description": "正面门头广角（KG 酷果 + Apple 标 + 玻璃入口）",
+      "recommended_styles": [
+        "S15",
+        "S04"
+      ]
+    },
+    {
+      "id": "store_02_front_angle",
+      "file": "store_02_front_angle.jpg",
+      "web_1080p": "web_1080p/store_02_front_angle_1080p.jpg",
+      "source_original": "大众点评/门店照片/2.jpg",
+      "original_resolution": "8064x4536",
+      "description": "45° 斜角门头 + 玻璃入口暖光纵深",
+      "recommended_styles": [
+        "S15",
+        "S04"
+      ]
+    },
+    {
+      "id": "store_03_interior_demo_wide",
+      "file": "store_03_interior_demo_wide.jpg",
+      "web_1080p": "web_1080p/store_03_interior_demo_wide_1080p.jpg",
+      "source_original": "大众点评/门店照片/3.jpg",
+      "original_resolution": "8064x4536",
+      "description": "室内超广角真机体验台 + iPhone Pro 灯箱 + 右侧配件墙",
+      "recommended_styles": [
+        "S15",
+        "S04"
+      ]
+    },
+    {
+      "id": "store_04_interior_reverse_wide",
+      "file": "store_04_interior_reverse_wide.jpg",
+      "web_1080p": "web_1080p/store_04_interior_reverse_wide_1080p.jpg",
+      "source_original": "大众点评/门店照片/4.jpg",
+      "original_resolution": "8064x4536",
+      "description": "室内反角广角（左配件墙 + 中央体验桌 + 右灯箱）",
+      "recommended_styles": [
+        "S15"
+      ]
+    },
+    {
+      "id": "store_05_interior_center_aisle",
+      "file": "store_05_interior_center_aisle.jpg",
+      "web_1080p": "web_1080p/store_05_interior_center_aisle_1080p.jpg",
+      "source_original": "大众点评/门店照片/5.jpg",
+      "original_resolution": "8064x4536",
+      "description": "室内中轴对称纵深全景（体验桌双列 + 前景通道）",
+      "recommended_styles": [
+        "S04",
+        "S15"
+      ]
+    },
+    {
+      "id": "store_06_blackframe_front_4k",
+      "file": "store_06_blackframe_front_4k.png",
+      "web_1080p": "web_1080p/store_06_blackframe_front_4k_1080p.jpg",
+      "source_original": "大众点评/门店照片/微信图片_2025-12-28_172103_731_副本.png",
+      "original_resolution": "4096x2304",
+      "description": "新版黑框门头正面全景（4K）",
+      "recommended_styles": [
+        "S15",
+        "S04"
+      ]
+    },
+    {
+      "id": "store_07_blackframe_front_2k",
+      "file": "store_07_blackframe_front_2k.jpg",
+      "web_1080p": "web_1080p/store_07_blackframe_front_2k_1080p.jpg",
+      "source_original": "大众点评/门店照片/微信图片_2025-12-28_192405_377_副本.jpg",
+      "original_resolution": "2276x1280",
+      "description": "新版黑框门头正面（2K 轻量版）",
+      "recommended_styles": [
+        "S15"
+      ]
+    },
+    {
+      "id": "store_08_newstore_interior_watch_island",
+      "file": "store_08_newstore_interior_watch_island.jpg",
+      "web_1080p": "web_1080p/store_08_newstore_interior_watch_island_1080p.jpg",
+      "source_original": "大众点评/门店照片/微信图片_2025-12-28_192432_945_副本.jpg",
+      "original_resolution": "2276x1280",
+      "description": "新版室内全景（黑底配件墙 + Apple Watch 圆台 + Pro 体验台）",
+      "recommended_styles": [
+        "S15",
+        "S04"
+      ]
+    },
+    {
+      "id": "store_09_newstore_pro_air_wall",
+      "file": "store_09_newstore_pro_air_wall.jpg",
+      "web_1080p": "web_1080p/store_09_newstore_pro_air_wall_1080p.jpg",
+      "source_original": "大众点评/门店照片/微信图片_2025-12-28_192438_040_副本.jpg",
+      "original_resolution": "2276x1280",
+      "description": "新版室内宽幅展台全景（Pro + Air 灯箱）",
+      "recommended_styles": [
+        "S15"
+      ]
+    }
+  ]
+}

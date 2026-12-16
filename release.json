@@ -1,5 +1,5 @@
 {
-  "version": "3.1.0",
+  "version": "3.2.0",
   "repository": "hebokenn/kgxc-corporate-course-skill",
   "skill": "corporate-training-motion",
   "skill_path": "skills/corporate-training-motion",
@@ -12,25 +12,32 @@
     "course-outliner",
     "course-scriptwriter",
     "video-director-hub",
-    "video-render-delivery",
+    "video-positive-references",
+    "video-storyboard-animator",
     "video-layout-aesthetics",
+    "video-store-acting",
     "video-motion-choreography",
     "video-asset-visual-qa",
-    "video-audio-sfx"
+    "video-audio-sfx",
+    "video-render-delivery"
   ],
+  "shared_assets_path": "skills/_shared",
   "distribution": "GitHub Release installable Skill bundle and versioned source tag",
   "skill_versions": {
-    "corporate-training-motion": "3.1.0",
+    "corporate-training-motion": "3.2.0",
     "elearning-course-design": "2.1.2",
-    "course-source-ingest": "3.1.0",
-    "course-outliner": "3.1.0",
-    "course-scriptwriter": "3.1.0",
-    "video-director-hub": "3.1.0",
-    "video-render-delivery": "3.1.0",
-    "video-layout-aesthetics": "3.1.0",
-    "video-motion-choreography": "3.1.0",
-    "video-asset-visual-qa": "3.1.0",
-    "video-audio-sfx": "3.1.0"
+    "course-source-ingest": "3.2.0",
+    "course-outliner": "3.2.0",
+    "course-scriptwriter": "3.2.0",
+    "video-director-hub": "3.2.0",
+    "video-positive-references": "3.2.0",
+    "video-storyboard-animator": "3.2.0",
+    "video-layout-aesthetics": "3.2.0",
+    "video-store-acting": "3.2.0",
+    "video-motion-choreography": "3.2.0",
+    "video-asset-visual-qa": "3.2.0",
+    "video-audio-sfx": "3.2.0",
+    "video-render-delivery": "3.2.0"
   },
-  "release_status": "3.1.0 upgrades the suite to a 11-skill modular pipeline (5 serial production stages + 4 visual/motion/QA/audio specialist modules + core router & instructional design), introduces 5 reusable Apple Premium Reseller retail store scenes with authentic KGXC branding, grounded actor feet & solid counter occlusion rules, two-phase camera pan choreography, and independent cross-module visual QA"
+  "release_status": "3.2.0 upgrades the suite to 14 modular skills plus a unified _shared SSOT asset hub (16 real YouTube 1080p visual benchmarks & pixel-matched comparison sheets, 4K real retail store photos, ArtKit preset gallery, approved SFX & Qwen3-TTS voice profiles), introduces v3 Cue Sheet anti-dead-air storyboarding, dedicated retail store acting choreography, virtual camera & single-focus relay motion primitives, and hardened anti-PPT visual QA"
 }

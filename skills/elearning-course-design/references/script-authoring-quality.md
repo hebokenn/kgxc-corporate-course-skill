@@ -51,7 +51,7 @@
 
 ## 保存可执行输入，而非自报通过
 
-视频分支把作者自检绑定到 `production-contract.json.requirements.direction.author_input`；共用入口是 `corporate-training-motion/workbench/production_validation.py:inspect_extra(project,context)`，由[统一执行合同](../../corporate-training-motion/references/55-execution-contract-and-release.md)调用，不另开模型审阅。
+视频分支把作者自检绑定到 `production-contract.json.requirements.direction.author_input`；共用入口是 `corporate-training-motion/workbench/production_validation.py:inspect_extra(project,context)`，由[统一执行合同](../../corporate-training-motion/archive/legacy_references/55-execution-contract-and-release.md)调用，不另开模型审阅。
 
 提交当前 `script_text`、`terms`与 `specialist_terms`，每个术语保存首次原文字符位置、已核实解释和资料依据；未知含义保留 `TERM_UNVERIFIED`。原件对照沿既有独立业务要点分母登记保留、合并、舍弃、新增和关键条件/例外；未读全不填完整覆盖率。该结构自检不会代用户确认原件对照，也不会自行判断拆点已经完整。
 
